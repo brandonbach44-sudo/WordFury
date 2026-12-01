@@ -33,8 +33,15 @@ export const GLOBE_FEEL = {
   momentumMinLaunch: 20,
   momentumStop: 2,
   momentumMaxLaunch: 360,
-  /** Off-globe drag: smallest cos(lat) used to scale longitude. */
-  minCosLat: 0.2,
+  /**
+   * The grab feel (point stays under the finger) only applies while both the
+   * grabbed point and the point under the finger are within this latitude.
+   * Nearer the poles a tiny finger move can swing longitude by 180 degrees, so
+   * the drag switches to steady degrees per pixel instead.
+   */
+  grabMaxLat: 60,
+  /** Degrees-per-pixel drag: smallest cos(lat) used to scale longitude (cos 60 = 0.5). */
+  minCosLat: 0.5,
   /** Ignore taps this soon after a pinch ends (two fingers lifting). */
   tapAfterPinchMs: 250,
 };
@@ -182,13 +189,14 @@ export class GlobeController {
 
   panUpdate(x: number, y: number): void {
     if (this.inputLocked || this.pinchActive) return;
+    const near = (p: LatLng | null): p is LatLng => !!p && Math.abs(p.lat) < GLOBE_FEEL.grabMaxLat;
     const under = raycast(this.view(), x, y);
-    if (under && this.grabbed) {
+    if (near(under) && near(this.grabbed)) {
       // Keep the grabbed point under the finger. A few correction steps per
       // event converge to well under a pixel.
       for (let i = 0; i < 3; i++) {
         const cur = i === 0 ? under : raycast(this.view(), x, y);
-        if (!cur) break;
+        if (!near(cur)) break;
         const dLat = this.grabbed.lat - cur.lat;
         const dLng = lngDelta(cur.lng, this.grabbed.lng);
         this.lat += dLat;
@@ -197,14 +205,16 @@ export class GlobeController {
         if (Math.abs(dLat) + Math.abs(dLng) < 1e-5) break;
       }
     } else {
-      // Finger in space: degrees per pixel.
+      // Finger in space or near a pole: degrees per pixel.
       const degPerPx = visibleSpanDegY(this.dist) / this.height;
       const cosLat = Math.max(GLOBE_FEEL.minCosLat, Math.cos((this.lat * Math.PI) / 180));
       this.lat += (y - this.lastY) * degPerPx;
       this.lng -= ((x - this.lastX) * degPerPx) / cosLat;
       this.clampLat();
-      // Start grabbing from here once the finger is back on the globe.
-      this.grabbed = under ? raycast(this.view(), x, y) : null;
+      // Start grabbing from here once the finger is back on the globe and
+      // away from the poles.
+      const now = raycast(this.view(), x, y);
+      this.grabbed = near(now) ? now : null;
     }
     this.lastX = x;
     this.lastY = y;

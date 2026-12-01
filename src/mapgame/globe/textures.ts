@@ -9,7 +9,6 @@ import * as THREE from 'three';
 export interface GlobeTextures {
   earth: THREE.Texture;
   ids: THREE.Texture;
-  space: THREE.Texture;
 }
 
 let pending: Promise<GlobeTextures> | null = null;
@@ -26,9 +25,8 @@ export function loadGlobeTextures(): Promise<GlobeTextures> {
   pending = Promise.all([
     load(require('../../../assets/mapgame/earth-4k.jpg')),
     load(require('../../../assets/mapgame/country-id-map.png')),
-    load(require('../../../assets/mapgame/space-bg.png')),
   ])
-    .then(([earth, ids, space]) => {
+    .then(([earth, ids]) => {
       // Earth: sRGB, mipmaps, trilinear, anisotropy set by the scene once the
       // renderer exists (it knows the device maximum).
       earth.colorSpace = THREE.SRGBColorSpace;
@@ -46,16 +44,7 @@ export function loadGlobeTextures(): Promise<GlobeTextures> {
       ids.wrapS = THREE.RepeatWrapping;
       ids.needsUpdate = true;
 
-      // Space background: drawn about 1:1 with screen pixels, no mipmaps.
-      space.colorSpace = THREE.SRGBColorSpace;
-      space.generateMipmaps = false;
-      space.minFilter = THREE.LinearFilter;
-      space.magFilter = THREE.LinearFilter;
-      space.wrapS = THREE.ClampToEdgeWrapping;
-      space.wrapT = THREE.ClampToEdgeWrapping;
-      space.needsUpdate = true;
-
-      loaded = { earth, ids, space };
+      loaded = { earth, ids };
       return loaded;
     })
     .catch((e) => {
@@ -69,7 +58,6 @@ export function releaseGlobeTextures(): void {
   if (loaded) {
     loaded.earth.dispose();
     loaded.ids.dispose();
-    loaded.space.dispose();
   }
   loaded = null;
   pending = null;

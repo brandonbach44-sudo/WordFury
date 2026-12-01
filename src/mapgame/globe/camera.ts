@@ -133,6 +133,11 @@ export function kmAcross(v: CameraView): number {
   return 2 * theta * EARTH_RADIUS_KM;
 }
 
+/** True when the screen's left and right edges are on the globe (zoomed in past the whole-globe view). */
+export function edgesOnGlobe(v: CameraView): boolean {
+  return centralAngleAt(v.dist, Math.atan(tanHalfFovX(v.width, v.height))) !== null;
+}
+
 /** Camera distance that shows `km` across the screen width. */
 export function distForKmAcross(km: number, width: number, height: number): number {
   const alpha = Math.atan(tanHalfFovX(width, height));

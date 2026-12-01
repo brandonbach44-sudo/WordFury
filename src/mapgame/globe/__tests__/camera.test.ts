@@ -4,6 +4,7 @@ import {
   distForGlobeFit,
   distForKmAcross,
   distToFrame,
+  edgesOnGlobe,
   kmAcross,
   project,
   raycast,
@@ -85,5 +86,12 @@ describe('zoom', () => {
     const v = view(0, 0, d);
     const p = project(v, 0, (halfAngle * 180) / Math.PI);
     expect((p.x - W / 2) / (W / 2)).toBeCloseTo(0.7, 6);
+  });
+});
+
+describe('edgesOnGlobe', () => {
+  it('is false zoomed out and true at full zoom-in', () => {
+    expect(edgesOnGlobe(view(0, 0, distForGlobeFit(0.88, W, H)))).toBe(false);
+    expect(edgesOnGlobe(view(0, 0, distForKmAcross(1500, W, H)))).toBe(true);
   });
 });

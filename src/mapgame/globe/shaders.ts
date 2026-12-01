@@ -60,51 +60,10 @@ void main() {
   vec3 V = normalize(cameraPosition - vWorld);
   float s = clamp(-dot(N, V) / uRimMax, 0.0, 1.0);
   float glow = pow(s, 1.6) * uIntensity;
-  gl_FragColor = vec4(uColor * glow, 1.0);
-  #include <colorspace_fragment>
-}
-`;
-
-// Full-screen background: assets/mapgame/space-bg.png, cropped like
-// resizeMode "cover" over the whole screen. The GL view covers only part of
-// the screen (the header sits above it), so uRect places this view inside the
-// screen and the image lines up with the RN copy drawn behind the header.
-export const backgroundVertex = /* glsl */ `
-varying vec2 vUv;
-void main() {
-  vUv = uv;
-  gl_Position = vec4(position.xy, 0.0, 1.0);
-}
-`;
-
-export const backgroundFragment = /* glsl */ `
-uniform sampler2D uImage;
-uniform float uHasImage;
-uniform vec3 uFallback;
-uniform vec4 uRect;      // view x, y, width, height in screen points
-uniform vec2 uScreen;    // screen width, height in points
-uniform vec2 uImageSize; // image width, height in pixels
-varying vec2 vUv;
-void main() {
-  vec3 col = uFallback;
-  if (uHasImage > 0.5) {
-    vec2 p = vec2(uRect.x + vUv.x * uRect.z, uRect.y + (1.0 - vUv.y) * uRect.w);
-    float scale = max(uScreen.x / uImageSize.x, uScreen.y / uImageSize.y);
-    vec2 disp = uImageSize * scale;
-    vec2 iuv = (p - (uScreen - disp) * 0.5) / disp;
-    col = texture2D(uImage, vec2(iuv.x, 1.0 - iuv.y)).rgb;
-  }
-  gl_FragColor = vec4(col, 1.0);
-  #include <colorspace_fragment>
-}
-`;
-
-// Copies the reduced-resolution render target to the screen.
-export const blitFragment = /* glsl */ `
-uniform sampler2D uTex;
-varying vec2 vUv;
-void main() {
-  gl_FragColor = texture2D(uTex, vUv);
+  // Additive (SRC_ALPHA, ONE): adds uColor * glow. The GL view is
+  // transparent, so alpha must carry the glow too or the ring would cover
+  // the space image behind it.
+  gl_FragColor = vec4(uColor, glow);
   #include <colorspace_fragment>
 }
 `;

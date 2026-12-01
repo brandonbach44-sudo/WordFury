@@ -29,6 +29,27 @@ describe('GlobeController pan', () => {
     expect(Math.abs(p.y - y)).toBeLessThan(0.5);
   });
 
+  it('stays steady near a pole: no big longitude jump from a small finger move', () => {
+    const c = make(true);
+    c.lat = 78;
+    c.lng = 0;
+    // Drag sideways just below the north pole's spot on screen, a few points at a time.
+    const pole = project(c.view(), 89.9, 0);
+    let x = pole.x - 80;
+    const y = pole.y + 6;
+    c.panBegin(x, y);
+    let maxStep = 0;
+    for (let i = 0; i < 40; i++) {
+      const before = c.lng;
+      x += 4;
+      c.panUpdate(x, y);
+      maxStep = Math.max(maxStep, Math.abs(lngDelta(before, c.lng)));
+    }
+    // 4 pt at full zoom-in is well under a degree of surface; even scaled by
+    // 1 / cos(60) it must stay small.
+    expect(maxStep).toBeLessThan(2);
+  });
+
   it('never flips over a pole', () => {
     const c = make();
     c.panBegin(200, 100);

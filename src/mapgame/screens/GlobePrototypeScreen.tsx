@@ -16,10 +16,10 @@ import { ChevronLeft } from 'lucide-react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { HapticManager } from '../../shared/HapticManager';
 import { GlobeController } from '../globe/GlobeController';
-import { GlobeCanvasMemo, GlobeSettings, SPACE_FALLBACK, createReveal } from '../globe/GlobeScene';
+import { GlobeCanvasMemo, createReveal } from '../globe/GlobeScene';
 import { GlobeAnchor, GlobeOverlay } from '../globe/GlobeOverlay';
 import { useGlobeGestures } from '../globe/useGlobeGestures';
-import { distToFrame, kmAcross } from '../globe/camera';
+import { distToFrame, edgesOnGlobe, kmAcross } from '../globe/camera';
 import { releaseGlobeTextures } from '../globe/textures';
 import { countryName, loadCountryMap } from '../globe/countryMap';
 import { CountryMap, countryAt, isNearCountry } from '../utils/countryLookup';
@@ -60,14 +60,6 @@ export function MapGlobePrototypeScreen() {
 
   const controller = useMemo(() => new GlobeController(), []);
   const reveal = useMemo(createReveal, []);
-  const settings = useMemo<GlobeSettings>(
-    () => ({ screenWidth: 0, screenHeight: 0, viewX: 0, viewY: 0, dprCap: 3 }),
-    [],
-  );
-
-  // Native (3x on most iPhones) by default: drawn straight to the screen with
-  // expo-gl's own anti-aliasing. 2 is the plan's cap, kept as a comparison.
-  const [dprCap, setDprCap] = useState(3);
   const [zoomKm, setZoomKm] = useState(1500);
   const [showMarkers, setShowMarkers] = useState(true);
   const [pins, setPins] = useState<LatLng[]>([]);
@@ -80,12 +72,6 @@ export function MapGlobePrototypeScreen() {
   const [error, setError] = useState<string | null>(null);
   const countryMap = useRef<CountryMap | null>(null);
   const missHintShown = useRef(false);
-
-  // ---- Settings into the scene ----
-  useEffect(() => {
-    settings.dprCap = dprCap;
-    controller.requestRender();
-  }, [dprCap, settings, controller]);
 
   useEffect(() => {
     controller.setZoomInKm(zoomKm);
@@ -149,25 +135,12 @@ export function MapGlobePrototypeScreen() {
   const gestureHandlers = useMemo(() => ({ onPin, onMissGlobe }), [onPin, onMissGlobe]);
   const gesture = useGlobeGestures(controller, gestureHandlers);
 
-  // The screen root fills the window; the globe area is its direct child, so
-  // its layout x/y is its position on screen.
-  const onScreenLayout = useCallback(
-    (e: LayoutChangeEvent) => {
-      settings.screenWidth = e.nativeEvent.layout.width;
-      settings.screenHeight = e.nativeEvent.layout.height;
-      controller.requestRender();
-    },
-    [settings, controller],
-  );
-
   const onLayout = useCallback(
     (e: LayoutChangeEvent) => {
-      const { x, y, width, height } = e.nativeEvent.layout;
-      settings.viewX = x;
-      settings.viewY = y;
+      const { width, height } = e.nativeEvent.layout;
       controller.setViewport(width, height);
     },
-    [settings, controller],
+    [controller],
   );
 
   const onReady = useCallback(() => setReady(true), []);
@@ -319,8 +292,8 @@ export function MapGlobePrototypeScreen() {
   }, [showMarkers, pins, revealMid, revealKm, revealCity]);
 
   return (
-    <View style={[styles.screen, { paddingTop: insets.top }]} onLayout={onScreenLayout}>
-      {/* Same image and crop as the GL background, so header and globe read as one backdrop. */}
+    <View style={[styles.screen, { paddingTop: insets.top }]}>
+      {/* The one background for the whole screen; the GL view above it is transparent. */}
       <Image source={SPACE_BG} resizeMode="cover" style={StyleSheet.absoluteFill} />
       <StatusBar style="light" />
       <View style={styles.header}>
@@ -340,7 +313,6 @@ export function MapGlobePrototypeScreen() {
       </Animated.View>
 
       <View style={styles.controls}>
-        <Chip label={`Pixel ratio ${dprCap}`} onPress={() => setDprCap((d) => (d === 2 ? 3 : 2))} />
         <Chip label={`Zoom-in ${formatKm(zoomKm)} km`} onPress={() => setZoomKm((k) => (k === 1500 ? 2500 : 1500))} />
         <Chip label={showMarkers ? 'Markers on' : 'Markers off'} onPress={() => setShowMarkers((s) => !s)} />
         <Chip label="Ease out" onPress={easeOut} />
@@ -349,19 +321,19 @@ export function MapGlobePrototypeScreen() {
       </View>
 
       <GestureDetector gesture={gesture}>
-        <View style={[styles.globeArea, { marginBottom: insets.bottom }]} onLayout={onLayout} collapsable={false}>
+        {/* Runs to the bottom edge of the screen, behind the home indicator. */}
+        <View style={styles.globeArea} onLayout={onLayout} collapsable={false}>
           <GlobeErrorBoundary onError={onSceneError}>
             <GlobeCanvasMemo
               style={StyleSheet.absoluteFill}
               controller={controller}
-              settings={settings}
               reveal={reveal}
               onReady={onReady}
               onError={onSceneError}
             />
           </GlobeErrorBoundary>
           <GlobeOverlay controller={controller} anchors={anchors} />
-          <DebugReadout controller={controller} lastTap={lastTap} dprCap={dprCap} />
+          <DebugReadout controller={controller} lastTap={lastTap} />
           {!ready && !error && (
             <View pointerEvents="none" style={styles.loading}>
               <Text style={styles.loadingText}>Loading Earth...</Text>
@@ -407,19 +379,18 @@ function Chip({ label, onPress, strong }: { label: string; onPress: () => void; 
 function DebugReadout({
   controller,
   lastTap,
-  dprCap,
 }: {
   controller: GlobeController;
   lastTap: TapInfo | null;
-  dprCap: number;
 }) {
-  const [stats, setStats] = useState({ fps: 0, frames: 0, km: 0 });
+  const [stats, setStats] = useState({ fps: 0, frames: 0, km: 0, whole: true });
   useEffect(() => {
     const id = setInterval(() => {
       setStats({
         fps: controller.fps(),
         frames: controller.framesRendered,
         km: controller.width > 0 ? kmAcross(controller.view()) : 0,
+        whole: controller.width > 0 ? !edgesOnGlobe(controller.view()) : true,
       });
     }, 250);
     return () => clearInterval(id);
@@ -431,9 +402,11 @@ function DebugReadout({
   return (
     <View pointerEvents="none" style={styles.readout}>
       <Text style={styles.readoutText}>
-        fps {stats.fps} | frames {stats.frames} | dpr {dprCap}
+        fps {stats.fps} | frames {stats.frames}
       </Text>
-      <Text style={styles.readoutText}>zoom {formatKm(stats.km)} km across</Text>
+      <Text style={styles.readoutText}>
+        zoom {stats.whole ? 'whole globe in view' : `${formatKm(stats.km)} km across`}
+      </Text>
       <Text style={styles.readoutText}>
         tap {lastTap ? `${lastTap.lat.toFixed(3)}, ${lastTap.lng.toFixed(3)}` : '-'}
       </Text>
@@ -443,7 +416,7 @@ function DebugReadout({
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: SPACE_FALLBACK },
+  screen: { flex: 1, backgroundColor: '#04060c' },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, height: 44 },
   backButton: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   title: { flex: 1, color: '#ffffff', fontSize: 18, fontWeight: '700', marginLeft: 4 },
