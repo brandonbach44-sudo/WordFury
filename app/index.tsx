@@ -318,8 +318,11 @@ export default function Home() {
   // device, to players who played before this build, never to a new install.
   // It waits its turn in the dialog queue like the other home pop-ups. The
   // decision is saved the moment it is queued, so it can never show twice.
+  // Held until the splash is gone, so it lands on the home screen it talks
+  // about, not on top of "Tap to Play".
   useFocusEffect(
     useCallback(() => {
+      if (showSplash) return;
       takeMapGameAnnouncement(Constants.expoConfig?.version ?? '').then((show) => {
         if (!show) return;
         enqueueDialog({
@@ -328,7 +331,7 @@ export default function Home() {
           onConfirm: () => router.push('/mapgame'),
         });
       });
-    }, [enqueueDialog])
+    }, [enqueueDialog, showSplash])
   );
 
   // Words the games rejected that look like real words. Collected silently
