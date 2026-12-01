@@ -425,7 +425,7 @@ export default function MapGameMenuScreen() {
               </View>
               {[
                 'Each round names a city. Spin and zoom the globe to find it',
-                'Tap to drop your pin, tap again to move it, then Lock It In',
+                'Tap to drop your pin, tap again to move it, then press Pin It',
                 'The closer your pin, the more points: within 25 km is perfect',
                 'Rounds get harder, and rounds 3 to 5 count double or triple',
               ].map((rule, i) => (
@@ -561,8 +561,8 @@ export default function MapGameMenuScreen() {
             visual: <MiniTiles word="PARIS" caption="France" textColor={background.secondaryText} />,
           },
           {
-            heading: 'Drop your pin, then Lock It In',
-            body: 'Tap the globe to drop a pin and tap again to move it. When you are happy, press Lock It In. The closer you are, the more points, up to 100 a round.',
+            heading: 'Drop your pin, then Pin It',
+            body: 'Tap the globe to drop a pin and tap again to move it. When you are happy, press Pin It. The closer you are, the more points, up to 100 a round.',
             visual: <PointsLadder labelColor={background.textColor} captionColor={background.secondaryText} />,
           },
           {

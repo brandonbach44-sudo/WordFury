@@ -263,9 +263,9 @@ class HapticManagerClass {
     tileTick: () => this.selection(),
     /** Rising ticks while the distance counts up (caller spaces them out). */
     distanceTick: () => this.selection(),
-    /** A tap places the pin, or moves it (before Lock It In). */
+    /** A tap places the pin, or moves it (before Pin It). */
     pinPlace: () => this.selection(),
-    /** Lock It In: the guess is final. */
+    /** Pin It (the confirm button): the guess is final. */
     lockIn: () => this.medium(),
     /** Round worth 90+ points. */
     greatRound: () => this.light(),

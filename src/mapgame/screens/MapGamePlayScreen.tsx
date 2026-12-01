@@ -2,9 +2,9 @@
 //
 // Round flow: the round strip updates, the city name flips in as tiles, the
 // player spins / zooms and taps to place a pin (a tap elsewhere moves it),
-// then presses Lock It In (input locks). The reveal flies the camera, draws
+// then presses Pin It (input locks). The reveal flies the camera, draws
 // the arc, counts the distance and score up and highlights the country, the
-// card appears at the city, and 6 s after Lock It In the next round starts
+// card appears at the city, and 6 s after Pin It the next round starts
 // (plan 6.4, 6.5 item 1). After round 5 a summary shows (the full results screen
 // comes in Phase 2).
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -52,7 +52,7 @@ import { FuryConstellation } from '../components/FuryConstellation';
 
 
 /** Plan 6.4 and 4.8 timings. */
-/** Next round this long after Lock It In (6 s, Brandon after build 60). */
+/** Next round this long after Pin It (6 s, Brandon after build 60). */
 const AUTO_ADVANCE_MS = 6000;
 const FLY_MS = 900;
 const REVEAL_DELAY_MS = 300;
@@ -215,7 +215,7 @@ export function MapGamePlayScreen({
     [phase, controller],
   );
 
-  // ---- Lock It In: score, save, reveal ----
+  // ---- Pin It (the confirm button): score, save, reveal ----
   const lockIn = useCallback(
     (pin: LatLng) => {
       if (phase !== 'guess' || !city || controller.inputLocked) return;
@@ -473,10 +473,10 @@ export function MapGamePlayScreen({
               pressed && styles.lockButtonPressed,
             ]}
             accessibilityRole="button"
-            accessibilityLabel={pendingPin ? 'Lock It In' : 'Tap the globe to drop a pin'}
+            accessibilityLabel={pendingPin ? 'Pin It' : 'Tap the globe to drop a pin'}
           >
             <Text style={[styles.lockText, !pendingPin && styles.lockTextIdle]}>
-              {pendingPin ? 'Lock It In' : 'Tap the globe to drop a pin'}
+              {pendingPin ? 'Pin It' : 'Tap the globe to drop a pin'}
             </Text>
           </Pressable>
         </View>
