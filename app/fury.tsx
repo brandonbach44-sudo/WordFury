@@ -45,7 +45,10 @@ import {
 import { ALL_GAME_IDS, GAME_LABELS, type GameId } from '../src/shared/dailyReminders';
 import { loadRitualDisplay } from '../src/shared/dailyRitual';
 import {
+  isPerfectHistoryDay,
   loadFuryHistory,
+  neededClearedOn,
+  perfectDayCountFor,
   summariseFuryHistory,
   wasRecording,
   type FuryFirstRecorded,
@@ -86,6 +89,7 @@ export default function FuryHistoryScreen() {
   // When each game started keeping a history, so a blank row can say "not
   // recorded" instead of looking like a day the player skipped.
   const [firstRecorded, setFirstRecorded] = useState<FuryFirstRecorded>({});
+  const [mapRequiredFrom, setMapRequiredFrom] = useState<string | null>(null);
   const [ritual, setRitual] = useState<{
     streak: number;
     bestStreak: number;
@@ -110,6 +114,7 @@ export default function FuryHistoryScreen() {
         if (cancelled) return;
         setHistory(h.history);
         setFirstRecorded(h.firstRecorded);
+        setMapRequiredFrom(h.mapGameRequiredFrom);
         setRitual(r);
       })();
       return () => {
@@ -120,7 +125,7 @@ export default function FuryHistoryScreen() {
 
   // All eight histories load once on focus; paging months filters what is
   // already in memory rather than hitting AsyncStorage eight more times.
-  const totals = useMemo(() => summariseFuryHistory(history), [history]);
+  const totals = useMemo(() => summariseFuryHistory(history, mapRequiredFrom), [history, mapRequiredFrom]);
 
   const isCurrentMonth =
     viewMonth.getFullYear() === now.getFullYear() && viewMonth.getMonth() === now.getMonth();
@@ -262,7 +267,8 @@ export default function FuryHistoryScreen() {
                 // Future days render blank and inert, so "not yet" reads
                 // differently from "nothing recorded".
                 const isFuture = cell.dateISO > todayISO;
-                const isPerfect = count >= ALL_GAME_IDS.length;
+                const day = history[cell.dateISO];
+                const isPerfect = !!day && isPerfectHistoryDay(day, mapRequiredFrom);
                 const isSelected = selectedDate === cell.dateISO;
                 const filled = count > 0 && !isFuture;
 
@@ -360,10 +366,11 @@ export default function FuryHistoryScreen() {
                   })}
                 </Text>
                 <Text style={[styles.detailCount, { color: FLAME }]}>
-                  {selectedDay.count} / {ALL_GAME_IDS.length}
+                  {neededClearedOn(selectedDay, mapRequiredFrom)} /{' '}
+                  {perfectDayCountFor(selectedDay.dateISO, mapRequiredFrom)}
                 </Text>
               </View>
-              {selectedDay.count >= ALL_GAME_IDS.length ? (
+              {isPerfectHistoryDay(selectedDay, mapRequiredFrom) ? (
                 <Text style={[styles.detailNote, { color: background.secondaryText }]}>
                   Perfect Day — every daily cleared
                 </Text>

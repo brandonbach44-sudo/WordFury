@@ -2,7 +2,7 @@
 //
 // The weekly Fury board on Your Fury: a hero card with the week's Fury
 // points and the player's weekly place, This week / Last week, the board
-// itself (each row shows eight game-colour squares, filled for the games
+// itself (each row shows one game-colour square per daily, filled for the games
 // that player finished today, and a medal count, both read from the entry's
 // context). Under the hero, a Score breakdown row opens
 // app/fury-breakdown.tsx with the rules and the player's own breakdown.

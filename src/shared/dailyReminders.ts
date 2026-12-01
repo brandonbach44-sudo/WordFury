@@ -18,6 +18,12 @@ import { loadWordSearchDailyStats } from '../wordsearch/utils/wsStorage';
 import { hasPlayedTodayDaily as ladderHasPlayedToday, loadLadderStats } from '../wordladder/utils/ladderStorage';
 import { loadHexHiveStats } from '../hexhive/utils/storage';
 import { hasPlayedTodayDaily as anagramsHasPlayedToday, loadAnagramsStats } from '../anagrams/utils/anagramsStorage';
+import {
+  hasPlayedTodayDaily as mapGameHasPlayedToday,
+  isMapGameRequiredForPerfectDay,
+  liveStreak as mapGameLiveStreak,
+  loadMapGameStats,
+} from '../mapgame/utils/storage';
 import { loadRitualState, previousISODate } from './ritualStore';
 
 // Local YYYY-MM-DD — every game's own daily reset already keys off local
@@ -38,7 +44,8 @@ export type GameId =
   | 'wordsearch'
   | 'wordladder'
   | 'hexhive'
-  | 'anagrams';
+  | 'anagrams'
+  | 'mapgame';
 
 export const GAME_LABELS: Record<GameId, string> = {
   wordsmith: 'Wordsmith',
@@ -49,6 +56,7 @@ export const GAME_LABELS: Record<GameId, string> = {
   wordladder: 'Word Ladder',
   hexhive: 'Hex Hive',
   anagrams: 'Anagrams',
+  mapgame: 'Map Game',
 };
 
 export const ALL_GAME_IDS: GameId[] = Object.keys(GAME_LABELS) as GameId[];
@@ -59,7 +67,7 @@ interface GameDailyState {
 }
 
 // One state-getter per game, each reading straight from that game's own
-// storage module. This is the only file that needs to know all 8 shapes at
+// storage module. This is the only file that needs to know all 9 shapes at
 // once — every other file in the app only knows its own.
 const GAME_STATE: Record<GameId, () => Promise<GameDailyState>> = {
   wordsmith: async () => {
@@ -98,7 +106,28 @@ const GAME_STATE: Record<GameId, () => Promise<GameDailyState>> = {
     const [played, stats] = await Promise.all([anagramsHasPlayedToday(), loadAnagramsStats()]);
     return { played, streak: stats.daily?.currentStreak ?? 0 };
   },
+  mapgame: async () => {
+    const [played, stats] = await Promise.all([mapGameHasPlayedToday(), loadMapGameStats()]);
+    return { played, streak: mapGameLiveStreak(stats) };
+  },
 };
+
+/**
+ * The dailies a Perfect Day needs today, for this player. All of them, except
+ * that the map game only counts once the player has finished one map game
+ * daily, or 7 days after they first opened a build with it (Brandon,
+ * December 1, 2026). The home ritual, its counts and the reminder all use
+ * this one list, so they can never disagree.
+ */
+export async function loadPerfectDayGameIds(): Promise<GameId[]> {
+  let mapRequired = true;
+  try {
+    mapRequired = await isMapGameRequiredForPerfectDay(getTodayISODate());
+  } catch {
+    // If its storage fails, fall back to counting it like any other daily.
+  }
+  return ALL_GAME_IDS.filter((id) => id !== 'mapgame' || mapRequired);
+}
 
 /**
  * Which of the eight dailies has this player finished today, and what is each
@@ -302,13 +331,14 @@ export const GAME_ROUTES: Record<GameId, string> = {
   wordladder: '/wordladder',
   hexhive: '/hexhive',
   anagrams: '/anagrams',
+  mapgame: '/mapgame',
 };
 
 const ROUTE_TO_GAME_ID: Record<string, GameId> = Object.fromEntries(
   (Object.keys(GAME_ROUTES) as GameId[]).map((id) => [GAME_ROUTES[id], id])
 ) as Record<string, GameId>;
 
-/** GameId for a tile route, or null if the route isn't one of the eight. */
+/** GameId for a tile route, or null if the route isn't one of the dailies. */
 export function gameIdForRoute(route: string): GameId | null {
   return ROUTE_TO_GAME_ID[route] ?? null;
 }
@@ -429,12 +459,14 @@ export async function syncDailyReminder(): Promise<void> {
       return;
     }
 
-    // Read all eight, not just the opted-in ones. The reminder only nags about
-    // games the player chose, but a Perfect Day needs all eight regardless of
-    // reminder prefs — so "5 of 8" has to count the full lineup or the fraction
-    // would quietly lie.
+    // Read every game a Perfect Day needs, not just the opted-in ones. The
+    // reminder only nags about games the player chose, but a Perfect Day needs
+    // all of them regardless of reminder prefs, so "5 of 9" has to count the
+    // full lineup or the fraction would quietly lie. While the map game is
+    // still optional for this player it is neither counted nor nagged about.
+    const required = await loadPerfectDayGameIds();
     const states = await Promise.all(
-      ALL_GAME_IDS.map(async (id) => {
+      required.map(async (id) => {
         try {
           return await GAME_STATE[id]();
         } catch {
@@ -443,7 +475,7 @@ export async function syncDailyReminder(): Promise<void> {
         }
       })
     );
-    const byId = ALL_GAME_IDS.map((id, i) => ({ id, ...states[i] }));
+    const byId = required.map((id, i) => ({ id, ...states[i] }));
     const doneCount = byId.filter((g) => g.played).length;
 
     const unplayed = byId.filter((g) => prefs.games[g.id] && !g.played);
@@ -466,7 +498,7 @@ export async function syncDailyReminder(): Promise<void> {
     const singleStreak = unplayed.length === 1 ? unplayed[0].streak : 0;
     const { title, body } = buildReminderContent(labels, singleStreak, {
       doneCount,
-      totalCount: ALL_GAME_IDS.length,
+      totalCount: required.length,
       furyStreak,
     });
     // Only deep-link when there's exactly one unplayed game to send someone

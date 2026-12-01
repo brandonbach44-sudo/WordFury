@@ -3,18 +3,24 @@
 // The cross-game history behind the "Your Fury" screen.
 //
 // ── Derived, never stored ───────────────────────────────────────────────────
-// Nothing here is persisted. All eight games already keep their own daily
-// history, so "how many of the eight did I clear on August 12" is a question
+// Nothing here is persisted. All nine games already keep their own daily
+// history, so "how many of the nine did I clear on August 12" is a question
 // their existing records can already answer — it just needed asking. This is
 // the same rule dailyRitual.ts follows for "played today", extended backwards
 // over time, and it means this screen cannot desync from the games it reports
 // on and cannot corrupt a streak it only reads.
 //
-// ── The one file that knows all eight shapes ────────────────────────────────
+// ── The one file that knows all nine shapes ─────────────────────────────────
 // Mirrors the GAME_STATE pattern in dailyReminders.ts: one adapter per game,
-// and this is the only module that has to know eight storage shapes at once.
-// Every game keeps knowing only its own. Adding a ninth game means adding one
-// adapter here and nothing else.
+// and this is the only module that has to know every storage shape at once.
+// Every game keeps knowing only its own.
+//
+// ── Perfect Day per date ────────────────────────────────────────────────────
+// The map game (the ninth) only counts toward a player's Perfect Day from the
+// date it became required for them (its first daily, or 7 days after they
+// first saw it). Days before that keep the 8-game Perfect Day, so adding the
+// game never takes a Perfect Day away from history. isPerfectHistoryDay is
+// the one check for that.
 
 import { ALL_GAME_IDS, GAME_LABELS, type GameId } from './dailyReminders';
 
@@ -26,6 +32,11 @@ import { loadWSDailyHistory } from '../wordsearch/utils/wsStorage';
 import { loadLadderDailyHistory } from '../wordladder/utils/ladderStorage';
 import { loadDailyHistory as loadHexHiveDailyHistory } from '../hexhive/utils/storage';
 import { loadAnagramsDailyHistory } from '../anagrams/utils/anagramsStorage';
+import {
+  loadDailyHistory as loadMapGameDailyHistory,
+  loadMapGameFirstSeen,
+  mapGameRequiredFrom,
+} from '../mapgame/utils/storage';
 
 /** How one game's day reads on the cross-game screen. */
 export interface FuryDayGameEntry {
@@ -122,6 +133,18 @@ const HISTORY_LOADERS: Record<GameId, () => Promise<NormalisedHistory>> = {
   },
 
   anagrams: async () => passthrough(await loadAnagramsDailyHistory()),
+
+  // The map game stores { dateISO, score, rounds }; a finished daily always
+  // counts as played, with its score out of 1,000 as the detail.
+  mapgame: async () => {
+    const raw = await loadMapGameDailyHistory();
+    const out: NormalisedHistory = {};
+    for (const [dateISO, entry] of Object.entries(raw)) {
+      if (!entry || typeof entry.score !== 'number') continue;
+      out[dateISO] = { result: 'played', detail: `${Math.round(entry.score).toLocaleString('en-US')} / 1,000` };
+    }
+    return out;
+  },
 };
 
 /**
@@ -136,6 +159,8 @@ const HISTORY_LOADERS: Record<GameId, () => Promise<NormalisedHistory>> = {
 export interface FuryHistoryResult {
   history: FuryHistory;
   firstRecorded: FuryFirstRecorded;
+  /** First date the map game counts toward this player's Perfect Day; null if not yet. */
+  mapGameRequiredFrom: string | null;
 }
 
 export async function loadFuryHistory(): Promise<FuryHistoryResult> {
@@ -166,7 +191,37 @@ export async function loadFuryHistory(): Promise<FuryHistoryResult> {
       if (!seen || dateISO < seen) firstRecorded[id] = dateISO;
     }
   }
-  return { history: merged, firstRecorded };
+  let firstSeen: string | null = null;
+  try {
+    firstSeen = await loadMapGameFirstSeen();
+  } catch {
+    // Falls back to the first map game daily alone.
+  }
+  return {
+    history: merged,
+    firstRecorded,
+    mapGameRequiredFrom: mapGameRequiredFrom(firstSeen, firstRecorded.mapgame ?? null),
+  };
+}
+
+/** How many dailies a Perfect Day needed on a date (8 before the map game counted, 9 after). */
+export function perfectDayCountFor(dateISO: string, mapRequiredFrom: string | null): number {
+  const mapCounts = mapRequiredFrom !== null && dateISO >= mapRequiredFrom;
+  return ALL_GAME_IDS.length - (mapCounts ? 0 : 1);
+}
+
+/**
+ * Was this a Perfect Day: every daily it needed cleared (see perfectDayCountFor).
+ * A map game daily on a day it was still optional is a bonus, not a requirement.
+ */
+export function isPerfectHistoryDay(day: FuryDay, mapRequiredFrom: string | null): boolean {
+  return neededClearedOn(day, mapRequiredFrom) === perfectDayCountFor(day.dateISO, mapRequiredFrom);
+}
+
+/** How many of the dailies a Perfect Day needed that date were cleared (an optional map game is not counted). */
+export function neededClearedOn(day: FuryDay, mapRequiredFrom: string | null): number {
+  const mapCounts = perfectDayCountFor(day.dateISO, mapRequiredFrom) === ALL_GAME_IDS.length;
+  return ALL_GAME_IDS.filter((id) => (id !== 'mapgame' || mapCounts) && !!day.games[id]).length;
 }
 
 /**
@@ -188,9 +243,9 @@ export function wasRecording(
 export interface FuryTotals {
   /** Days with at least one daily completed. A floor, not a lifetime total. */
   daysPlayed: number;
-  /** Every daily ever completed, across all eight games. */
+  /** Every daily ever completed, across all nine games. */
   dailiesDone: number;
-  /** Days where all eight were cleared, as visible in the history. */
+  /** Perfect Days (every needed daily cleared), as visible in the history. */
   perfectDaysInHistory: number;
 }
 
@@ -207,7 +262,7 @@ export interface FuryTotals {
  * Showing the stored number and deriving this one keeps both honest instead of
  * quietly picking whichever is larger.
  */
-export function summariseFuryHistory(history: FuryHistory): FuryTotals {
+export function summariseFuryHistory(history: FuryHistory, mapRequiredFrom: string | null = null): FuryTotals {
   let daysPlayed = 0;
   let dailiesDone = 0;
   let perfectDaysInHistory = 0;
@@ -215,7 +270,7 @@ export function summariseFuryHistory(history: FuryHistory): FuryTotals {
   for (const day of Object.values(history)) {
     if (day.count > 0) daysPlayed += 1;
     dailiesDone += day.count;
-    if (day.count >= ALL_GAME_IDS.length) perfectDaysInHistory += 1;
+    if (isPerfectHistoryDay(day, mapRequiredFrom)) perfectDaysInHistory += 1;
   }
 
   return { daysPlayed, dailiesDone, perfectDaysInHistory };

@@ -1,13 +1,15 @@
 // src/shared/dailyRitual.ts
 //
-// The cross-game daily layer that sits above all eight games, plus the Streak
+// The cross-game daily layer that sits above all nine games, plus the Streak
 // Skip insurance that protects it.
 //
 // ── The streak design in one paragraph ──────────────────────────────────────
 // Two tiers. The Fury Streak needs only ONE daily completed, which makes it a
 // floor that survives real life — a streak that breaks easily stops being a
-// reason to come back and becomes a reason to quit. A Perfect Day is all eight,
-// and is never required for anything. The floor protects the habit; the ceiling
+// reason to come back and becomes a reason to quit. A Perfect Day is every
+// daily, and is never required for anything. "Every daily" is per player:
+// loadPerfectDayGameIds leaves out the map game (the ninth) during its grace
+// period, and the home screen shows it as new rather than unfinished. The floor protects the habit; the ceiling
 // is what walks a Word Ladder devotee into Hex Hive for the first time.
 //
 // ── The skip design in one paragraph ────────────────────────────────────────
@@ -27,6 +29,7 @@ import {
   ALL_GAME_IDS,
   getTodayISODate,
   loadDailyCompletionMap,
+  loadPerfectDayGameIds,
   type GameId,
 } from './dailyReminders';
 import {
@@ -37,7 +40,8 @@ import {
   type RitualState,
 } from './ritualStore';
 
-export const TOTAL_DAILY_GAMES = ALL_GAME_IDS.length; // 8
+/** Every daily (9). A player's Perfect Day can need fewer: see loadPerfectDayGameIds. */
+export const TOTAL_DAILY_GAMES = ALL_GAME_IDS.length;
 
 // ── Skip economy ────────────────────────────────────────────────────────────
 // Everyone reaches the cap eventually, so the CAP is what balances the feature.
@@ -92,9 +96,13 @@ function grantSkips(state: RitualState): { state: RitualState; granted: number }
 export interface DailyRitualSummary {
   /** Per-game completion for today, derived from each game's own storage. */
   completion: Record<GameId, boolean>;
+  /** Dailies cleared today that a Perfect Day needs (an optional one is not counted). */
   completedCount: number;
+  /** How many dailies today's Perfect Day needs (8 while the map game is optional, else 9). */
   totalCount: number;
-  /** All eight cleared today. */
+  /** Shown on the home screen as new / optional today, not as unfinished (the map game's grace period). */
+  optionalGameIds: GameId[];
+  /** Every daily a Perfect Day needs is cleared today. */
   isPerfectDay: boolean;
   /**
    * Streak to DISPLAY. Zero when the run is already broken (last completion
@@ -133,14 +141,21 @@ export interface DailyRitualSummary {
 export async function refreshDailyRitual(): Promise<DailyRitualSummary> {
   const today = getTodayISODate();
   const yesterday = previousISODate(today);
-  const [map, stored] = await Promise.all([loadDailyCompletionMap(), loadRitualState()]);
+  const [map, stored, required] = await Promise.all([
+    loadDailyCompletionMap(),
+    loadRitualState(),
+    loadPerfectDayGameIds(),
+  ]);
 
   const completion = Object.fromEntries(
     ALL_GAME_IDS.map((id) => [id, map[id]?.played ?? false])
   ) as Record<GameId, boolean>;
 
-  const completedCount = ALL_GAME_IDS.reduce((n, id) => n + (completion[id] ? 1 : 0), 0);
-  const isPerfectDay = completedCount === TOTAL_DAILY_GAMES;
+  // Perfect Day counts only the dailies it needs today; the streak counts any.
+  const completedCount = required.reduce((n, id) => n + (completion[id] ? 1 : 0), 0);
+  const isPerfectDay = completedCount === required.length;
+  const playedAny = ALL_GAME_IDS.some((id) => completion[id]);
+  const optionalGameIds = ALL_GAME_IDS.filter((id) => !required.includes(id));
 
   let next: RitualState = { ...stored };
   let dirty = false;
@@ -148,7 +163,7 @@ export async function refreshDailyRitual(): Promise<DailyRitualSummary> {
 
   // ── Streak advance ────────────────────────────────────────────────────────
   // Fires on the first completion of a new local day.
-  if (completedCount > 0 && stored.lastCompletedDateISO !== today) {
+  if (playedAny && stored.lastCompletedDateISO !== today) {
     const continued = stored.lastCompletedDateISO === yesterday;
 
     if (continued) {
@@ -214,7 +229,8 @@ export async function refreshDailyRitual(): Promise<DailyRitualSummary> {
   return {
     completion,
     completedCount,
-    totalCount: TOTAL_DAILY_GAMES,
+    totalCount: required.length,
+    optionalGameIds,
     isPerfectDay,
     streak,
     bestStreak: next.bestStreak,
@@ -223,7 +239,7 @@ export async function refreshDailyRitual(): Promise<DailyRitualSummary> {
     skipsAvailable: next.skipsAvailable,
     shouldShowSkipIntro,
     pendingSkipOffer: next.pendingSkipOffer,
-    streakAtRiskToday: streak > 0 && completedCount === 0,
+    streakAtRiskToday: streak > 0 && !playedAny,
   };
 }
 

@@ -6,6 +6,7 @@ import {
   lifetimeStats,
   liveStreak,
   mapGameRequiredForPerfectDay,
+  mapGameRequiredFrom,
   recordFinishedGame,
   loadDailyHistory,
   loadMapGameStats,
@@ -95,5 +96,15 @@ describe('Perfect Day grace period', () => {
   });
   it('is not required before the first-seen date is known', () => {
     expect(mapGameRequiredForPerfectDay(null, false, '2026-12-01')).toBe(false);
+  });
+});
+
+describe('mapGameRequiredFrom', () => {
+  it('is the earlier of the first daily and the end of the grace week', () => {
+    expect(mapGameRequiredFrom('2026-12-01', '2026-12-03')).toBe('2026-12-03');
+    expect(mapGameRequiredFrom('2026-12-01', '2026-12-20')).toBe('2026-12-08');
+    expect(mapGameRequiredFrom('2026-12-01', null)).toBe('2026-12-08');
+    expect(mapGameRequiredFrom(null, '2026-12-05')).toBe('2026-12-05');
+    expect(mapGameRequiredFrom(null, null)).toBeNull();
   });
 });

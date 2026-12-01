@@ -12,8 +12,17 @@
 // only load and save.
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { cityById, getTodayDateString, toLocalDateString } from './generator';
+import { addDays, getTodayDateString } from './dates';
 import { ROUNDS_PER_GAME } from './scoring';
+
+// The shared ritual and reminder code reads this file at app launch, so it
+// must not load the city list then: generator.ts (and cities.json) is only
+// required when a finished game's continents are counted.
+function continentOf(cityId: number): string | undefined {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { cityById } = require('./generator') as typeof import('./generator');
+  return cityById(cityId)?.continent;
+}
 
 const DAILY_PROGRESS_KEY = 'mapgame_daily_progress_v1';
 const STATS_KEY = 'mapgame_stats_v1';
@@ -131,14 +140,13 @@ function addGame<T extends ModeStats>(m: T, rounds: RoundResult[]): T {
 }
 
 function previousDate(dateISO: string): string {
-  const [y, m, d] = dateISO.split('-').map(Number);
-  return toLocalDateString(new Date(y, m - 1, d - 1));
+  return addDays(dateISO, -1);
 }
 
 function addContinents(list: string[], rounds: RoundResult[]): string[] {
   const set = new Set(list);
   for (const r of rounds) {
-    const c = cityById(r.cityId)?.continent;
+    const c = continentOf(r.cityId);
     if (c) set.add(c);
   }
   return [...set].sort();
@@ -308,9 +316,7 @@ export function mapGameRequiredForPerfectDay(
 ): boolean {
   if (hasFinishedADaily) return true;
   if (!firstSeenISO) return false;
-  const [y, m, d] = firstSeenISO.split('-').map(Number);
-  const due = toLocalDateString(new Date(y, m - 1, d + PERFECT_DAY_GRACE_DAYS));
-  return today >= due;
+  return today >= addDays(firstSeenISO, PERFECT_DAY_GRACE_DAYS);
 }
 
 /** The first date this player opened a build with the map game (saved on first call). */
@@ -328,4 +334,25 @@ export async function ensureMapGameFirstSeen(today: string = getTodayDateString(
 export async function isMapGameRequiredForPerfectDay(today: string = getTodayDateString()): Promise<boolean> {
   const [firstSeen, stats] = await Promise.all([ensureMapGameFirstSeen(today), loadMapGameStats()]);
   return mapGameRequiredForPerfectDay(firstSeen, stats.daily.gamesPlayed > 0, today);
+}
+
+/** The saved first-seen date, without setting it (null before it is set). */
+export async function loadMapGameFirstSeen(): Promise<string | null> {
+  try {
+    return await AsyncStorage.getItem(FIRST_SEEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Pure: the first date the map game counts toward this player's Perfect Day:
+ * the earlier of their first map game daily and 7 days after they first
+ * opened a build with it. Null when neither is known yet (never required).
+ * Days before it keep the 8-game Perfect Day.
+ */
+export function mapGameRequiredFrom(firstSeenISO: string | null, firstDailyISO: string | null): string | null {
+  const graceEnd = firstSeenISO ? addDays(firstSeenISO, PERFECT_DAY_GRACE_DAYS) : null;
+  if (graceEnd && firstDailyISO) return graceEnd < firstDailyISO ? graceEnd : firstDailyISO;
+  return graceEnd ?? firstDailyISO;
 }

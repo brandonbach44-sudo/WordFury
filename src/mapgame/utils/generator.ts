@@ -40,17 +40,7 @@ export function dateToSeed(date: Date): number {
   return date.getFullYear() * 10000 + (date.getMonth() + 1) * 100 + date.getDate();
 }
 
-/** Local date as YYYY-MM-DD (not UTC), the key the other games use too. */
-export function toLocalDateString(d: Date): string {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
-}
-
-export function getTodayDateString(): string {
-  return toLocalDateString(new Date());
-}
+export { getTodayDateString, toLocalDateString } from './dates';
 
 /** mulberry32, the seeded generator shared by the Word Fury daily modes. */
 export function mulberry32(seed: number): () => number {

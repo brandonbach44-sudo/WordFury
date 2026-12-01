@@ -1,6 +1,6 @@
 // src/shared/gameColors.ts
 //
-// The eight game accent colours, keyed by GameId, in one place.
+// The nine game accent colours, keyed by GameId, in one place.
 //
 // These used to live only as literals inside app/index.tsx's GAMES array. That
 // was fine while the home screen was the only surface that drew a game in its
@@ -24,6 +24,7 @@ export const GAME_ACCENTS: Record<GameId, string> = {
   wordladder: '#7A8B4E',
   hexhive: '#D4A017',
   anagrams: '#C0392B',
+  mapgame: '#1A9BA8', // teal, the ocean (Brandon, December 1, 2026)
 };
 
 /**
@@ -39,6 +40,9 @@ export const COLORBLIND_GAME_ACCENTS: Record<GameId, string> = {
   wordladder: '#56B4E9', // sky blue
   hexhive: '#E1C200', // yellow
   anagrams: '#3A3A3A', // near-black; greyscale is always safe
+  // All eight Okabe-Ito colours are taken, so a neutral mid-grey, clearly
+  // apart from Anagrams' near-black.
+  mapgame: '#8C8C8C',
 };
 
 export function accentForGame(id: GameId, colorBlindMode: boolean): string {

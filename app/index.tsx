@@ -121,9 +121,20 @@ const GAMES = [
     descColor: '#96382B',
     icon: 'shuffle-outline' as const,
   },
+  {
+    name: 'Map Game',
+    description: 'Spin the globe and pin the city',
+    route: '/mapgame',
+    accentColor: GAME_ACCENTS.mapgame,
+    bgColor: '#DFF3F5',
+    borderColor: '#7FC8D1',
+    textColor: '#0B3B41',
+    descColor: '#17646E',
+    icon: 'earth' as const,
+  },
 ];
 
-// Colorblind-safe replacement for the 8 tile colors above, keyed by route so
+// Colorblind-safe replacement for the tile colors above, keyed by route so
 // it stays aligned with GAMES even if the array is reordered. Built from the
 // Okabe-Ito / Wong palette — the standard qualitative palette designed
 // specifically for this exact problem (up to 8 categories that all need to
@@ -139,6 +150,8 @@ const COLORBLIND_GAME_COLORS: Record<string, { accentColor: string; bgColor: str
   '/wordladder':  { accentColor: COLORBLIND_GAME_ACCENTS.wordladder, bgColor: '#E7F5FC', borderColor: '#A7D9F2', textColor: '#0B3A52', descColor: '#135E82' }, // sky blue
   '/hexhive':     { accentColor: COLORBLIND_GAME_ACCENTS.hexhive, bgColor: '#FBF7DC', borderColor: '#E8D670', textColor: '#4A4000', descColor: '#7A6900' }, // yellow
   '/anagrams':    { accentColor: COLORBLIND_GAME_ACCENTS.anagrams, bgColor: '#EDEDED', borderColor: '#A8A8A8', textColor: '#1A1A1A', descColor: '#333333' }, // near-black (grayscale is always safe)
+  // All eight Okabe-Ito colors are taken, so a lighter neutral grey, kept apart from Anagrams' near-black.
+  '/mapgame':     { accentColor: COLORBLIND_GAME_ACCENTS.mapgame, bgColor: '#F4F4F4', borderColor: '#C4C4C4', textColor: '#2A2A2A', descColor: '#555555' }, // mid-grey
 };
 
 const COMING_SOON: string[] = ['Crossword'];
@@ -324,7 +337,7 @@ export default function Home() {
             enqueueDialog({
               key: 'perfectDay',
               title: 'Perfect Day',
-              message: `All 8 dailies cleared. That's ${summary.perfectDays} perfect ${
+              message: `All ${summary.totalCount} dailies cleared. That's ${summary.perfectDays} perfect ${
                 summary.perfectDays === 1 ? 'day' : 'days'
               } — and a ${summary.streak}-day Fury Streak.`,
               confirmText: 'Nice',
@@ -527,15 +540,20 @@ export default function Home() {
                   const id = gameIdForRoute(game.route);
                   const done = id ? ritual.completion[id] : false;
                   const colors = colorBlindMode ? COLORBLIND_GAME_COLORS[game.route] ?? game : game;
+                  // A new game in its grace period is optional today: an outline
+                  // in its own colour, not a dim "still to do" segment.
+                  const optional = !!id && ritual.optionalGameIds.includes(id) && !done;
                   return (
                     <View
                       key={game.route}
                       style={[
                         styles.todaySegment,
-                        {
-                          backgroundColor: done ? colors.accentColor : background.borderColor,
-                          opacity: done ? 1 : 0.35,
-                        },
+                        optional
+                          ? { borderWidth: 1, borderColor: colors.accentColor, opacity: 0.7 }
+                          : {
+                              backgroundColor: done ? colors.accentColor : background.borderColor,
+                              opacity: done ? 1 : 0.35,
+                            },
                       ]}
                     />
                   );
@@ -549,7 +567,7 @@ export default function Home() {
                 ]}
               >
                 {ritual.isPerfectDay
-                  ? 'Perfect Day — all 8 cleared'
+                  ? `Perfect Day — all ${ritual.totalCount} cleared`
                   : ritual.streakAtRiskToday
                   ? `Play one daily to keep your ${ritual.streak}-day streak`
                   : `Resets in ${resetsIn}`}
@@ -569,6 +587,8 @@ export default function Home() {
               // stats are still in there.
               const gameId = gameIdForRoute(game.route);
               const dailyDone = !!(ritual && gameId && ritual.completion[gameId]);
+              // A new game still in its grace period wears a NEW badge instead.
+              const isNew = !dailyDone && !!(ritual && gameId && ritual.optionalGameIds.includes(gameId));
               return (
                 <TouchableOpacity
                   key={game.name}
@@ -589,6 +609,11 @@ export default function Home() {
                   {dailyDone && (
                     <View style={[styles.tileCheck, { backgroundColor: colors.accentColor }]}>
                       <Ionicons name="checkmark" size={13} color="#fff" />
+                    </View>
+                  )}
+                  {isNew && (
+                    <View style={[styles.tileNew, { backgroundColor: colors.accentColor }]}>
+                      <Text style={styles.tileNewText}>NEW</Text>
                     </View>
                   )}
 
@@ -828,6 +853,18 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     zIndex: 2,
   },
+  tileNew: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    paddingHorizontal: 7,
+    height: 20,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 2,
+  },
+  tileNewText: { color: '#ffffff', fontSize: 11, fontWeight: '900', letterSpacing: 0.5 },
 
   scrollView: {
     flex: 1,
