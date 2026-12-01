@@ -253,16 +253,20 @@ class HapticManagerClass {
   };
 
   /**
-   * MAP GAME — the tile prompt and the distance count-up tick often, so they
-   * get selection(); the pin is the one deliberate action, so it gets a firm
-   * tap. success() is saved for finishing the game.
+   * MAP GAME: the tile prompt, placing or moving the pin and the distance
+   * count-up happen often, so they get selection(); locking the pin in is
+   * the one deliberate commitment, so it gets a firm tap. success() is saved
+   * for finishing the game.
    */
   readonly mapGame = {
     /** One per letter as the city name flips in. */
     tileTick: () => this.selection(),
     /** Rising ticks while the distance counts up (caller spaces them out). */
     distanceTick: () => this.selection(),
-    pinDrop: () => this.medium(),
+    /** A tap places the pin, or moves it (before Lock It In). */
+    pinPlace: () => this.selection(),
+    /** Lock It In: the guess is final. */
+    lockIn: () => this.medium(),
     /** Round worth 90+ points. */
     greatRound: () => this.light(),
     /** 100 points: rare enough to earn the heavy tap. */

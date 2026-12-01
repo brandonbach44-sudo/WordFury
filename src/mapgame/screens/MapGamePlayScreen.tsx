@@ -1,10 +1,11 @@
 // One map game: 5 rounds of "pin the city" on the globe (MAP_GAME_PLAN.md 6.4).
 //
 // Round flow: the round strip updates, the city name flips in as tiles, the
-// player spins / zooms / taps, the pin drops (input locks), the reveal flies
-// the camera, draws the arc, counts the distance and score up and highlights
-// the country, the card appears at the city, and about 8 s after the tap the
-// next round starts. After round 5 a summary shows (the full results screen
+// player spins / zooms and taps to place a pin (a tap elsewhere moves it),
+// then presses Lock It In (input locks). The reveal flies the camera, draws
+// the arc, counts the distance and score up and highlights the country, the
+// card appears at the city, and 7 s after Lock It In the next round starts
+// (plan 6.4, 6.5 item 1). After round 5 a summary shows (the full results screen
 // comes in Phase 2).
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Image, LayoutChangeEvent, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -44,7 +45,8 @@ import { RoundResult } from '../utils/storage';
 const SPACE_BG = require('../../../assets/mapgame/space-bg.png');
 
 /** Plan 6.4 and 4.8 timings. */
-const AUTO_ADVANCE_MS = 8000;
+/** Next round this long after Lock It In (6.5 item 1). */
+const AUTO_ADVANCE_MS = 7000;
 const FLY_MS = 900;
 const REVEAL_DELAY_MS = 300;
 const REVEAL_DRAW_MS = 1200;
@@ -87,6 +89,8 @@ export function MapGamePlayScreen({ mode, cities, initialRounds = [], onRoundRes
   const [showCard, setShowCard] = useState(false);
   const [quip, setQuip] = useState('');
   const [hint, setHint] = useState<string | null>(null);
+  /** Placed but not locked in. Never saved: a reopened daily shows the round with no pin. */
+  const [pendingPin, setPendingPin] = useState<LatLng | null>(null);
   const [error, setError] = useState<string | null>(null);
   const missHintShown = useRef(false);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -142,6 +146,7 @@ export function MapGamePlayScreen({ mode, cities, initialRounds = [], onRoundRes
     setShowCard(false);
     setRevealKm(null);
     setRevealMid(null);
+    setPendingPin(null);
     if (roundIndex >= ROUNDS_PER_GAME - 1) {
       setPhase('done');
       HapticManager.mapGame.gameFinished();
@@ -160,13 +165,24 @@ export function MapGamePlayScreen({ mode, cities, initialRounds = [], onRoundRes
     setPhase('prompt');
   }, [controller, reveal, roundIndex]);
 
-  // ---- Pin dropped: score, save, reveal ----
-  const onPin = useCallback(
+  // ---- Tap on the globe: place the pin, or move it ----
+  const onTapGlobe = useCallback(
+    (pin: LatLng) => {
+      if (phase !== 'guess' || controller.inputLocked) return;
+      setPendingPin(pin);
+      setHint(null);
+      HapticManager.mapGame.pinPlace();
+    },
+    [phase, controller],
+  );
+
+  // ---- Lock It In: score, save, reveal ----
+  const lockIn = useCallback(
     (pin: LatLng) => {
       if (phase !== 'guess' || !city || controller.inputLocked) return;
       controller.inputLocked = true;
       controller.stopMotion();
-      HapticManager.mapGame.pinDrop();
+      HapticManager.mapGame.lockIn();
 
       const km = distanceKm(pin, city);
       const points = roundPoints(km);
@@ -241,7 +257,7 @@ export function MapGamePlayScreen({ mode, cities, initialRounds = [], onRoundRes
     }
   }, [phase, doShake]);
 
-  const gestureHandlers = useMemo(() => ({ onPin, onMissGlobe }), [onPin, onMissGlobe]);
+  const gestureHandlers = useMemo(() => ({ onPin: onTapGlobe, onMissGlobe }), [onTapGlobe, onMissGlobe]);
   const gesture = useGlobeGestures(controller, gestureHandlers);
 
   const onLayout = useCallback(
@@ -263,6 +279,9 @@ export function MapGamePlayScreen({ mode, cities, initialRounds = [], onRoundRes
         list.push({ key: `old-pin-${i}`, lat: r.pin.lat, lng: r.pin.lng, children: <View style={styles.oldPin} /> });
       }
     });
+    if (phase === 'guess' && pendingPin) {
+      list.push({ key: 'pending-pin', lat: pendingPin.lat, lng: pendingPin.lng, children: <View style={styles.pin} /> });
+    }
     if (phase === 'reveal' && current && city) {
       if (revealMid && revealKm !== null) {
         list.push({
@@ -299,7 +318,7 @@ export function MapGamePlayScreen({ mode, cities, initialRounds = [], onRoundRes
       }
     }
     return list;
-  }, [results, cities, roundIndex, phase, current, city, revealMid, revealKm, showCard, quip]);
+  }, [results, cities, roundIndex, phase, current, city, revealMid, revealKm, showCard, quip, pendingPin]);
 
   const total = results.reduce((s, r) => s + r.score, 0);
 
@@ -342,6 +361,26 @@ export function MapGamePlayScreen({ mode, cities, initialRounds = [], onRoundRes
           )}
         </View>
       </GestureDetector>
+
+      {(phase === 'prompt' || phase === 'guess') && (
+        <View pointerEvents="box-none" style={[styles.lockWrap, { bottom: insets.bottom + 12 }]}>
+          <Pressable
+            disabled={!pendingPin || phase !== 'guess'}
+            onPress={() => pendingPin && lockIn(pendingPin)}
+            style={({ pressed }) => [
+              styles.lockButton,
+              (!pendingPin || phase !== 'guess') && styles.lockButtonIdle,
+              pressed && styles.lockButtonPressed,
+            ]}
+            accessibilityRole="button"
+            accessibilityLabel={pendingPin ? 'Lock It In' : 'Tap the globe to drop a pin'}
+          >
+            <Text style={[styles.lockText, !pendingPin && styles.lockTextIdle]}>
+              {pendingPin ? 'Lock It In' : 'Tap the globe to drop a pin'}
+            </Text>
+          </Pressable>
+        </View>
+      )}
 
       {phase === 'done' && (
         <Summary
@@ -473,6 +512,29 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     overflow: 'hidden',
   },
+  // Outside the globe's gesture area (a sibling drawn on top), so pressing it
+  // can never also place a pin under it.
+  lockWrap: { position: 'absolute', left: 20, right: 20 },
+  lockButton: {
+    height: 56,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#ffd23f',
+    shadowColor: '#000000',
+    shadowOpacity: 0.35,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 4 },
+  },
+  lockButtonIdle: {
+    backgroundColor: 'rgba(10,14,26,0.72)',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(255,255,255,0.3)',
+    shadowOpacity: 0,
+  },
+  lockButtonPressed: { opacity: 0.8, transform: [{ scale: 0.98 }] },
+  lockText: { color: '#1a1a1a', fontSize: 19, fontWeight: '900', letterSpacing: 0.3 },
+  lockTextIdle: { color: '#b8c4d9', fontSize: 15, fontWeight: '700', letterSpacing: 0 },
   summary: {
     position: 'absolute',
     left: 0,
