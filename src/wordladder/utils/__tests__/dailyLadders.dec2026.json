@@ -1,0 +1,391 @@
+{
+ "2026-12-01": {
+  "start": "sired",
+  "end": "minke",
+  "par": 5,
+  "solutionPath": [
+   "sired",
+   "mired",
+   "mined",
+   "mines",
+   "minks",
+   "minke"
+  ]
+ },
+ "2026-12-02": {
+  "start": "taste",
+  "end": "tanks",
+  "par": 5,
+  "solutionPath": [
+   "taste",
+   "caste",
+   "casts",
+   "casks",
+   "tasks",
+   "tanks"
+  ]
+ },
+ "2026-12-03": {
+  "start": "costa",
+  "end": "texts",
+  "par": 5,
+  "solutionPath": [
+   "costa",
+   "costs",
+   "posts",
+   "pests",
+   "tests",
+   "texts"
+  ]
+ },
+ "2026-12-04": {
+  "start": "liber",
+  "end": "piper",
+  "par": 4,
+  "solutionPath": [
+   "liber",
+   "liner",
+   "viner",
+   "viper",
+   "piper"
+  ]
+ },
+ "2026-12-05": {
+  "start": "lasts",
+  "end": "rooks",
+  "par": 5,
+  "solutionPath": [
+   "lasts",
+   "casts",
+   "costs",
+   "coots",
+   "roots",
+   "rooks"
+  ]
+ },
+ "2026-12-06": {
+  "start": "faxes",
+  "end": "leger",
+  "par": 5,
+  "solutionPath": [
+   "faxes",
+   "waxes",
+   "wages",
+   "wager",
+   "lager",
+   "leger"
+  ]
+ },
+ "2026-12-07": {
+  "start": "spine",
+  "end": "clips",
+  "par": 5,
+  "solutionPath": [
+   "spine",
+   "shine",
+   "chine",
+   "chins",
+   "chips",
+   "clips"
+  ]
+ },
+ "2026-12-08": {
+  "start": "boing",
+  "end": "chive",
+  "par": 5,
+  "solutionPath": [
+   "boing",
+   "bling",
+   "cling",
+   "cline",
+   "chine",
+   "chive"
+  ]
+ },
+ "2026-12-09": {
+  "start": "coups",
+  "end": "birks",
+  "par": 5,
+  "solutionPath": [
+   "coups",
+   "corps",
+   "corks",
+   "dorks",
+   "dirks",
+   "birks"
+  ]
+ },
+ "2026-12-10": {
+  "start": "coals",
+  "end": "thine",
+  "par": 5,
+  "solutionPath": [
+   "coals",
+   "coils",
+   "coins",
+   "chins",
+   "thins",
+   "thine"
+  ]
+ },
+ "2026-12-11": {
+  "start": "wales",
+  "end": "novel",
+  "par": 5,
+  "solutionPath": [
+   "wales",
+   "waves",
+   "raves",
+   "ravel",
+   "navel",
+   "novel"
+  ]
+ },
+ "2026-12-12": {
+  "start": "grail",
+  "end": "brand",
+  "par": 4,
+  "solutionPath": [
+   "grail",
+   "grain",
+   "brain",
+   "braid",
+   "brand"
+  ]
+ },
+ "2026-12-13": {
+  "start": "heres",
+  "end": "boats",
+  "par": 5,
+  "solutionPath": [
+   "heres",
+   "herds",
+   "heads",
+   "beads",
+   "beats",
+   "boats"
+  ]
+ },
+ "2026-12-14": {
+  "start": "mommy",
+  "end": "combi",
+  "par": 5,
+  "solutionPath": [
+   "mommy",
+   "momma",
+   "comma",
+   "comms",
+   "combs",
+   "combi"
+  ]
+ },
+ "2026-12-15": {
+  "start": "chimp",
+  "end": "clunk",
+  "par": 5,
+  "solutionPath": [
+   "chimp",
+   "chime",
+   "chine",
+   "cline",
+   "clink",
+   "clunk"
+  ]
+ },
+ "2026-12-16": {
+  "start": "bores",
+  "end": "foods",
+  "par": 4,
+  "solutionPath": [
+   "bores",
+   "cores",
+   "cords",
+   "fords",
+   "foods"
+  ]
+ },
+ "2026-12-17": {
+  "start": "tacks",
+  "end": "junks",
+  "par": 4,
+  "solutionPath": [
+   "tacks",
+   "backs",
+   "bucks",
+   "bunks",
+   "junks"
+  ]
+ },
+ "2026-12-18": {
+  "start": "faded",
+  "end": "ropes",
+  "par": 5,
+  "solutionPath": [
+   "faded",
+   "faced",
+   "raced",
+   "raped",
+   "roped",
+   "ropes"
+  ]
+ },
+ "2026-12-19": {
+  "start": "looks",
+  "end": "holds",
+  "par": 3,
+  "solutionPath": [
+   "looks",
+   "hooks",
+   "hoods",
+   "holds"
+  ]
+ },
+ "2026-12-20": {
+  "start": "chick",
+  "end": "crate",
+  "par": 5,
+  "solutionPath": [
+   "chick",
+   "crick",
+   "crack",
+   "crank",
+   "crane",
+   "crate"
+  ]
+ },
+ "2026-12-21": {
+  "start": "clown",
+  "end": "crips",
+  "par": 4,
+  "solutionPath": [
+   "clown",
+   "crown",
+   "crows",
+   "crops",
+   "crips"
+  ]
+ },
+ "2026-12-22": {
+  "start": "taped",
+  "end": "sides",
+  "par": 5,
+  "solutionPath": [
+   "taped",
+   "tamed",
+   "timed",
+   "times",
+   "tides",
+   "sides"
+  ]
+ },
+ "2026-12-23": {
+  "start": "level",
+  "end": "caked",
+  "par": 5,
+  "solutionPath": [
+   "level",
+   "revel",
+   "ravel",
+   "raved",
+   "caved",
+   "caked"
+  ]
+ },
+ "2026-12-24": {
+  "start": "minks",
+  "end": "beats",
+  "par": 5,
+  "solutionPath": [
+   "minks",
+   "minds",
+   "binds",
+   "bends",
+   "beads",
+   "beats"
+  ]
+ },
+ "2026-12-25": {
+  "start": "bardo",
+  "end": "tardy",
+  "par": 4,
+  "solutionPath": [
+   "bardo",
+   "bards",
+   "hards",
+   "hardy",
+   "tardy"
+  ]
+ },
+ "2026-12-26": {
+  "start": "spurn",
+  "end": "shave",
+  "par": 5,
+  "solutionPath": [
+   "spurn",
+   "spurs",
+   "spars",
+   "spare",
+   "share",
+   "shave"
+  ]
+ },
+ "2026-12-27": {
+  "start": "scams",
+  "end": "clash",
+  "par": 4,
+  "solutionPath": [
+   "scams",
+   "slams",
+   "clams",
+   "class",
+   "clash"
+  ]
+ },
+ "2026-12-28": {
+  "start": "rands",
+  "end": "hunks",
+  "par": 3,
+  "solutionPath": [
+   "rands",
+   "hands",
+   "hanks",
+   "hunks"
+  ]
+ },
+ "2026-12-29": {
+  "start": "toner",
+  "end": "laser",
+  "par": 3,
+  "solutionPath": [
+   "toner",
+   "loner",
+   "loser",
+   "laser"
+  ]
+ },
+ "2026-12-30": {
+  "start": "hacks",
+  "end": "reeks",
+  "par": 4,
+  "solutionPath": [
+   "hacks",
+   "packs",
+   "pecks",
+   "peeks",
+   "reeks"
+  ]
+ },
+ "2026-12-31": {
+  "start": "given",
+  "end": "latex",
+  "par": 5,
+  "solutionPath": [
+   "given",
+   "liven",
+   "liver",
+   "laver",
+   "later",
+   "latex"
+  ]
+ }
+}

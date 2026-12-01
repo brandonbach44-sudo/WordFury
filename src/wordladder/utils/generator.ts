@@ -6,7 +6,7 @@
 // same start/end pair on a given day (no backend required — the dictionary
 // and algorithm are identical for everyone, so a date seed is enough).
 
-import { findShortestPath, getNeighbors, getWordsOfLength } from './wordGraph';
+import { WordGraph, dailyGraph, liveGraph } from './wordGraph';
 import { PROFANITY_BLOCKLIST } from '../../shared/profanityBlocklist';
 
 export type LadderDifficulty = 'easy' | 'medium' | 'hard';
@@ -54,28 +54,39 @@ function pickRandom<T>(arr: T[], rand: () => number): T {
 }
 
 // Words with zero neighbors can never appear in a ladder — filter once per length.
-const connectedPoolCache = new Map<number, string[]>();
-function getConnectedPool(length: number): string[] {
-  const cached = connectedPoolCache.get(length);
+// Quick Play builds from the live dictionary (liveGraph); the daily from the
+// frozen list (dailyGraph, data/dailyLadderWords.ts), so dictionary additions
+// never change a daily.
+const connectedPoolCache = new Map<WordGraph, Map<number, string[]>>();
+function getConnectedPool(graph: WordGraph, length: number): string[] {
+  let byLength = connectedPoolCache.get(graph);
+  if (!byLength) {
+    byLength = new Map();
+    connectedPoolCache.set(graph, byLength);
+  }
+  const cached = byLength.get(length);
   if (cached) return cached;
-  const pool = getWordsOfLength(length).filter((w) => getNeighbors(w).length > 0 && !PROFANITY_BLOCKLIST.has(w));
-  connectedPoolCache.set(length, pool);
+  const pool = graph
+    .getWordsOfLength(length)
+    .filter((w) => graph.getNeighbors(w).length > 0 && !PROFANITY_BLOCKLIST.has(w));
+  byLength.set(length, pool);
   return pool;
 }
 
 function buildPuzzle(
   config: DifficultyConfig,
   difficulty: LadderDifficulty,
-  rand: () => number
+  rand: () => number,
+  graph: WordGraph
 ): LadderPuzzle {
-  const pool = getConnectedPool(config.wordLength);
+  const pool = getConnectedPool(graph, config.wordLength);
   const maxAttempts = 400;
 
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
     const start = pickRandom(pool, rand);
     const end = pickRandom(pool, rand);
     if (start === end) continue;
-    const path = findShortestPath(start, end, config.maxSteps + 2);
+    const path = graph.findShortestPath(start, end, config.maxSteps + 2);
     if (!path) continue;
     const steps = path.length - 1;
     if (steps >= config.minSteps && steps <= config.maxSteps) {
@@ -96,12 +107,12 @@ function buildPuzzle(
   let current = pickRandom(pool, rand);
   const walk = [current];
   for (let i = 0; i < targetSteps; i++) {
-    const neighbors = getNeighbors(current).filter((n) => !walk.includes(n));
+    const neighbors = graph.getNeighbors(current).filter((n) => !walk.includes(n));
     if (neighbors.length === 0) break;
     current = pickRandom(neighbors, rand);
     walk.push(current);
   }
-  const verifiedPath = findShortestPath(walk[0], current, 12) || walk;
+  const verifiedPath = graph.findShortestPath(walk[0], current, 12) || walk;
   return {
     start: walk[0],
     end: current,
@@ -113,7 +124,7 @@ function buildPuzzle(
 }
 
 export function generatePracticeLadder(difficulty: LadderDifficulty): LadderPuzzle {
-  return buildPuzzle(DIFFICULTY_CONFIG[difficulty], difficulty, Math.random);
+  return buildPuzzle(DIFFICULTY_CONFIG[difficulty], difficulty, Math.random, liveGraph);
 }
 
 export function dateToSeed(date: Date): number {
@@ -126,7 +137,7 @@ export function dateToSeed(date: Date): number {
 /** Daily puzzles always use medium (5-letter) difficulty — mirrors Wordle's fixed length. */
 export function generateDailyLadder(date: Date = new Date()): LadderPuzzle {
   const seed = dateToSeed(date);
-  return buildPuzzle(DIFFICULTY_CONFIG.medium, 'medium', mulberry32(seed));
+  return buildPuzzle(DIFFICULTY_CONFIG.medium, 'medium', mulberry32(seed), dailyGraph);
 }
 
 /**
@@ -136,5 +147,6 @@ export function generateDailyLadder(date: Date = new Date()): LadderPuzzle {
  * "already used that word" check.
  */
 export function getHintPath(currentWord: string, target: string, usedWords?: string[]): string[] | null {
-  return findShortestPath(currentWord, target, 12, usedWords);
+  // Live dictionary: a hint may use any valid word, new ones included.
+  return liveGraph.findShortestPath(currentWord, target, 12, usedWords);
 }
