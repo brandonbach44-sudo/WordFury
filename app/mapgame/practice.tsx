@@ -17,7 +17,7 @@ export default function MapGamePracticeScreen() {
       key={game.n}
       mode="practice"
       cities={game.cities}
-      onGameFinished={(rounds) => finishQuickPlay(rounds)}
+      onGameFinished={(rounds) => finishQuickPlay(rounds, game.cities)}
       onExit={exit}
       onPlayAgain={playAgain}
     />
