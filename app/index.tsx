@@ -586,7 +586,7 @@ export default function Home() {
                 ]}
               >
                 {ritual.isPerfectDay
-                  ? `Perfect Day — all ${ritual.totalCount} cleared`
+                  ? `Perfect Day: all ${ritual.totalCount} cleared`
                   : ritual.streakAtRiskToday
                   ? `Play one daily to keep your ${ritual.streak}-day streak`
                   : `Resets in ${resetsIn}`}
