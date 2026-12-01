@@ -289,6 +289,8 @@ export function MapGamePlayScreen({ mode, cities, initialRounds = [], onRoundRes
           lat: revealMid.lat,
           lng: revealMid.lng,
           radius: 1.003,
+          // Matches styles.distanceBubble: 110 wide, its pill 26 tall, 32 above the line.
+          label: { box: { x: -55, y: -32, w: 110, h: 26 }, between: [current.pin, city] },
           children: (
             <View style={styles.distanceBubble}>
               <Text style={styles.distanceText}>{formatNumber(revealKm)} km</Text>

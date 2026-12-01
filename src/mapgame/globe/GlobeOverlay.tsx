@@ -6,6 +6,7 @@ import React, { useEffect, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { SharedValue, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { cameraBasis, project } from './camera';
+import { Rect, shouldHideLabel } from './labelRules';
 import { GlobeController } from './GlobeController';
 
 export interface GlobeAnchor {
@@ -24,6 +25,15 @@ export interface GlobeAnchor {
   card?: boolean;
   /** For a card: a point to keep clear (the pin). The card goes on the far side of the anchor from it. */
   awayFrom?: { lat: number; lng: number };
+  /**
+   * A label along a line between two points: hidden when the line is short on
+   * screen or the label's box (relative to the anchor point) would overlap
+   * either point or a card (plan 6.5 item 3).
+   */
+  label?: {
+    box: Rect;
+    between: [{ lat: number; lng: number }, { lat: number; lng: number }];
+  };
 }
 
 const CARD_GAP = 16;
@@ -93,6 +103,7 @@ export function GlobeOverlay({ controller, anchors }: { controller: GlobeControl
       const list = anchorsRef.current;
       const b = cameraBasis(view);
       const out = new Array<number>(list.length * STRIDE);
+      const cardRects: Rect[] = [];
       for (let i = 0; i < list.length; i++) {
         const a = list[i];
         const p = project(view, a.lat, a.lng, b, a.radius ?? 1);
@@ -120,10 +131,22 @@ export function GlobeOverlay({ controller, anchors }: { controller: GlobeControl
           } else {
             y = Math.max(CARD_MARGIN, above);
           }
+          if (p.facing > 0.05) cardRects.push({ x, y, w: size.w, h: size.h });
         }
         out[i * STRIDE] = x;
         out[i * STRIDE + 1] = y;
         out[i * STRIDE + 2] = facingOpacity(p.facing);
+      }
+      // Labels last, once the cards are placed.
+      for (let i = 0; i < list.length; i++) {
+        const l = list[i].label;
+        if (!l) continue;
+        const x = out[i * STRIDE];
+        const y = out[i * STRIDE + 1];
+        const pa = project(view, l.between[0].lat, l.between[0].lng, b);
+        const pb = project(view, l.between[1].lat, l.between[1].lng, b);
+        const box = { x: x + l.box.x, y: y + l.box.y, w: l.box.w, h: l.box.h };
+        if (shouldHideLabel(box, pa, pb, cardRects)) out[i * STRIDE + 2] = 0;
       }
       positions.set(out);
     });
