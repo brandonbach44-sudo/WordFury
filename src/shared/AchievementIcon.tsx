@@ -24,6 +24,8 @@ import {
   Flag,
   Flame,
   Gamepad2,
+  Globe,
+  Laugh,
   Layers,
   LayoutGrid,
   Mountain,
@@ -72,7 +74,10 @@ export type AchievementCategory =
   | 'categories'
   | 'getting_started'
   | 'milestone'
-  | 'special';
+  | 'special'
+  // map game
+  | 'collection'
+  | 'fun';
 
 type IconComponent = React.ComponentType<{ size?: number; color?: string }>;
 
@@ -112,6 +117,10 @@ const CATEGORY_ICONS: Record<string, IconComponent> = {
   getting_started: Flag,
   milestone: Flag,
   special: Star,
+
+  // Map game: places collected over time, and spectacular misses.
+  collection: Globe,
+  fun: Laugh,
 };
 
 /** Anything unmapped still renders something sensible rather than nothing. */

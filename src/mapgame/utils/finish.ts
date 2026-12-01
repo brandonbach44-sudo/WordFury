@@ -5,7 +5,7 @@ import { submitDaily } from '../../shared/leaderboards/submit';
 import { maybeFlagReminderOptIn, syncDailyReminder } from '../../shared/dailyReminders';
 import { maybeRequestReview } from '../../shared/reviewPrompt';
 import { MapGameStats, RoundResult, gameTotal, recordFinishedGame } from './storage';
-import { Achievement, checkGameAchievements } from './achievements';
+import { Achievement, GameUnlocks, checkGameAchievements } from './achievements';
 import { isNearCountry } from './countryLookup';
 import type { City } from './generator';
 import { loadCountryMap } from '../globe/countryMap';
@@ -15,9 +15,13 @@ export interface FinishOutcome {
   after: MapGameStats;
   /** False when this daily date was already recorded (a reopened finished daily). */
   firstTime: boolean;
-  /** Achievements this game unlocked, for the popup. */
+  /** Achievements this game unlocked to show as popups (at most 2, hardest first). */
   newAchievements: Achievement[];
+  /** Also unlocked by this game, without a popup ("+N more achievements"). */
+  quietAchievements: Achievement[];
 }
+
+const NONE: GameUnlocks = { popups: [], quiet: [] };
 
 /** Per round: the pin is inside, or within 3 pixels of, its city's country (plan 4.9). */
 async function pinsInRightCountry(rounds: RoundResult[], cities: City[]): Promise<boolean[]> {
@@ -38,13 +42,13 @@ async function achievementsFor(
   cities: City[],
   after: MapGameStats,
   rightCountry: boolean[],
-): Promise<Achievement[]> {
+): Promise<GameUnlocks> {
   try {
     const allInRightCountry = rounds.length > 0 && rightCountry.every(Boolean);
     return await checkGameAchievements({ mode, rounds, cities, stats: after, allInRightCountry });
   } catch (e) {
     console.warn('mapgame: achievements check failed', e);
-    return [];
+    return NONE;
   }
 }
 
@@ -61,13 +65,13 @@ export async function finishDaily(rounds: RoundResult[], cities: City[], dateISO
     maybeFlagReminderOptIn(streak);
   }
   syncDailyReminder();
-  const newAchievements = firstTime ? await achievementsFor('daily', rounds, cities, after, rightCountry) : [];
-  return { before, after, firstTime, newAchievements };
+  const unlocks = firstTime ? await achievementsFor('daily', rounds, cities, after, rightCountry) : NONE;
+  return { before, after, firstTime, newAchievements: unlocks.popups, quietAchievements: unlocks.quiet };
 }
 
 export async function finishQuickPlay(rounds: RoundResult[], cities: City[]): Promise<FinishOutcome> {
   const rightCountry = await pinsInRightCountry(rounds, cities);
   const { before, after } = await recordFinishedGame('practice', rounds, undefined, rightCountry);
-  const newAchievements = await achievementsFor('practice', rounds, cities, after, rightCountry);
-  return { before, after, firstTime: true, newAchievements };
+  const unlocks = await achievementsFor('practice', rounds, cities, after, rightCountry);
+  return { before, after, firstTime: true, newAchievements: unlocks.popups, quietAchievements: unlocks.quiet };
 }

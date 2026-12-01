@@ -12,6 +12,7 @@ import { LayoutChangeEvent, Pressable, StyleSheet, Text, View } from 'react-nati
 import { GestureDetector } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
+import { router } from 'expo-router';
 import { ChevronLeft } from 'lucide-react-native';
 import Animated, {
   FadeIn,
@@ -485,6 +486,7 @@ export function MapGamePlayScreen({
           onPlayAgain={onPlayAgain}
           onRoundPress={focusRound}
           onShowResults={() => setResultsVisible(true)}
+          moreAchievements={outcome?.quietAchievements.length ?? 0}
         />
       )}
 
@@ -533,6 +535,7 @@ function Summary({
   onPlayAgain,
   onRoundPress,
   onShowResults,
+  moreAchievements,
 }: {
   mode: 'daily' | 'practice';
   cities: City[];
@@ -543,6 +546,8 @@ function Summary({
   onPlayAgain?: () => void;
   onRoundPress: (i: number) => void;
   onShowResults: () => void;
+  /** Unlocked by this game beyond the popups (plan 11.2): one line, opening the achievements. */
+  moreAchievements: number;
 }) {
   return (
     <Animated.View entering={FadeIn.duration(300)} style={[styles.summary, { paddingBottom: bottomInset + 16 }]}>
@@ -566,6 +571,17 @@ function Summary({
           <Text style={styles.summaryPts}>{r.score}</Text>
         </Pressable>
       ))}
+      {moreAchievements > 0 && (
+        <Pressable
+          onPress={() => router.push({ pathname: '/mapgame', params: { tab: 'stats' } })}
+          hitSlop={8}
+          accessibilityRole="button"
+        >
+          <Text style={styles.moreAchievements}>
+            +{moreAchievements} more {moreAchievements === 1 ? 'achievement' : 'achievements'} ›
+          </Text>
+        </Pressable>
+      )}
       {mode === 'daily' && <Text style={styles.summaryNote}>New cities at midnight.</Text>}
       <View style={styles.summaryButtons}>
         <Pressable style={styles.button} onPress={onShowResults}>
@@ -701,6 +717,7 @@ const styles = StyleSheet.create({
   summaryKm: { color: '#b8c4d9', fontSize: 14, marginRight: 14, fontVariant: ['tabular-nums'] },
   summaryPts: { color: '#ffffff', fontSize: 15, fontWeight: '800', width: 40, textAlign: 'right', fontVariant: ['tabular-nums'] },
   summaryNote: { color: '#b8c4d9', fontSize: 13, textAlign: 'center', marginTop: 10 },
+  moreAchievements: { color: '#ffd23f', fontSize: 14, fontWeight: '800', textAlign: 'center', marginTop: 10 },
   summaryButtons: { flexDirection: 'row', gap: 10, justifyContent: 'center', marginTop: 14 },
   button: {
     paddingHorizontal: 22,

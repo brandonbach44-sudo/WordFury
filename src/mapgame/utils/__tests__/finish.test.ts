@@ -26,9 +26,12 @@ describe('finishDaily', () => {
     expect(first.firstTime).toBe(true);
     expect(submitDaily).toHaveBeenCalledWith('mapgame', { score: 970 }, '2026-12-05');
     const again = await finishDaily(rounds, [], '2026-12-05');
-    expect(first.newAchievements.map((a) => a.id)).toContain('mg_first_daily');
+    // A 970: the two hardest pop up, the rest (First Flight among them) unlock quietly.
+    expect(first.newAchievements.map((a) => a.id)).toEqual(['mg_first_900', 'mg_all_green']);
+    expect(first.quietAchievements.map((a) => a.id)).toContain('mg_first_daily');
     expect(again.firstTime).toBe(false);
     expect(again.newAchievements).toEqual([]);
+    expect(again.quietAchievements).toEqual([]);
     expect(submitDaily).toHaveBeenCalledTimes(1);
   });
 });

@@ -7,7 +7,7 @@
 // achievements. The globe test screen stays reachable only by its link,
 // wordgame://mapgame/prototype.
 
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -46,7 +46,12 @@ import {
   loadDailyProgress,
   loadMapGameStats,
 } from '../../src/mapgame/utils/storage';
-import { MAPGAME_ACHIEVEMENTS, getUnlockedAchievements, type Achievement } from '../../src/mapgame/utils/achievements';
+import {
+  MAPGAME_ACHIEVEMENTS,
+  getUnlockedAchievements,
+  syncAchievementsFromStats,
+  type Achievement,
+} from '../../src/mapgame/utils/achievements';
 import { MAX_GAME_SCORE, ROUNDS_PER_GAME, ROUND_MULTIPLIERS } from '../../src/mapgame/utils/scoring';
 import { buildShareText, formatDisplayDate, useCountdownToMidnight } from '../../src/mapgame/utils/share';
 import { formatNumber } from '../../src/mapgame/components/RevealCard';
@@ -133,8 +138,11 @@ export default function MapGameMenuScreen() {
   const { background, colorBlindMode } = useTheme();
   const ACCENT = accentForGame('mapgame', colorBlindMode);
 
-  const [activeTab, setActiveTab] = useState<Tab>('play');
-  const tabAnim = useRef(new Animated.Value(0)).current;
+  // tab=stats: opened from "+N more achievements" on the game-over page.
+  const params = useLocalSearchParams<{ tab?: string }>();
+  const startTab: Tab = params.tab === 'stats' ? 'stats' : 'play';
+  const [activeTab, setActiveTab] = useState<Tab>(startTab);
+  const tabAnim = useRef(new Animated.Value(TABS.indexOf(startTab))).current;
   const [tabAreaHeight, setTabAreaHeight] = useState(0);
   const currentTabIdxRef = useRef(0);
   const dragBase = useRef(0);
@@ -156,12 +164,15 @@ export default function MapGameMenuScreen() {
   }, []);
 
   const loadAll = useCallback(async () => {
-    const [s, p, h, ach] = await Promise.all([
+    const [s, p, h] = await Promise.all([
       loadMapGameStats().catch(() => null),
       loadDailyProgress(getTodayDateString()).catch(() => null),
       loadDailyHistory().catch(() => ({})),
-      getUnlockedAchievements().catch(() => []),
     ]);
+    // Achievements the saved stats already earn unlock quietly (plan 11.2),
+    // for example from games played before the final list existed.
+    if (s) await syncAchievementsFromStats(s).catch(() => {});
+    const ach = await getUnlockedAchievements().catch(() => []);
     setStats(s);
     setProgress(p);
     setHistory(h as DailyHistory);
