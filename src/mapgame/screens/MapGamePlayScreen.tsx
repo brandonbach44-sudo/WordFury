@@ -41,6 +41,10 @@ import {
   roundPoints,
 } from '../utils/scoring';
 import { RoundResult } from '../utils/storage';
+import type { FinishOutcome } from '../utils/finish';
+import type { Achievement } from '../utils/achievements';
+import { MapGameResults } from '../components/MapGameResults';
+import { AchievementPopup } from '../../shared/AchievementPopup';
 import { SpaceBackground } from '../components/SpaceBackground';
 import { GlobeCompass } from '../components/GlobeCompass';
 
@@ -67,8 +71,10 @@ interface Props {
   initialRounds?: RoundResult[];
   /** Called the moment a pin drops, before the reveal (the daily saves here). */
   onRoundResult?: (rounds: RoundResult[]) => void;
-  /** Called once when the fifth round is done (records stats and history). */
-  onGameFinished?: (rounds: RoundResult[]) => void;
+  /** Called once when the fifth round is done; records the game and resolves to the outcome for the results. */
+  onGameFinished?: (rounds: RoundResult[]) => Promise<FinishOutcome>;
+  /** The daily's date, for the results and share text. */
+  dateISO?: string;
   onExit: () => void;
   onPlayAgain?: () => void;
 }
@@ -94,6 +100,7 @@ export function MapGamePlayScreen({
   initialRounds = [],
   onRoundResult,
   onGameFinished,
+  dateISO,
   onExit,
   onPlayAgain,
 }: Props) {
@@ -284,10 +291,30 @@ export function MapGamePlayScreen({
   // Game over: report the finished game once (stats, history). Recording a
   // daily date twice is a no-op, so a reopened finished daily is safe.
   const reportedFinish = useRef(false);
+  const [outcome, setOutcome] = useState<FinishOutcome | null>(null);
+  const [resultsVisible, setResultsVisible] = useState(false);
+  const [achievementQueue, setAchievementQueue] = useState<Achievement[]>([]);
   useEffect(() => {
     if (phase !== 'done' || reportedFinish.current || results.length < ROUNDS_PER_GAME) return;
     reportedFinish.current = true;
-    onGameFinished?.(results);
+    // The results open once the game is recorded (they show its stats).
+    const done = onGameFinished?.(results);
+    if (!done) {
+      setResultsVisible(true);
+      return;
+    }
+    // New achievements toast over the globe first; the results open when the
+    // toast is done (it is not a native modal, so it cannot sit on top of one).
+    done
+      .then((o) => {
+        setOutcome(o);
+        if (o.newAchievements.length > 0) setAchievementQueue(o.newAchievements);
+        else setResultsVisible(true);
+      })
+      .catch((e) => {
+        console.warn('mapgame: recording the game failed', e);
+        setResultsVisible(true);
+      });
   }, [phase, results, onGameFinished]);
 
   // Game over: faint lines join each guess to its city (6.5 item 5).
@@ -463,13 +490,47 @@ export function MapGamePlayScreen({
           onExit={onExit}
           onPlayAgain={onPlayAgain}
           onRoundPress={focusRound}
+          onShowResults={() => setResultsVisible(true)}
+        />
+      )}
+
+      <AchievementPopup
+        achievements={achievementQueue}
+        onDismiss={() => {
+          setAchievementQueue([]);
+          setResultsVisible(true);
+        }}
+      />
+
+      {phase === 'done' && results.length >= ROUNDS_PER_GAME && (
+        <MapGameResults
+          visible={resultsVisible}
+          mode={mode}
+          dateISO={dateISO}
+          cities={cities}
+          results={results}
+          stats={outcome?.after ?? null}
+          onClose={() => setResultsVisible(false)}
+          onMainMenu={() => {
+            setResultsVisible(false);
+            onExit();
+          }}
+          onPlayAgain={onPlayAgain}
+          onRoundPress={(i) => {
+            setResultsVisible(false);
+            focusRound(i);
+          }}
         />
       )}
     </View>
   );
 }
 
-/** End of game. A stand-in until Phase 2 brings the shared results screen. */
+/**
+ * Game over, under the results panel: the globe framed above it with every
+ * guess joined to its city (6.5 item 5), the rounds (tap one to spin the
+ * globe to it), and a way back to the results.
+ */
 function Summary({
   mode,
   cities,
@@ -479,6 +540,7 @@ function Summary({
   onExit,
   onPlayAgain,
   onRoundPress,
+  onShowResults,
 }: {
   mode: 'daily' | 'practice';
   cities: City[];
@@ -488,6 +550,7 @@ function Summary({
   onExit: () => void;
   onPlayAgain?: () => void;
   onRoundPress: (i: number) => void;
+  onShowResults: () => void;
 }) {
   return (
     <Animated.View entering={FadeIn.duration(300)} style={[styles.summary, { paddingBottom: bottomInset + 16 }]}>
@@ -513,6 +576,9 @@ function Summary({
       ))}
       {mode === 'daily' && <Text style={styles.summaryNote}>New cities at midnight.</Text>}
       <View style={styles.summaryButtons}>
+        <Pressable style={styles.button} onPress={onShowResults}>
+          <Text style={styles.buttonText}>Results</Text>
+        </Pressable>
         {mode === 'practice' && onPlayAgain && (
           <Pressable style={[styles.button, styles.buttonStrong]} onPress={onPlayAgain}>
             <Text style={[styles.buttonText, styles.buttonTextStrong]}>Play again</Text>

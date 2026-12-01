@@ -57,6 +57,7 @@ export default function MapGameDailyScreen() {
       onRoundResult={(rounds) =>
         saveDailyProgress({ dateISO: loaded.dateISO, cityIds: loaded.cities.map((c) => c.id), rounds })
       }
+      dateISO={loaded.dateISO}
       onGameFinished={(rounds) => finishDaily(rounds, loaded.cities, loaded.dateISO)}
       onExit={exit}
     />
