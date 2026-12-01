@@ -11,6 +11,7 @@ import { Image, LayoutChangeEvent, Pressable, StyleSheet, Text, View } from 'rea
 import { GestureDetector } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { ChevronLeft } from 'lucide-react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { HapticManager } from '../../shared/HapticManager';
@@ -60,11 +61,13 @@ export function MapGlobePrototypeScreen() {
   const controller = useMemo(() => new GlobeController(), []);
   const reveal = useMemo(createReveal, []);
   const settings = useMemo<GlobeSettings>(
-    () => ({ screenWidth: 0, screenHeight: 0, viewX: 0, viewY: 0, dprCap: 2 }),
+    () => ({ screenWidth: 0, screenHeight: 0, viewX: 0, viewY: 0, dprCap: 3 }),
     [],
   );
 
-  const [dprCap, setDprCap] = useState(2);
+  // Native (3x on most iPhones) by default: drawn straight to the screen with
+  // expo-gl's own anti-aliasing. 2 is the plan's cap, kept as a comparison.
+  const [dprCap, setDprCap] = useState(3);
   const [zoomKm, setZoomKm] = useState(1500);
   const [showMarkers, setShowMarkers] = useState(true);
   const [pins, setPins] = useState<LatLng[]>([]);
@@ -168,7 +171,7 @@ export function MapGlobePrototypeScreen() {
   );
 
   const onReady = useCallback(() => setReady(true), []);
-  const onSceneError = useCallback((e: unknown) => setError(`Textures: ${String(e)}`), []);
+  const onSceneError = useCallback((e: unknown) => setError(`Globe: ${String(e)}`), []);
 
   // ---- Test reveal ----
   const runReveal = useCallback(() => {
@@ -319,6 +322,7 @@ export function MapGlobePrototypeScreen() {
     <View style={[styles.screen, { paddingTop: insets.top }]} onLayout={onScreenLayout}>
       {/* Same image and crop as the GL background, so header and globe read as one backdrop. */}
       <Image source={SPACE_BG} resizeMode="cover" style={StyleSheet.absoluteFill} />
+      <StatusBar style="light" />
       <View style={styles.header}>
         <Pressable
           hitSlop={12}
@@ -346,14 +350,16 @@ export function MapGlobePrototypeScreen() {
 
       <GestureDetector gesture={gesture}>
         <View style={[styles.globeArea, { marginBottom: insets.bottom }]} onLayout={onLayout} collapsable={false}>
-          <GlobeCanvasMemo
-            style={StyleSheet.absoluteFill}
-            controller={controller}
-            settings={settings}
-            reveal={reveal}
-            onReady={onReady}
-            onError={onSceneError}
-          />
+          <GlobeErrorBoundary onError={onSceneError}>
+            <GlobeCanvasMemo
+              style={StyleSheet.absoluteFill}
+              controller={controller}
+              settings={settings}
+              reveal={reveal}
+              onReady={onReady}
+              onError={onSceneError}
+            />
+          </GlobeErrorBoundary>
           <GlobeOverlay controller={controller} anchors={anchors} />
           <DebugReadout controller={controller} lastTap={lastTap} dprCap={dprCap} />
           {!ready && !error && (
@@ -370,6 +376,23 @@ export function MapGlobePrototypeScreen() {
       </GestureDetector>
     </View>
   );
+}
+
+/** Keeps a GL or R3F error on screen instead of crashing the app. */
+class GlobeErrorBoundary extends React.Component<
+  { onError: (e: unknown) => void; children: React.ReactNode },
+  { failed: boolean }
+> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch(e: unknown) {
+    this.props.onError(e);
+  }
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
 }
 
 function Chip({ label, onPress, strong }: { label: string; onPress: () => void; strong?: boolean }) {

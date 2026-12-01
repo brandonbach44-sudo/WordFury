@@ -39,7 +39,11 @@ export interface GlobeSettings {
   screenHeight: number;
   viewX: number;
   viewY: number;
-  /** Render resolution cap (device pixels per point). */
+  /**
+   * Render resolution cap (device pixels per point). At or above the device's
+   * own ratio the scene draws straight to the screen with expo-gl's MSAA;
+   * below it, it draws into an offscreen target (no MSAA) and is scaled up.
+   */
   dprCap: number;
 }
 
@@ -166,7 +170,7 @@ function GlobeScene({ controller, settings, reveal, onReady, onError }: Props) {
 
   const objs = useMemo(buildScene, []);
   const state = useMemo(
-    () => ({ rt: null as THREE.WebGLRenderTarget | null, arcVersion: -1 }),
+    () => ({ rt: null as THREE.WebGLRenderTarget | null, arcVersion: -1, failed: false }),
     [],
   );
 
@@ -221,6 +225,18 @@ function GlobeScene({ controller, settings, reveal, onReady, onError }: Props) {
   }, [objs, state]);
 
   useFrame((_, delta) => {
+    // A GL error must never take the app down: an uncaught error in the
+    // render loop is fatal in a release build. Show it and stop drawing.
+    if (state.failed) return;
+    try {
+      renderFrame(delta);
+    } catch (e) {
+      state.failed = true;
+      onError?.(e);
+    }
+  }, 1);
+
+  function renderFrame(delta: number) {
     const moving = controller.step(delta);
     const v = controller.view();
 
@@ -264,7 +280,9 @@ function GlobeScene({ controller, settings, reveal, onReady, onError }: Props) {
     objs.arc.visible = !!reveal.arcFrom && !!reveal.arcTo && segments > 0;
     if (objs.arc.visible) objs.arc.geometry.instanceCount = segments;
 
-    // Render, at a capped pixel ratio when the device's is higher.
+    // Render, at a capped pixel ratio when the device's is higher. The
+    // offscreen target has no MSAA: expo-gl does not implement
+    // renderbufferStorageMultisample, and three calls it for samples > 0.
     const nativeDpr = gl.getPixelRatio();
     const dpr = Math.min(settings.dprCap, nativeDpr);
     const w = Math.max(1, Math.round(size.width * dpr));
@@ -274,7 +292,7 @@ function GlobeScene({ controller, settings, reveal, onReady, onError }: Props) {
     if (dpr < nativeDpr - 0.01) {
       if (!state.rt) {
         state.rt = new THREE.WebGLRenderTarget(w, h, {
-          samples: 4,
+          samples: 0,
           colorSpace: THREE.SRGBColorSpace,
           depthBuffer: true,
         });
@@ -295,7 +313,7 @@ function GlobeScene({ controller, settings, reveal, onReady, onError }: Props) {
     controller.noteFrameRendered();
     controller.emitFrame();
     if (moving) invalidate();
-  }, 1);
+  }
 
   // eslint-disable-next-line react/no-unknown-property -- R3F primitive prop
   return <primitive object={objs.root} />;
