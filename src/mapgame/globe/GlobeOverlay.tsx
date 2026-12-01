@@ -16,7 +16,18 @@ export interface GlobeAnchor {
   children: React.ReactNode;
   /** Lift above the surface, in earth radii (default 1). */
   radius?: number;
+  /**
+   * A card: drawn as a box above the point (below it near the top edge),
+   * clamped to stay inside the globe area. Children are laid out normally
+   * inside the box, which is measured on layout.
+   */
+  card?: boolean;
+  /** For a card: a point to keep clear (the pin). The card goes on the far side of the anchor from it. */
+  awayFrom?: { lat: number; lng: number };
 }
+
+const CARD_GAP = 16;
+const CARD_MARGIN = 8;
 
 const STRIDE = 3; // x, y, opacity
 
@@ -29,10 +40,14 @@ function AnchorView({
   index,
   positions,
   children,
+  card,
+  onMeasure,
 }: {
   index: number;
   positions: SharedValue<number[]>;
   children: React.ReactNode;
+  card?: boolean;
+  onMeasure?: (w: number, h: number) => void;
 }) {
   const style = useAnimatedStyle(() => {
     const a = positions.get();
@@ -43,6 +58,17 @@ function AnchorView({
       transform: [{ translateX: a[i] ?? -9999 }, { translateY: a[i + 1] ?? -9999 }],
     };
   });
+  if (card) {
+    return (
+      <Animated.View
+        pointerEvents="none"
+        style={[styles.card, style]}
+        onLayout={(e) => onMeasure?.(e.nativeEvent.layout.width, e.nativeEvent.layout.height)}
+      >
+        {children}
+      </Animated.View>
+    );
+  }
   return (
     <Animated.View pointerEvents="none" style={[styles.anchor, style]}>
       {children}
@@ -53,6 +79,7 @@ function AnchorView({
 export function GlobeOverlay({ controller, anchors }: { controller: GlobeController; anchors: GlobeAnchor[] }) {
   const positions = useSharedValue<number[]>([]);
   const anchorsRef = useRef(anchors);
+  const cardSizes = useRef(new Map<string, { w: number; h: number }>());
 
   useEffect(() => {
     anchorsRef.current = anchors;
@@ -69,8 +96,33 @@ export function GlobeOverlay({ controller, anchors }: { controller: GlobeControl
       for (let i = 0; i < list.length; i++) {
         const a = list[i];
         const p = project(view, a.lat, a.lng, b, a.radius ?? 1);
-        out[i * STRIDE] = p.x;
-        out[i * STRIDE + 1] = p.y;
+        let x = p.x;
+        let y = p.y;
+        if (a.card) {
+          const size = cardSizes.current.get(a.key);
+          if (!size) {
+            // Not measured yet: keep it hidden until its size is known.
+            out[i * STRIDE] = -9999;
+            out[i * STRIDE + 1] = -9999;
+            out[i * STRIDE + 2] = 0;
+            continue;
+          }
+          x = Math.max(CARD_MARGIN, Math.min(view.width - size.w - CARD_MARGIN, p.x - size.w / 2));
+          const above = p.y - size.h - CARD_GAP;
+          const below = p.y + CARD_GAP;
+          const fitsAbove = above >= CARD_MARGIN;
+          const fitsBelow = below + size.h <= view.height - CARD_MARGIN;
+          // Prefer above, unless the point to keep clear is above the anchor.
+          const avoid = a.awayFrom ? project(view, a.awayFrom.lat, a.awayFrom.lng, b) : null;
+          const wantBelow = !!avoid && avoid.y < p.y;
+          if (wantBelow ? fitsBelow || !fitsAbove : !fitsAbove && fitsBelow) {
+            y = Math.min(view.height - size.h - CARD_MARGIN, below);
+          } else {
+            y = Math.max(CARD_MARGIN, above);
+          }
+        }
+        out[i * STRIDE] = x;
+        out[i * STRIDE + 1] = y;
         out[i * STRIDE + 2] = facingOpacity(p.facing);
       }
       positions.set(out);
@@ -80,7 +132,18 @@ export function GlobeOverlay({ controller, anchors }: { controller: GlobeControl
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
       {anchors.map((a, i) => (
-        <AnchorView key={a.key} index={i} positions={positions}>
+        <AnchorView
+          key={a.key}
+          index={i}
+          positions={positions}
+          card={a.card}
+          onMeasure={(w, h) => {
+            const prev = cardSizes.current.get(a.key);
+            if (prev && prev.w === w && prev.h === h) return;
+            cardSizes.current.set(a.key, { w, h });
+            controller.requestRender();
+          }}
+        >
           {a.children}
         </AnchorView>
       ))}
@@ -90,4 +153,5 @@ export function GlobeOverlay({ controller, anchors }: { controller: GlobeControl
 
 const styles = StyleSheet.create({
   anchor: { position: 'absolute', left: 0, top: 0, width: 0, height: 0, overflow: 'visible' },
+  card: { position: 'absolute', left: 0, top: 0 },
 });

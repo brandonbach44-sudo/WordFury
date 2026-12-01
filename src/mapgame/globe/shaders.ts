@@ -34,7 +34,11 @@ void main() {
   if (uHighlightStrength > 0.0) {
     float id = floor(texture2D(uIds, vUv).r * 255.0 + 0.5);
     if (abs(id - uHighlightId) < 0.5) {
-      col = mix(col, uHighlightColor, uHighlightStrength);
+      // Mix in display (gamma) space so a strength of 0.35 looks like 35%:
+      // in linear space the dark land is near zero and the tint swamps it.
+      vec3 g = pow(max(col, 0.0), vec3(1.0 / 2.2));
+      vec3 h = pow(max(uHighlightColor, 0.0), vec3(1.0 / 2.2));
+      col = pow(mix(g, h, uHighlightStrength), vec3(2.2));
     }
   }
   gl_FragColor = vec4(col, 1.0);

@@ -252,6 +252,26 @@ class HapticManagerClass {
     rankUp: () => this.light(),
   };
 
+  /**
+   * MAP GAME — the tile prompt and the distance count-up tick often, so they
+   * get selection(); the pin is the one deliberate action, so it gets a firm
+   * tap. success() is saved for finishing the game.
+   */
+  readonly mapGame = {
+    /** One per letter as the city name flips in. */
+    tileTick: () => this.selection(),
+    /** Rising ticks while the distance counts up (caller spaces them out). */
+    distanceTick: () => this.selection(),
+    pinDrop: () => this.medium(),
+    /** Round worth 90+ points. */
+    greatRound: () => this.light(),
+    /** 100 points: rare enough to earn the heavy tap. */
+    perfectPin: () => this.heavy(),
+    /** Pinch hit the zoom-in or zoom-out limit (once per hit). */
+    zoomLimit: () => this.light(),
+    gameFinished: () => this.success(),
+  };
+
   // ==================== WORDSMITH (unchanged) ====================
   // Wordsmith keeps its combo escalation: multi-pulse sequences are its
   // central mechanic, and leaving it alone preserves a real identity
