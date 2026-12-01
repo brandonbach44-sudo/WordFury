@@ -5,6 +5,7 @@ import {
   ROUND_MULTIPLIERS,
   ROUND_TIERS,
   gameScore,
+  roundBand,
   roundPoints,
   roundScore,
 } from '../scoring';
@@ -48,5 +49,34 @@ describe('scoring', () => {
     expect(roundScore(4, 25)).toBe(300);
     expect(gameScore([0, 0, 0, 0, 0])).toBe(1000);
     expect(gameScore([100, 100, 100, 100, 100])).toBe(97 * 10);
+  });
+});
+
+// ── Guard tests (plan 11.1): scoring is final as of 1.2.0 ─────────────────────
+describe('scoring is locked', () => {
+  const band = (km: number) => roundBand(roundPoints(km));
+
+  it('keeps the perfect-pin edge', () => {
+    expect(roundPoints(25)).toBe(100);
+    expect(roundPoints(26)).toBe(99);
+  });
+
+  it('keeps every colour band edge', () => {
+    expect(band(332)).toBe('green');
+    expect(band(333)).toBe('yellow');
+    expect(band(1557)).toBe('yellow');
+    expect(band(1558)).toBe('orange');
+    expect(band(3662)).toBe('orange');
+    expect(band(3663)).toBe('red');
+  });
+
+  it("scores Brandon's December 1 daily as 669", () => {
+    // Casablanca, Liverpool, Zhangjiajie, Crotone, Gurue
+    expect(gameScore([2924, 50, 1964, 171, 2166])).toBe(669);
+  });
+
+  it("scores Brandon's December 1 Quick Play as 520", () => {
+    // Lviv, Kyoto, Misratah, Macae, Korba
+    expect(gameScore([2753, 582, 4129, 2532, 935])).toBe(520);
   });
 });

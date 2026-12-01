@@ -2,14 +2,18 @@
 // running score (MAP_GAME_PLAN.md 4.10, 6.4 step 1).
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { ROUNDS_PER_GAME, ROUND_MULTIPLIERS, ROUND_TIERS, TIER_LABELS } from '../utils/scoring';
+import { ROUNDS_PER_GAME, ROUND_MULTIPLIERS, ROUND_TIERS, RoundBand, TIER_LABELS, roundBand } from '../utils/scoring';
 
-/** Round colors by points (plan 7.3): green 90+, yellow 60-89, orange 30-59, red under 30. */
+const BAND_COLORS: Record<RoundBand, string> = {
+  green: '#4ecca3',
+  yellow: '#ffd23f',
+  orange: '#ff9f43',
+  red: '#ff5e6c',
+};
+
+/** A round's colour, from the shared bands in scoring.ts (plan 11.1). */
 export function pointsColor(points: number): string {
-  if (points >= 90) return '#4ecca3';
-  if (points >= 60) return '#ffd23f';
-  if (points >= 30) return '#ff9f43';
-  return '#ff5e6c';
+  return BAND_COLORS[roundBand(points)];
 }
 
 interface Props {

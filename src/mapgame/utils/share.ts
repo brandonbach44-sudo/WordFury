@@ -1,13 +1,12 @@
 // Share text and small display helpers for the map game (plan 7.3).
 import { useEffect, useState } from 'react';
-import { MAX_GAME_SCORE } from './scoring';
+import { MAX_GAME_SCORE, RoundBand, roundBand } from './scoring';
 
-/** One square per round, by the round's points (same bands as the round tiles). */
+const BAND_SQUARES: Record<RoundBand, string> = { green: '🟩', yellow: '🟨', orange: '🟧', red: '🟥' };
+
+/** One square per round, from the shared bands in scoring.ts (plan 11.1). */
 export function roundSquare(points: number): string {
-  if (points >= 90) return '🟩';
-  if (points >= 60) return '🟨';
-  if (points >= 30) return '🟧';
-  return '🟥';
+  return BAND_SQUARES[roundBand(points)];
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
