@@ -14,7 +14,7 @@ import { BOARDS } from '../../shared/leaderboards/boards';
 import { finishPoints } from '../../shared/leaderboards/furyPoints';
 import type { City } from '../utils/generator';
 import { MAX_GAME_SCORE } from '../utils/scoring';
-import { MapGameStats, RoundResult, averageScore, gameTotal } from '../utils/storage';
+import { MapGameStats, RoundResult, averageScore, gameTotal, lifetimeStats } from '../utils/storage';
 import { buildShareText, formatDisplayDate, useCountdownToMidnight } from '../utils/share';
 import { pointsColor } from './RoundStrip';
 import { formatNumber } from './RevealCard';
@@ -80,14 +80,15 @@ export function MapGameResults(props: Props) {
 
   const lifetime: LifetimeSpec | undefined = stats
     ? {
+        // Same Lifetime Score and Average as the Stats tab (plan 11.3).
         pills: isDaily
           ? [
               { label: 'Streak', value: `${stats.daily.currentStreak}` },
-              { label: 'Best Streak', value: `${stats.daily.bestStreak}` },
-              { label: 'Dailies', value: `${stats.daily.gamesPlayed}` },
+              { label: 'Lifetime Score', value: formatNumber(lifetimeStats(stats).totalScore) },
+              { label: 'Average', value: `${averageScore(stats.daily)}` },
             ]
           : [
-              { label: 'Best Score', value: `${stats.quickplay.bestScore}` },
+              { label: 'Lifetime Score', value: formatNumber(lifetimeStats(stats).totalScore) },
               { label: 'Average', value: `${averageScore(stats.quickplay)}` },
               { label: 'Games', value: `${stats.quickplay.gamesPlayed}` },
             ],

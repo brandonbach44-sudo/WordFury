@@ -1,4 +1,4 @@
-import { buildShareText, roundSquare, secondsToMidnight, shortDate } from '../share';
+import { buildShareText, missesAroundEarthLine, roundSquare, secondsToMidnight, shortDate } from '../share';
 
 describe('map game share text', () => {
   it('matches the plan example', () => {
@@ -15,5 +15,17 @@ describe('map game share text', () => {
   });
   it('counts down to local midnight', () => {
     expect(secondsToMidnight(new Date(2026, 11, 1, 23, 59, 0))).toBe(60);
+  });
+});
+
+describe('the misses line', () => {
+  it('matches the plan example', () => {
+    expect(missesAroundEarthLine(48210, 12)).toBe('Your misses add up to 48,200 km, 1.2 times around the Earth.');
+  });
+  it('shows only after 5 games', () => {
+    expect(missesAroundEarthLine(48210, 4)).toBeNull();
+  });
+  it('says a share of the way round before the first lap', () => {
+    expect(missesAroundEarthLine(20000, 5)).toBe('Your misses add up to 20,000 km, 50% of the way around the Earth.');
   });
 });

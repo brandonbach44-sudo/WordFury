@@ -38,7 +38,12 @@ import {
   DailyHistory,
   DailyProgress,
   MapGameStats,
+  ModeStats,
+  SCORE_BUCKETS,
+  averageMissKm,
   averageScore,
+  rightCountryPercent,
+  scoreBucket,
   isDailyFinished,
   lifetimeStats,
   liveStreak,
@@ -53,7 +58,12 @@ import {
   type Achievement,
 } from '../../src/mapgame/utils/achievements';
 import { MAX_GAME_SCORE, ROUNDS_PER_GAME, ROUND_MULTIPLIERS } from '../../src/mapgame/utils/scoring';
-import { buildShareText, formatDisplayDate, useCountdownToMidnight } from '../../src/mapgame/utils/share';
+import {
+  buildShareText,
+  formatDisplayDate,
+  missesAroundEarthLine,
+  useCountdownToMidnight,
+} from '../../src/mapgame/utils/share';
 import { formatNumber } from '../../src/mapgame/components/RevealCard';
 
 const { width } = Dimensions.get('window');
@@ -249,6 +259,9 @@ export default function MapGameMenuScreen() {
   const life = stats ? lifetimeStats(stats) : null;
   const anyGames = (life?.gamesPlayed ?? 0) > 0;
   const kmLabel = (km: number | null) => (km === null ? '--' : `${formatNumber(km)} km`);
+  const missLabel = (m: ModeStats) => (m.gamesPlayed ? `${formatNumber(averageMissKm(m))} km` : '--');
+  const percentLabel = (m: ModeStats) => (m.gamesPlayed ? `${rightCountryPercent(m)}%` : '--');
+  const missesLine = life ? missesAroundEarthLine(life.totalKm, life.gamesPlayed) : null;
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: background.backgroundColor }]} edges={['top', 'left', 'right']}>
@@ -433,30 +446,32 @@ export default function MapGameMenuScreen() {
             ) : anyGames && stats && life ? (
               <>
                 <Text style={[styles.sectionTitle, { color: background.textColor }]}>Daily Map Game</Text>
-                <View style={styles.streakRow}>
-                  {[
+                <BoxRow
+                  background={background}
+                  items={[
                     { label: 'Current Streak', value: `${streak}` },
                     { label: 'Best Streak', value: `${stats.daily.bestStreak}` },
                     { label: 'Average', value: `${averageScore(stats.daily)}` },
-                  ].map(({ label, value }) => (
-                    <View key={label} style={[styles.streakBox, { backgroundColor: background.cardColor, borderColor: background.borderColor }]}>
-                      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[styles.streakNum, { color: background.textColor }]}>
-                        {value}
-                      </Text>
-                      <Text style={[styles.streakLbl, { color: background.secondaryText }]}>{label}</Text>
-                    </View>
-                  ))}
-                </View>
+                  ]}
+                />
                 <StatsGrid
                   background={background}
                   items={[
                     { label: 'Dailies Played', value: `${stats.daily.gamesPlayed}` },
                     { label: 'Best Score', value: `${stats.daily.bestScore}` },
                     { label: 'Perfect Pins', value: `${stats.daily.perfectPins}` },
-                    { label: 'Games Over 900', value: `${stats.daily.gamesOver900}` },
-                    { label: 'Total km Off', value: kmLabel(stats.daily.totalKm) },
+                    { label: 'Average Miss', value: missLabel(stats.daily) },
+                    { label: 'Right Country', value: percentLabel(stats.daily) },
                     { label: 'Closest Pin', value: kmLabel(stats.daily.closestKm) },
                   ]}
+                />
+
+                <Text style={[styles.sectionTitle, { color: background.textColor, marginTop: 25 }]}>Score Distribution</Text>
+                <ScoreDistribution
+                  buckets={stats.daily.scoreBuckets}
+                  highlight={finishedToday ? scoreBucket(todayScore) : -1}
+                  accent={ACCENT}
+                  background={background}
                 />
 
                 <Text style={[styles.sectionTitle, { color: background.textColor, marginTop: 25 }]}>Daily History</Text>
@@ -479,21 +494,23 @@ export default function MapGameMenuScreen() {
                     { label: 'Best Score', value: `${stats.quickplay.bestScore}` },
                     { label: 'Average', value: `${averageScore(stats.quickplay)}` },
                     { label: 'Perfect Pins', value: `${stats.quickplay.perfectPins}` },
-                    { label: 'Games Over 900', value: `${stats.quickplay.gamesOver900}` },
-                    { label: 'Closest Pin', value: kmLabel(stats.quickplay.closestKm) },
+                    { label: 'Average Miss', value: missLabel(stats.quickplay) },
+                    { label: 'Best Hot Streak', value: `${stats.quickplay.bestOver800Run}` },
                   ]}
                 />
 
                 <Text style={[styles.sectionTitle, { color: background.textColor, marginTop: 28 }]}>Lifetime</Text>
-                <StatsGrid
+                <BoxRow
                   background={background}
                   items={[
-                    { label: 'Games Played', value: `${life.gamesPlayed}` },
+                    { label: 'Lifetime Score', value: formatNumber(life.totalScore) },
                     { label: 'Perfect Pins', value: `${life.perfectPins}` },
-                    { label: 'Total km Off', value: kmLabel(life.totalKm) },
-                    { label: 'Continents Played', value: `${stats.continents.length}` },
+                    { label: 'Countries Played', value: `${stats.countries.length}` },
                   ]}
                 />
+                {missesLine && (
+                  <Text style={[styles.funLine, { color: background.secondaryText }]}>{missesLine}</Text>
+                )}
               </>
             ) : (
               <Text style={[styles.emptyText, { color: background.secondaryText }]}>
@@ -556,6 +573,74 @@ export default function MapGameMenuScreen() {
         ]}
       />
     </SafeAreaView>
+  );
+}
+
+/** Three big numbers in a row (streaks, the lifetime strip). */
+function BoxRow({
+  items,
+  background,
+}: {
+  items: { label: string; value: string }[];
+  background: ReturnType<typeof useTheme>['background'];
+}) {
+  return (
+    <View style={styles.streakRow}>
+      {items.map(({ label, value }) => (
+        <View key={label} style={[styles.streakBox, { backgroundColor: background.cardColor, borderColor: background.borderColor }]}>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[styles.streakNum, { color: background.textColor }]}>
+            {value}
+          </Text>
+          <Text style={[styles.streakLbl, { color: background.secondaryText }]}>{label}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/**
+ * Dailies per score band, as horizontal bars (like Furdle's guess
+ * distribution); today's band in the accent colour (plan 11.3).
+ */
+function ScoreDistribution({
+  buckets,
+  highlight,
+  accent,
+  background,
+}: {
+  buckets: number[];
+  highlight: number;
+  accent: string;
+  background: ReturnType<typeof useTheme>['background'];
+}) {
+  const max = Math.max(1, ...buckets);
+  return (
+    <View style={[styles.distCard, { backgroundColor: background.cardColor, borderColor: background.borderColor }]}>
+      {[...SCORE_BUCKETS].reverse().map((label, r) => {
+        const i = SCORE_BUCKETS.length - 1 - r; // 900+ on top
+        const n = buckets[i] ?? 0;
+        const on = i === highlight;
+        return (
+          <View key={label} style={styles.distRow}>
+            <Text style={[styles.distLabel, { color: background.secondaryText }]}>{label}</Text>
+            <View style={styles.distTrack}>
+              <View
+                style={[
+                  styles.distBar,
+                  {
+                    width: `${Math.max(8, (n / max) * 100)}%`,
+                    backgroundColor: on ? accent : background.borderColor,
+                    opacity: n === 0 && !on ? 0.45 : 1,
+                  },
+                ]}
+              >
+                <Text style={[styles.distCount, { color: on ? '#ffffff' : background.textColor }]}>{n}</Text>
+              </View>
+            </View>
+          </View>
+        );
+      })}
+    </View>
   );
 }
 
@@ -659,6 +744,13 @@ const styles = StyleSheet.create({
   statsValue: { fontSize: 20, fontWeight: 'bold', marginBottom: 4, textAlign: 'center' },
   statsLabel: { fontSize: 12, textAlign: 'center' },
   emptyText: { fontSize: 14, marginTop: 8 },
+  funLine: { fontSize: 13, fontStyle: 'italic', textAlign: 'center', marginTop: 12 },
+  distCard: { borderRadius: 12, borderWidth: 1, paddingVertical: 10, paddingHorizontal: 12 },
+  distRow: { flexDirection: 'row', alignItems: 'center', marginVertical: 3 },
+  distLabel: { width: 44, fontSize: 12, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  distTrack: { flex: 1 },
+  distBar: { height: 20, borderRadius: 4, justifyContent: 'center', alignItems: 'flex-end', paddingRight: 6, minWidth: 24 },
+  distCount: { fontSize: 12, fontWeight: '800', fontVariant: ['tabular-nums'] },
 
   achievementsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   achievementCard: { width: '48%', padding: 12, borderRadius: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
