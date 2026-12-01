@@ -5,12 +5,8 @@ import { ActivityIndicator, AppState, View } from 'react-native';
 import { router } from 'expo-router';
 import { MapGamePlayScreen } from '../../src/mapgame/screens/MapGamePlayScreen';
 import { City, getDailyCities, getTodayDateString } from '../../src/mapgame/utils/generator';
-import {
-  RoundResult,
-  loadDailyProgress,
-  recordFinishedGame,
-  saveDailyProgress,
-} from '../../src/mapgame/utils/storage';
+import { RoundResult, loadDailyProgress, saveDailyProgress } from '../../src/mapgame/utils/storage';
+import { finishDaily } from '../../src/mapgame/utils/finish';
 
 interface Loaded {
   dateISO: string;
@@ -61,7 +57,7 @@ export default function MapGameDailyScreen() {
       onRoundResult={(rounds) =>
         saveDailyProgress({ dateISO: loaded.dateISO, cityIds: loaded.cities.map((c) => c.id), rounds })
       }
-      onGameFinished={(rounds) => recordFinishedGame('daily', rounds, loaded.dateISO)}
+      onGameFinished={(rounds) => finishDaily(rounds, loaded.dateISO)}
       onExit={exit}
     />
   );

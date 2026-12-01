@@ -4,7 +4,7 @@ import { useCallback, useState } from 'react';
 import { router } from 'expo-router';
 import { MapGamePlayScreen } from '../../src/mapgame/screens/MapGamePlayScreen';
 import { getQuickPlayCities } from '../../src/mapgame/utils/generator';
-import { recordFinishedGame } from '../../src/mapgame/utils/storage';
+import { finishQuickPlay } from '../../src/mapgame/utils/finish';
 
 export default function MapGamePracticeScreen() {
   const [game, setGame] = useState(() => ({ n: 0, cities: getQuickPlayCities() }));
@@ -17,7 +17,7 @@ export default function MapGamePracticeScreen() {
       key={game.n}
       mode="practice"
       cities={game.cities}
-      onGameFinished={(rounds) => recordFinishedGame('practice', rounds)}
+      onGameFinished={(rounds) => finishQuickPlay(rounds)}
       onExit={exit}
       onPlayAgain={playAgain}
     />
