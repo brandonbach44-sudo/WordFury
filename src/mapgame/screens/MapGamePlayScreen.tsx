@@ -67,6 +67,8 @@ interface Props {
   initialRounds?: RoundResult[];
   /** Called the moment a pin drops, before the reveal (the daily saves here). */
   onRoundResult?: (rounds: RoundResult[]) => void;
+  /** Called once when the fifth round is done (records stats and history). */
+  onGameFinished?: (rounds: RoundResult[]) => void;
   onExit: () => void;
   onPlayAgain?: () => void;
 }
@@ -86,7 +88,15 @@ function easeOutCubic(t: number): number {
   return 1 - Math.pow(1 - t, 3);
 }
 
-export function MapGamePlayScreen({ mode, cities, initialRounds = [], onRoundResult, onExit, onPlayAgain }: Props) {
+export function MapGamePlayScreen({
+  mode,
+  cities,
+  initialRounds = [],
+  onRoundResult,
+  onGameFinished,
+  onExit,
+  onPlayAgain,
+}: Props) {
   const insets = useSafeAreaInsets();
   const controller = useMemo(() => new GlobeController(), []);
   const reveal = useMemo(createReveal, []);
@@ -270,6 +280,15 @@ export function MapGamePlayScreen({ mode, cities, initialRounds = [], onRoundRes
 
   const gestureHandlers = useMemo(() => ({ onPin: onTapGlobe, onMissGlobe }), [onTapGlobe, onMissGlobe]);
   const gesture = useGlobeGestures(controller, gestureHandlers);
+
+  // Game over: report the finished game once (stats, history). Recording a
+  // daily date twice is a no-op, so a reopened finished daily is safe.
+  const reportedFinish = useRef(false);
+  useEffect(() => {
+    if (phase !== 'done' || reportedFinish.current || results.length < ROUNDS_PER_GAME) return;
+    reportedFinish.current = true;
+    onGameFinished?.(results);
+  }, [phase, results, onGameFinished]);
 
   // Game over: faint lines join each guess to its city (6.5 item 5).
   useEffect(() => {
