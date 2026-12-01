@@ -50,6 +50,15 @@ const APP_VERSION = Constants.expoConfig?.version ?? '1.0.0';
 // What's New data - update this with each release
 const WHATS_NEW = [
   {
+    version: '1.2.0',
+    date: 'December 2026',
+    changes: [
+      'New game: Map Game. Spin the globe and pin the city, five cities a day',
+      'Map Game Quick Play, daily leaderboard, Fury points, streaks and achievements',
+      'A Perfect Day now includes the Map Game, once you have played it or after its first week',
+    ],
+  },
+  {
     version: '1.0.0',
     date: 'August 2026',
     changes: [

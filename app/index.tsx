@@ -29,6 +29,8 @@ import { syncLeaderboards } from '../src/shared/leaderboards/lifecycle';
 import { takeRecap } from '../src/shared/leaderboards/recap';
 import { loadWeeklyPlace } from '../src/shared/leaderboards/standing';
 import { WeeklyFuryHomeCard } from '../src/shared/leaderboards/WeeklyFuryHomeCard';
+import Constants from 'expo-constants';
+import { ANNOUNCEMENT, takeMapGameAnnouncement } from '../src/mapgame/utils/announce';
 
 const GAMES = [
   {
@@ -307,6 +309,23 @@ export default function Home() {
           onConfirm: () => {
             requestReminderPermission();
           },
+        });
+      });
+    }, [enqueueDialog])
+  );
+
+  // The one-time "new game" pop-up for the Map Game (plan 7.5): once per
+  // device, to players who played before this build, never to a new install.
+  // It waits its turn in the dialog queue like the other home pop-ups. The
+  // decision is saved the moment it is queued, so it can never show twice.
+  useFocusEffect(
+    useCallback(() => {
+      takeMapGameAnnouncement(Constants.expoConfig?.version ?? '').then((show) => {
+        if (!show) return;
+        enqueueDialog({
+          key: 'mapgameAnnounce',
+          ...ANNOUNCEMENT,
+          onConfirm: () => router.push('/mapgame'),
         });
       });
     }, [enqueueDialog])
