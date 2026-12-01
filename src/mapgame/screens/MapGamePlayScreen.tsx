@@ -4,7 +4,7 @@
 // player spins / zooms and taps to place a pin (a tap elsewhere moves it),
 // then presses Lock It In (input locks). The reveal flies the camera, draws
 // the arc, counts the distance and score up and highlights the country, the
-// card appears at the city, and 7 s after Lock It In the next round starts
+// card appears at the city, and 6 s after Lock It In the next round starts
 // (plan 6.4, 6.5 item 1). After round 5 a summary shows (the full results screen
 // comes in Phase 2).
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -50,8 +50,8 @@ import { GlobeCompass } from '../components/GlobeCompass';
 
 
 /** Plan 6.4 and 4.8 timings. */
-/** Next round this long after Lock It In (6.5 item 1). */
-const AUTO_ADVANCE_MS = 7000;
+/** Next round this long after Lock It In (6 s, Brandon after build 60). */
+const AUTO_ADVANCE_MS = 6000;
 const FLY_MS = 900;
 const REVEAL_DELAY_MS = 300;
 const REVEAL_DRAW_MS = 1200;
@@ -75,10 +75,6 @@ interface Props {
   onGameFinished?: (rounds: RoundResult[]) => Promise<FinishOutcome>;
   /** The daily's date, for the results and share text. */
   dateISO?: string;
-  /** Open the results by themselves when the game is over (default true). */
-  openResultsWhenDone?: boolean;
-  /** Game over: start with the camera on this round's pin and city instead of the whole globe. */
-  initialFocusRound?: number;
   onExit: () => void;
   onPlayAgain?: () => void;
 }
@@ -105,8 +101,6 @@ export function MapGamePlayScreen({
   onRoundResult,
   onGameFinished,
   dateISO,
-  openResultsWhenDone = true,
-  initialFocusRound,
   onExit,
   onPlayAgain,
 }: Props) {
@@ -185,6 +179,9 @@ export function MapGamePlayScreen({
     if (roundIndex >= ROUNDS_PER_GAME - 1) {
       setPhase('done');
       HapticManager.mapGame.gameFinished();
+      // The game-over globe can be spun, twisted and zoomed to look at every
+      // guess (taps never place a pin once the game is over).
+      controller.inputLocked = false;
       // The camera backs out to the whole globe in onLayout, once the
       // summary panel has taken its space below the globe.
       return;
@@ -303,25 +300,16 @@ export function MapGamePlayScreen({
   useEffect(() => {
     if (phase !== 'done' || reportedFinish.current || results.length < ROUNDS_PER_GAME) return;
     reportedFinish.current = true;
-    // The results open once the game is recorded (they show its stats).
-    const done = onGameFinished?.(results);
-    if (!done) {
-      if (openResultsWhenDone) setResultsVisible(true);
-      return;
-    }
-    // New achievements toast over the globe first; the results open when the
-    // toast is done (it is not a native modal, so it cannot sit on top of one).
-    done
+    // The game-over globe page is the results page (Brandon, after build
+    // 60); the Word Fury results only open from its Results button. New
+    // achievements toast over the globe.
+    onGameFinished?.(results)
       .then((o) => {
         setOutcome(o);
         if (o.newAchievements.length > 0) setAchievementQueue(o.newAchievements);
-        else if (openResultsWhenDone) setResultsVisible(true);
       })
-      .catch((e) => {
-        console.warn('mapgame: recording the game failed', e);
-        if (openResultsWhenDone) setResultsVisible(true);
-      });
-  }, [phase, results, onGameFinished, openResultsWhenDone]);
+      .catch((e) => console.warn('mapgame: recording the game failed', e));
+  }, [phase, results, onGameFinished]);
 
   // Game over: faint lines join each guess to its city (6.5 item 5).
   useEffect(() => {
@@ -339,18 +327,10 @@ export function MapGamePlayScreen({
       // back out to the whole globe there, with every pin and city on it.
       if (phase === 'done' && !doneFramed.current) {
         doneFramed.current = true;
-        const r = initialFocusRound !== undefined ? results[initialFocusRound] : undefined;
-        const c = initialFocusRound !== undefined ? cities[initialFocusRound] : undefined;
-        if (r && c) {
-          // Opened from a round tile on the results: start on that round.
-          const { mid, dist } = framePair(r.pin, c, controller);
-          controller.flyTo(mid, dist, NEXT_ROUND_EASE_MS);
-        } else {
-          controller.flyTo({ lat: controller.lat, lng: controller.lng }, controller.maxDist, NEXT_ROUND_EASE_MS);
-        }
+        controller.flyTo({ lat: controller.lat, lng: controller.lng }, controller.maxDist, NEXT_ROUND_EASE_MS);
       }
     },
-    [controller, phase, initialFocusRound, results, cities],
+    [controller, phase],
   );
 
   /** Game over: tapping a round spins the globe to its guess and city. */
@@ -471,7 +451,7 @@ export function MapGamePlayScreen({
           </View>
         </GestureDetector>
         {/* Outside the GestureDetector, so pressing it never places a pin. */}
-        {phase !== 'done' && phase !== 'reveal' && <GlobeCompass controller={controller} />}
+        {phase !== 'reveal' && <GlobeCompass controller={controller} />}
       </View>
 
       {(phase === 'prompt' || phase === 'guess') && (
@@ -510,10 +490,7 @@ export function MapGamePlayScreen({
 
       <AchievementPopup
         achievements={achievementQueue}
-        onDismiss={() => {
-          setAchievementQueue([]);
-          setResultsVisible(true);
-        }}
+        onDismiss={() => setAchievementQueue([])}
       />
 
       {phase === 'done' && results.length >= ROUNDS_PER_GAME && (
@@ -541,9 +518,10 @@ export function MapGamePlayScreen({
 }
 
 /**
- * Game over, under the results panel: the globe framed above it with every
- * guess joined to its city (6.5 item 5), the rounds (tap one to spin the
- * globe to it), and a way back to the results.
+ * Game over: the map game's own results page. The globe, which can still be
+ * spun, twisted and zoomed, is framed above this panel with every guess
+ * joined to its city (6.5 item 5); the rounds (tap one to spin the globe to
+ * it); and a Results button for the Word Fury results.
  */
 function Summary({
   mode,

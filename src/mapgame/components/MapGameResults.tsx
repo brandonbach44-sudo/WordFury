@@ -3,9 +3,8 @@
 // best round / total km off / average round, five round tiles coloured by
 // points (tap one to see that round on the globe), Fury points and the
 // countdown for the daily, Play Again for Quick Play, lifetime stats and
-// share. New achievements show on the game screen before this opens: the
-// achievement toast is not a native modal, so it cannot show on top of this
-// one.
+// share. It opens only from the Results button on the game-over globe page
+// (Brandon, after build 60), and closing it returns there.
 import React from 'react';
 import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import { Card, ChipSpec, LifetimeSpec, PillTriple, ResultsScreen } from '../../shared/ResultsScreen';
