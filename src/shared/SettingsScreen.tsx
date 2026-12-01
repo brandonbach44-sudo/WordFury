@@ -47,6 +47,10 @@ import {
 // build version like it did before (screen said 0.1.0, app.json said 1.0.0).
 const APP_VERSION = Constants.expoConfig?.version ?? '1.0.0';
 
+/** Attribution the Map Game's data requires (GeoNames is CC BY 4.0). */
+const MAP_GAME_CREDITS =
+  'City data from GeoNames (geonames.org), CC BY 4.0. Earth imagery: NASA Earth Observatory. Country shapes: Natural Earth.';
+
 // What's New data - update this with each release
 const WHATS_NEW = [
   {
@@ -563,6 +567,22 @@ export const SettingsScreen: React.FC = () => {
             </View>
             <ChevronRight size={20} color={background.secondaryText} />
           </TouchableOpacity>
+
+          {/* Required attributions for the Map Game's data (plan 7.6). */}
+          <View
+            style={[
+              styles.linkRow,
+              styles.linkRowSpaced,
+              { backgroundColor: background.cardColor, borderColor: background.borderColor },
+            ]}
+            accessible
+            accessibilityLabel={`Credits. ${MAP_GAME_CREDITS}`}
+          >
+            <View style={styles.linkInfo}>
+              <Text style={[styles.linkLabel, { color: background.textColor }]}>Credits</Text>
+              <Text style={[styles.linkDescription, { color: background.secondaryText }]}>{MAP_GAME_CREDITS}</Text>
+            </View>
+          </View>
         </View>
 
         {/* ==================== ABOUT SECTION ==================== */}
