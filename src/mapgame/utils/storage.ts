@@ -17,11 +17,12 @@ import { ROUNDS_PER_GAME } from './scoring';
 
 // The shared ritual and reminder code reads this file at app launch, so it
 // must not load the city list then: generator.ts (and cities.json) is only
-// required when a finished game's continents are counted.
-function continentOf(cityId: number): string | undefined {
+// required when a finished game's continents and countries are counted.
+function placeOf(cityId: number): { continent?: string; cc?: string } {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { cityById } = require('./generator') as typeof import('./generator');
-  return cityById(cityId)?.continent;
+  const c = cityById(cityId);
+  return { continent: c?.continent, cc: c?.cc };
 }
 
 const DAILY_PROGRESS_KEY = 'mapgame_daily_progress_v1';
@@ -90,6 +91,25 @@ export interface ModeStats {
   /** Closest pin ever, km; null before the first game. */
   closestKm: number | null;
   gamesOver900: number;
+  /** Rounds pinned inside (or within 3 px of) the right country (plan 4.9, 11.3). */
+  rightCountryPins: number;
+  /** Farthest miss ever, km (0 before the first game). */
+  longestMissKm: number;
+  /** Games per score band (SCORE_BUCKETS): under 300, 300s ... 800s, 900 and up. */
+  scoreBuckets: number[];
+}
+
+/** The 8 score bands of the distribution (plan 11.3). */
+export const SCORE_BUCKETS: readonly string[] = ['<300', '300s', '400s', '500s', '600s', '700s', '800s', '900+'];
+
+/** Which SCORE_BUCKETS band a game score falls in. */
+export function scoreBucket(score: number): number {
+  if (score < 300) return 0;
+  return Math.min(SCORE_BUCKETS.length - 1, Math.floor(score / 100) - 2);
+}
+
+function emptyBuckets(): number[] {
+  return SCORE_BUCKETS.map(() => 0);
 }
 
 export interface MapGameStats {
@@ -106,10 +126,23 @@ export interface MapGameStats {
   };
   /** Continents of every city played, lifetime. */
   continents: string[];
+  /** Country codes of every city played, lifetime. */
+  countries: string[];
 }
 
 function emptyMode(): ModeStats {
-  return { gamesPlayed: 0, totalScore: 0, bestScore: 0, perfectPins: 0, totalKm: 0, closestKm: null, gamesOver900: 0 };
+  return {
+    gamesPlayed: 0,
+    totalScore: 0,
+    bestScore: 0,
+    perfectPins: 0,
+    totalKm: 0,
+    closestKm: null,
+    gamesOver900: 0,
+    rightCountryPins: 0,
+    longestMissKm: 0,
+    scoreBuckets: emptyBuckets(),
+  };
 }
 
 export function emptyStats(): MapGameStats {
@@ -117,6 +150,7 @@ export function emptyStats(): MapGameStats {
     daily: { ...emptyMode(), currentStreak: 0, bestStreak: 0, lastPlayedDate: '' },
     quickplay: { ...emptyMode(), over800Run: 0, bestOver800Run: 0 },
     continents: [],
+    countries: [],
   };
 }
 
@@ -124,9 +158,15 @@ export function gameTotal(rounds: RoundResult[]): number {
   return rounds.reduce((s, r) => s + r.score, 0);
 }
 
-function addGame<T extends ModeStats>(m: T, rounds: RoundResult[]): T {
+/**
+ * `rightCountry[i]` is whether round i's pin landed in its city's country
+ * (worked out when the game finishes; missing means no).
+ */
+function addGame<T extends ModeStats>(m: T, rounds: RoundResult[], rightCountry: boolean[]): T {
   const score = gameTotal(rounds);
   const closest = Math.min(...rounds.map((r) => r.km));
+  const buckets = m.scoreBuckets.length === SCORE_BUCKETS.length ? [...m.scoreBuckets] : emptyBuckets();
+  buckets[scoreBucket(score)] += 1;
   return {
     ...m,
     gamesPlayed: m.gamesPlayed + 1,
@@ -136,6 +176,9 @@ function addGame<T extends ModeStats>(m: T, rounds: RoundResult[]): T {
     totalKm: m.totalKm + rounds.reduce((s, r) => s + r.km, 0),
     closestKm: m.closestKm === null ? closest : Math.min(m.closestKm, closest),
     gamesOver900: m.gamesOver900 + (score >= GREAT_GAME_SCORE ? 1 : 0),
+    rightCountryPins: m.rightCountryPins + rounds.filter((_, i) => !!rightCountry[i]).length,
+    longestMissKm: Math.max(m.longestMissKm, ...rounds.map((r) => r.km)),
+    scoreBuckets: buckets,
   };
 }
 
@@ -143,40 +186,57 @@ function previousDate(dateISO: string): string {
   return addDays(dateISO, -1);
 }
 
-function addContinents(list: string[], rounds: RoundResult[]): string[] {
-  const set = new Set(list);
+/** Continents and countries, lifetime, with this game's cities added. */
+function addPlaces(stats: MapGameStats, rounds: RoundResult[]): { continents: string[]; countries: string[] } {
+  const continents = new Set(stats.continents);
+  const countries = new Set(stats.countries);
   for (const r of rounds) {
-    const c = continentOf(r.cityId);
-    if (c) set.add(c);
+    const { continent, cc } = placeOf(r.cityId);
+    if (continent) continents.add(continent);
+    if (cc) countries.add(cc);
   }
-  return [...set].sort();
+  return { continents: [...continents].sort(), countries: [...countries].sort() };
 }
 
 /** Stats after a finished daily on `dateISO`. Finishing the same date twice changes nothing. */
-export function withDailyGame(stats: MapGameStats, rounds: RoundResult[], dateISO: string): MapGameStats {
+export function withDailyGame(
+  stats: MapGameStats,
+  rounds: RoundResult[],
+  dateISO: string,
+  rightCountry: boolean[] = [],
+): MapGameStats {
   const d = stats.daily;
   if (d.lastPlayedDate === dateISO) return stats;
   const streak = d.lastPlayedDate === previousDate(dateISO) ? d.currentStreak + 1 : 1;
   return {
     ...stats,
     daily: {
-      ...addGame(d, rounds),
+      ...addGame(d, rounds, rightCountry),
       currentStreak: streak,
       bestStreak: Math.max(d.bestStreak, streak),
       lastPlayedDate: dateISO,
     },
-    continents: addContinents(stats.continents, rounds),
+    ...addPlaces(stats, rounds),
   };
 }
 
 /** Stats after a finished Quick Play game. */
-export function withQuickPlayGame(stats: MapGameStats, rounds: RoundResult[]): MapGameStats {
+export function withQuickPlayGame(
+  stats: MapGameStats,
+  rounds: RoundResult[],
+  rightCountry: boolean[] = [],
+): MapGameStats {
   const q = stats.quickplay;
-  const run = gameTotal(rounds) > 800 ? q.over800Run + 1 : 0;
+  // "Hot Streak" counts games of 800 or more (plan 11.2).
+  const run = gameTotal(rounds) >= 800 ? q.over800Run + 1 : 0;
   return {
     ...stats,
-    quickplay: { ...addGame(q, rounds), over800Run: run, bestOver800Run: Math.max(q.bestOver800Run, run) },
-    continents: addContinents(stats.continents, rounds),
+    quickplay: {
+      ...addGame(q, rounds, rightCountry),
+      over800Run: run,
+      bestOver800Run: Math.max(q.bestOver800Run, run),
+    },
+    ...addPlaces(stats, rounds),
   };
 }
 
@@ -193,7 +253,22 @@ export function lifetimeStats(stats: MapGameStats): ModeStats {
     totalKm: a.totalKm + b.totalKm,
     closestKm: closest.length ? Math.min(...closest) : null,
     gamesOver900: a.gamesOver900 + b.gamesOver900,
+    rightCountryPins: a.rightCountryPins + b.rightCountryPins,
+    longestMissKm: Math.max(a.longestMissKm, b.longestMissKm),
+    scoreBuckets: SCORE_BUCKETS.map((_, i) => (a.scoreBuckets[i] ?? 0) + (b.scoreBuckets[i] ?? 0)),
   };
+}
+
+/** Average miss per pin in km (5 pins a game); 0 before the first game. */
+export function averageMissKm(m: ModeStats): number {
+  const pins = m.gamesPlayed * ROUNDS_PER_GAME;
+  return pins ? Math.round(m.totalKm / pins) : 0;
+}
+
+/** Share of pins inside the right country, 0 to 100; 0 before the first game. */
+export function rightCountryPercent(m: ModeStats): number {
+  const pins = m.gamesPlayed * ROUNDS_PER_GAME;
+  return pins ? Math.round((100 * m.rightCountryPins) / pins) : 0;
 }
 
 export function averageScore(m: ModeStats): number {
@@ -209,17 +284,41 @@ export function liveStreak(stats: MapGameStats, today: string = getTodayDateStri
   return last === today || last === previousDate(today) ? stats.daily.currentStreak : 0;
 }
 
+/**
+ * The daily score distribution rebuilt from the daily history, for stats
+ * saved before the distribution existed (plan 11.3). Pure.
+ */
+export function withDailyBucketsFromHistory(stats: MapGameStats, history: DailyHistory): MapGameStats {
+  const buckets = emptyBuckets();
+  for (const e of Object.values(history)) if (typeof e?.score === 'number') buckets[scoreBucket(e.score)] += 1;
+  return { ...stats, daily: { ...stats.daily, scoreBuckets: buckets } };
+}
+
+/** Saved stats with defaults for anything added since they were saved. */
+function withDefaults(parsed: Partial<MapGameStats>): MapGameStats {
+  const base = emptyStats();
+  const mode = <T extends ModeStats>(b: T, p: Partial<T> | undefined): T => {
+    const m = { ...b, ...p } as T;
+    if (!Array.isArray(m.scoreBuckets) || m.scoreBuckets.length !== SCORE_BUCKETS.length) m.scoreBuckets = emptyBuckets();
+    return m;
+  };
+  return {
+    daily: mode(base.daily, parsed.daily),
+    quickplay: mode(base.quickplay, parsed.quickplay),
+    continents: Array.isArray(parsed.continents) ? parsed.continents : [],
+    countries: Array.isArray(parsed.countries) ? parsed.countries : [],
+  };
+}
+
 export async function loadMapGameStats(): Promise<MapGameStats> {
   try {
     const raw = await AsyncStorage.getItem(STATS_KEY);
     if (!raw) return emptyStats();
-    const parsed = JSON.parse(raw) as Partial<MapGameStats>;
-    const base = emptyStats();
-    return {
-      daily: { ...base.daily, ...parsed.daily },
-      quickplay: { ...base.quickplay, ...parsed.quickplay },
-      continents: Array.isArray(parsed.continents) ? parsed.continents : [],
-    };
+    const stats = withDefaults(JSON.parse(raw) as Partial<MapGameStats>);
+    // Saved before the distribution existed: rebuild the daily one from history.
+    const counted = stats.daily.scoreBuckets.reduce((a, b) => a + b, 0);
+    if (counted < stats.daily.gamesPlayed) return withDailyBucketsFromHistory(stats, await loadDailyHistory());
+    return stats;
   } catch (e) {
     console.warn('mapgame: could not load stats', e);
     return emptyStats();
@@ -283,9 +382,13 @@ export async function recordFinishedGame(
   mode: 'daily' | 'practice',
   rounds: RoundResult[],
   dateISO: string = getTodayDateString(),
+  rightCountry: boolean[] = [],
 ): Promise<{ before: MapGameStats; after: MapGameStats }> {
   const before = await loadMapGameStats();
-  const after = mode === 'daily' ? withDailyGame(before, rounds, dateISO) : withQuickPlayGame(before, rounds);
+  const after =
+    mode === 'daily'
+      ? withDailyGame(before, rounds, dateISO, rightCountry)
+      : withQuickPlayGame(before, rounds, rightCountry);
   if (after !== before) {
     await saveMapGameStats(after);
     if (mode === 'daily') await saveDailyHistoryEntry(historyEntry(dateISO, rounds));

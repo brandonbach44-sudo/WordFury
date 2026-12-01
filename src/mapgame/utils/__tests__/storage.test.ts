@@ -1,6 +1,12 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   RoundResult,
+  SCORE_BUCKETS,
+  averageMissKm,
   averageScore,
+  rightCountryPercent,
+  scoreBucket,
+  withDailyBucketsFromHistory,
   emptyStats,
   historyEntry,
   lifetimeStats,
@@ -106,5 +112,45 @@ describe('mapGameRequiredFrom', () => {
     expect(mapGameRequiredFrom('2026-12-01', null)).toBe('2026-12-08');
     expect(mapGameRequiredFrom(null, '2026-12-05')).toBe('2026-12-05');
     expect(mapGameRequiredFrom(null, null)).toBeNull();
+  });
+});
+
+describe('Phase 3 stats', () => {
+  it('counts right-country pins, the longest miss, countries and the score band', () => {
+    const rounds = game([10, 50, 100, 300, 12000], [100, 98, 97, 90, 2]);
+    const s = withDailyGame(emptyStats(), rounds, '2026-12-01', [true, true, false, true, false]);
+    expect(s.daily.rightCountryPins).toBe(3);
+    expect(s.daily.longestMissKm).toBe(12000);
+    expect(s.countries).toEqual(['AU', 'BR', 'GB', 'JP', 'ZA']);
+    expect(s.daily.scoreBuckets[scoreBucket(100 + 98 + 194 + 270 + 6)]).toBe(1);
+    expect(averageMissKm(s.daily)).toBe(Math.round((10 + 50 + 100 + 300 + 12000) / 5));
+    expect(rightCountryPercent(s.daily)).toBe(60);
+  });
+
+  it('puts scores in the 8 bands', () => {
+    expect([0, 299, 300, 399, 400, 799, 800, 899, 900, 1000].map(scoreBucket)).toEqual([0, 0, 1, 1, 2, 5, 6, 6, 7, 7]);
+    expect(SCORE_BUCKETS).toHaveLength(8);
+  });
+
+  it('rebuilds the daily distribution from history', () => {
+    const s = withDailyBucketsFromHistory(emptyStats(), {
+      a: { dateISO: 'a', score: 669, rounds: [] },
+      b: { dateISO: 'b', score: 250, rounds: [] },
+      c: { dateISO: 'c', score: 612, rounds: [] },
+    });
+    expect(s.daily.scoreBuckets).toEqual([1, 0, 0, 0, 2, 0, 0, 0]);
+  });
+
+  it('loads stats saved before Phase 3 with defaults and a rebuilt daily distribution', async () => {
+    await AsyncStorage.setItem(
+      'mapgame_stats_v1',
+      JSON.stringify({ daily: { gamesPlayed: 1, totalScore: 669, lastPlayedDate: '2026-12-01' }, quickplay: {}, continents: ['Asia'] }),
+    );
+    await AsyncStorage.setItem('mapgame_daily_history_v1', JSON.stringify({ '2026-12-01': { dateISO: '2026-12-01', score: 669, rounds: [] } }));
+    const s = await loadMapGameStats();
+    expect(s.countries).toEqual([]);
+    expect(s.daily.rightCountryPins).toBe(0);
+    expect(s.daily.scoreBuckets[scoreBucket(669)]).toBe(1);
+    expect(s.quickplay.scoreBuckets).toHaveLength(8);
   });
 });

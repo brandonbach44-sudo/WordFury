@@ -19,16 +19,16 @@ export interface FinishOutcome {
   newAchievements: Achievement[];
 }
 
-/** Every pin inside, or within 3 pixels of, its city's country (plan 4.9). */
-async function allPinsInRightCountry(rounds: RoundResult[], cities: City[]): Promise<boolean> {
+/** Per round: the pin is inside, or within 3 pixels of, its city's country (plan 4.9). */
+async function pinsInRightCountry(rounds: RoundResult[], cities: City[]): Promise<boolean[]> {
   try {
     const map = await loadCountryMap();
-    return rounds.every((r, i) => {
+    return rounds.map((r, i) => {
       const mapId = cities[i]?.mapId;
       return mapId != null && isNearCountry(map, r.pin.lat, r.pin.lng, mapId);
     });
   } catch {
-    return false;
+    return rounds.map(() => false);
   }
 }
 
@@ -37,9 +37,10 @@ async function achievementsFor(
   rounds: RoundResult[],
   cities: City[],
   after: MapGameStats,
+  rightCountry: boolean[],
 ): Promise<Achievement[]> {
   try {
-    const allInRightCountry = await allPinsInRightCountry(rounds, cities);
+    const allInRightCountry = rounds.length > 0 && rightCountry.every(Boolean);
     return await checkGameAchievements({ mode, rounds, cities, stats: after, allInRightCountry });
   } catch (e) {
     console.warn('mapgame: achievements check failed', e);
@@ -48,7 +49,8 @@ async function achievementsFor(
 }
 
 export async function finishDaily(rounds: RoundResult[], cities: City[], dateISO: string): Promise<FinishOutcome> {
-  const { before, after } = await recordFinishedGame('daily', rounds, dateISO);
+  const rightCountry = await pinsInRightCountry(rounds, cities);
+  const { before, after } = await recordFinishedGame('daily', rounds, dateISO, rightCountry);
   const firstTime = before.daily.lastPlayedDate !== dateISO;
   if (firstTime) {
     // Records the Fury finish (real at 250+) even when signed out, and posts
@@ -59,12 +61,13 @@ export async function finishDaily(rounds: RoundResult[], cities: City[], dateISO
     maybeFlagReminderOptIn(streak);
   }
   syncDailyReminder();
-  const newAchievements = firstTime ? await achievementsFor('daily', rounds, cities, after) : [];
+  const newAchievements = firstTime ? await achievementsFor('daily', rounds, cities, after, rightCountry) : [];
   return { before, after, firstTime, newAchievements };
 }
 
 export async function finishQuickPlay(rounds: RoundResult[], cities: City[]): Promise<FinishOutcome> {
-  const { before, after } = await recordFinishedGame('practice', rounds);
-  const newAchievements = await achievementsFor('practice', rounds, cities, after);
+  const rightCountry = await pinsInRightCountry(rounds, cities);
+  const { before, after } = await recordFinishedGame('practice', rounds, undefined, rightCountry);
+  const newAchievements = await achievementsFor('practice', rounds, cities, after, rightCountry);
   return { before, after, firstTime: true, newAchievements };
 }
