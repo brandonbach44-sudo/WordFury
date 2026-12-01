@@ -271,6 +271,8 @@ class HapticManagerClass {
     greatRound: () => this.light(),
     /** 100 points: rare enough to earn the heavy tap. */
     perfectPin: () => this.heavy(),
+    /** Compass tapped: the globe eases back to north up. */
+    straighten: () => this.light(),
     /** Pinch hit the zoom-in or zoom-out limit (once per hit). */
     zoomLimit: () => this.light(),
     gameFinished: () => this.success(),

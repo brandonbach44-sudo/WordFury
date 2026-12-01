@@ -1,6 +1,8 @@
-// Globe gestures (MAP_GAME_PLAN.md 4.5): one finger pan with grab feel and
-// momentum, pinch zoom, and a quick tap to pin. A drag can never pin: the tap
-// fails as soon as the finger moves 10 pt or the pan activates at 8 pt.
+// Globe gestures (MAP_GAME_PLAN.md 4.5, 7.0 item 3): one finger pan with grab
+// feel and momentum, pinch zoom, a two-finger twist, and a quick tap to pin.
+// A drag or twist can never pin: the tap fails as soon as the finger moves
+// 10 pt or the pan activates at 8 pt, and a tap within 250 ms of a pinch or
+// twist ending is ignored.
 //
 // Callbacks run on the JS thread (.runOnJS(true)) and write straight into the
 // controller; the render loop reads it.
@@ -51,6 +53,12 @@ export function useGlobeGestures(controller: GlobeController, handlers: Handlers
         else handlersRef.current.onMissGlobe();
       });
 
-    return Gesture.Race(Gesture.Simultaneous(pan, pinch), tap);
+    const twist = Gesture.Rotation()
+      .runOnJS(true)
+      .onStart(() => controller.twistBegin())
+      .onUpdate((e) => controller.twistUpdate(e.rotation))
+      .onFinalize(() => controller.twistEnd());
+
+    return Gesture.Race(Gesture.Simultaneous(pan, pinch, twist), tap);
   }, [controller]);
 }

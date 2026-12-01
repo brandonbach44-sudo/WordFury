@@ -210,6 +210,9 @@ function GlobeScene({ controller, reveal, onReady, onError }: Props) {
       camera.position.set(c[0] * v.dist, c[1] * v.dist, c[2] * v.dist);
       camera.up.set(0, 1, 0);
       camera.lookAt(0, 0, 0);
+      // The two-finger twist: roll around the view axis after the north-up
+      // lookAt (matches cameraBasis in camera.ts; tested against three.js).
+      if (v.roll) camera.rotateZ(v.roll);
       camera.fov = FOV_Y_DEG;
       camera.aspect = size.width / Math.max(1, size.height);
       camera.near = Math.max(0.002, (v.dist - 1) * 0.2);

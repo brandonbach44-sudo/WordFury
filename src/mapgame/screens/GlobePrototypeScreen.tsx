@@ -25,6 +25,7 @@ import { countryName, loadCountryMap } from '../globe/countryMap';
 import { CountryMap, countryAt, isNearCountry } from '../utils/countryLookup';
 import { EARTH_RADIUS_KM, LatLng, greatCircleMidpoint, haversineKm } from '../utils/geo';
 import { SpaceBackground } from '../components/SpaceBackground';
+import { GlobeCompass } from '../components/GlobeCompass';
 
 const TEST_CITIES = [
   { name: 'London', lat: 51.507, lng: -0.128 },
@@ -320,32 +321,36 @@ export function MapGlobePrototypeScreen() {
         <Chip label="Test reveal" onPress={runReveal} strong />
       </View>
 
-      <GestureDetector gesture={gesture}>
-        {/* Runs to the bottom edge of the screen, behind the home indicator. */}
-        <View style={styles.globeArea} onLayout={onLayout} collapsable={false}>
-          <GlobeErrorBoundary onError={onSceneError}>
-            <GlobeCanvasMemo
-              style={StyleSheet.absoluteFill}
-              controller={controller}
-              reveal={reveal}
-              onReady={onReady}
-              onError={onSceneError}
-            />
-          </GlobeErrorBoundary>
-          <GlobeOverlay controller={controller} anchors={anchors} />
-          <DebugReadout controller={controller} lastTap={lastTap} />
-          {!ready && !error && (
-            <View pointerEvents="none" style={styles.loading}>
-              <Text style={styles.loadingText}>Loading Earth...</Text>
-            </View>
-          )}
-          {error && (
-            <View pointerEvents="none" style={styles.loading}>
-              <Text style={styles.errorText}>{error}</Text>
-            </View>
-          )}
-        </View>
-      </GestureDetector>
+      <View style={styles.globeArea}>
+        <GestureDetector gesture={gesture}>
+          {/* Runs to the bottom edge of the screen, behind the home indicator. */}
+          <View style={styles.globeArea} onLayout={onLayout} collapsable={false}>
+            <GlobeErrorBoundary onError={onSceneError}>
+              <GlobeCanvasMemo
+                style={StyleSheet.absoluteFill}
+                controller={controller}
+                reveal={reveal}
+                onReady={onReady}
+                onError={onSceneError}
+              />
+            </GlobeErrorBoundary>
+            <GlobeOverlay controller={controller} anchors={anchors} />
+            <DebugReadout controller={controller} lastTap={lastTap} />
+            {!ready && !error && (
+              <View pointerEvents="none" style={styles.loading}>
+                <Text style={styles.loadingText}>Loading Earth...</Text>
+              </View>
+            )}
+            {error && (
+              <View pointerEvents="none" style={styles.loading}>
+                <Text style={styles.errorText}>{error}</Text>
+              </View>
+            )}
+          </View>
+        </GestureDetector>
+        {/* Outside the GestureDetector, so pressing it never places a pin. */}
+        <GlobeCompass controller={controller} top={92} />
+      </View>
     </View>
   );
 }

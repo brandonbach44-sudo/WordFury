@@ -1,4 +1,5 @@
-import { EARTH_RADIUS_KM, haversineKm } from '../../utils/geo';
+import * as THREE from 'three';
+import { EARTH_RADIUS_KM, haversineKm, latLngToVec3 } from '../../utils/geo';
 import {
   CameraView,
   distForGlobeFit,
@@ -9,6 +10,7 @@ import {
   project,
   raycast,
   tanHalfFovX,
+  unrollScreenDelta,
 } from '../camera';
 
 const W = 393;
@@ -93,5 +95,59 @@ describe('edgesOnGlobe', () => {
   it('is false zoomed out and true at full zoom-in', () => {
     expect(edgesOnGlobe(view(0, 0, distForGlobeFit(0.88, W, H)))).toBe(false);
     expect(edgesOnGlobe(view(0, 0, distForKmAcross(1500, W, H)))).toBe(true);
+  });
+});
+
+describe('roll (two-finger twist)', () => {
+  const rolled = (roll: number): CameraView => ({ lat: 35, lng: -100, dist: 2.2, width: W, height: H, roll });
+
+  it('raycast and project stay inverses when rolled', () => {
+    const v = rolled(0.6);
+    for (const [px, py] of [
+      [80, 120],
+      [300, 420],
+    ]) {
+      const hit = raycast(v, px, py)!;
+      const p = project(v, hit.lat, hit.lng);
+      expect(p.x).toBeCloseTo(px, 6);
+      expect(p.y).toBeCloseTo(py, 6);
+    }
+  });
+
+  it('a positive roll turns the picture clockwise', () => {
+    // North of center starts straight up; turned clockwise it moves right.
+    const north = project(rolled(0.5), 45, -100);
+    expect(north.y).toBeLessThan(H / 2);
+    expect(north.x).toBeGreaterThan(W / 2);
+  });
+
+  it('matches a three.js camera after lookAt and rotateZ(roll)', () => {
+    const v = rolled(-0.8);
+    const cam = new THREE.PerspectiveCamera(40, W / H, 0.05, 10);
+    const c = latLngToVec3(v.lat, v.lng);
+    cam.position.set(c[0] * v.dist, c[1] * v.dist, c[2] * v.dist);
+    cam.up.set(0, 1, 0);
+    cam.lookAt(0, 0, 0);
+    cam.rotateZ(v.roll!);
+    cam.updateMatrixWorld();
+    for (const [lat, lng] of [
+      [35, -100],
+      [42, -88],
+      [28, -112],
+    ]) {
+      const p3 = new THREE.Vector3(...latLngToVec3(lat, lng)).project(cam);
+      const mine = project(v, lat, lng);
+      expect(mine.x).toBeCloseTo(((p3.x + 1) / 2) * W, 4);
+      expect(mine.y).toBeCloseTo(((1 - p3.y) / 2) * H, 4);
+    }
+  });
+
+  it('unrollScreenDelta undoes the twist', () => {
+    expect(unrollScreenDelta(10, 0, 0)).toEqual({ dx: 10, dy: 0 });
+    // Picture turned 90 degrees clockwise: a finger moving down the screen
+    // is moving "right" in the north-up frame... and vice versa.
+    const d = unrollScreenDelta(0, 10, Math.PI / 2);
+    expect(d.dx).toBeCloseTo(10, 9);
+    expect(d.dy).toBeCloseTo(0, 9);
   });
 });

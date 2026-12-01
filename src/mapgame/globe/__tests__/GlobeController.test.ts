@@ -123,3 +123,77 @@ describe('GlobeController taps', () => {
     expect(frames).toBeLessThan(300);
   });
 });
+
+describe('GlobeController twist', () => {
+  const deg = (d: number) => (d * Math.PI) / 180;
+
+  it('ignores the first 4 degrees, then turns without a jump', () => {
+    const c = make();
+    c.twistBegin();
+    c.twistUpdate(deg(3));
+    expect(c.roll).toBe(0);
+    c.twistUpdate(deg(5)); // engages here
+    expect(c.roll).toBeCloseTo(0, 9);
+    c.twistUpdate(deg(25));
+    expect(c.roll).toBeCloseTo(deg(20), 9);
+    c.twistEnd();
+    expect(c.isRolled()).toBe(true);
+  });
+
+  it('ignores a tap right after a twist', () => {
+    const c = make();
+    c.twistBegin();
+    c.twistEnd();
+    expect(c.tap(196, 300)).toBe('ignored');
+  });
+
+  it('keeps the grabbed point under the finger when twisted', () => {
+    const c = make();
+    c.roll = deg(35);
+    const grabbed = raycast(c.view(), 200, 320)!;
+    c.panBegin(200, 320);
+    let x = 200;
+    let y = 320;
+    for (let i = 0; i < 15; i++) {
+      x += 5;
+      y += 2;
+      c.panUpdate(x, y);
+    }
+    const p = project(c.view(), grabbed.lat, grabbed.lng);
+    expect(Math.abs(p.x - x)).toBeLessThan(0.5);
+    expect(Math.abs(p.y - y)).toBeLessThan(0.5);
+  });
+
+  it('moves the right way off the globe when twisted 90 degrees', () => {
+    const c = make();
+    c.roll = deg(90);
+    c.panBegin(2, 2); // in space
+    const lat0 = c.lat;
+    const lng0 = c.lng;
+    // Picture turned 90 degrees clockwise: north points right, so dragging
+    // right moves the surface toward the north and brings the south into
+    // view, as an upward drag does when north is up (the grab feel agrees).
+    c.panUpdate(42, 2);
+    expect(c.lat).toBeLessThan(lat0);
+    expect(Math.abs(lngDelta(lng0, c.lng))).toBeLessThan(1e-6);
+  });
+
+  it('straighten and flyTo ease back to north up', () => {
+    // Tweens run on real time: let a 1 ms tween finish.
+    const settle = (c: ReturnType<typeof make>) => {
+      const until = Date.now() + 5;
+      while (Date.now() < until);
+      c.step(1 / 60);
+    };
+    const c = make();
+    c.roll = deg(40);
+    c.straighten(1);
+    settle(c);
+    expect(c.roll).toBeCloseTo(0, 6);
+    expect(c.isRolled()).toBe(false);
+    c.roll = deg(-30);
+    c.flyTo({ lat: 0, lng: 0 }, c.maxDist, 1);
+    settle(c);
+    expect(c.roll).toBeCloseTo(0, 6);
+  });
+});

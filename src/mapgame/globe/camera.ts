@@ -2,9 +2,10 @@
 // unit tests can raycast and project cheaply (MAP_GAME_PLAN.md 4.2 and 4.4).
 //
 // The camera always looks at the globe center from latLngToVec3(lat, lng) *
-// dist, with north up (0, 1, 0). This builds exactly the same basis as
-// three.js Object3D.lookAt for a camera, so the RN overlays line up with the
-// GL picture.
+// dist, with north up (0, 1, 0), then rolls by `roll` around its view axis
+// (the two-finger twist, plan 7.0 item 3). This builds exactly the same
+// basis as three.js Object3D.lookAt followed by camera.rotateZ(roll), so the
+// RN overlays line up with the GL picture.
 
 import { EARTH_RADIUS_KM, LatLng, Vec3, latLngToVec3, toRad, vec3ToLatLng } from '../utils/geo';
 
@@ -20,6 +21,11 @@ export interface CameraView {
   /** Viewport size in points. */
   width: number;
   height: number;
+  /**
+   * Twist in radians: the picture is turned this far clockwise on screen.
+   * 0 (or missing) is north up.
+   */
+  roll?: number;
 }
 
 export interface CameraBasis {
@@ -51,13 +57,22 @@ export function cameraBasis(v: CameraView): CameraBasis {
   rz /= rl;
   const right: Vec3 = [rx, 0, rz];
   // up = right x forward
-  const up: Vec3 = [
+  let up: Vec3 = [
     right[1] * forward[2] - right[2] * forward[1],
     right[2] * forward[0] - right[0] * forward[2],
     right[0] * forward[1] - right[1] * forward[0],
   ];
   const tanY = tanHalfFovY();
-  return { pos, forward, right, up, tanX: tanY * (v.width / Math.max(1, v.height)), tanY };
+  const tanX = tanY * (v.width / Math.max(1, v.height));
+  const roll = v.roll ?? 0;
+  if (roll === 0) return { pos, forward, right, up, tanX, tanY };
+  // Roll around the view axis, as camera.rotateZ(roll) does in three.js:
+  // right turns toward up, which turns the picture clockwise on screen.
+  const cr = Math.cos(roll);
+  const sr = Math.sin(roll);
+  const r2: Vec3 = [right[0] * cr + up[0] * sr, right[1] * cr + up[1] * sr, right[2] * cr + up[2] * sr];
+  up = [up[0] * cr - right[0] * sr, up[1] * cr - right[1] * sr, up[2] * cr - right[2] * sr];
+  return { pos, forward, right: r2, up, tanX, tanY };
 }
 
 /** The lat/lng under a screen point, or null if the ray misses the globe. */
@@ -169,4 +184,20 @@ export function visibleSpanDegY(dist: number): number {
   const theta = centralAngleAt(dist, alpha);
   const half = theta === null ? Math.acos(1 / dist) : theta;
   return (2 * half * 180) / Math.PI;
+}
+
+/**
+ * A screen drag (dx right, dy down, in points) turned into the north-up
+ * frame: undo the twist so the degrees-per-pixel drag still moves the globe
+ * the way the finger moves.
+ */
+export function unrollScreenDelta(dx: number, dy: number, roll: number): { dx: number; dy: number } {
+  if (!roll) return { dx, dy };
+  // The picture is turned clockwise by roll, so turn the finger's motion
+  // counter-clockwise by the same angle (with y pointing up for the math).
+  const c = Math.cos(roll);
+  const s = Math.sin(roll);
+  const x = dx;
+  const y = -dy;
+  return { dx: x * c - y * s, dy: -(x * s + y * c) };
 }

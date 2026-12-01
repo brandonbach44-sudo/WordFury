@@ -12,6 +12,7 @@ import {
   distForGlobeFit,
   distForKmAcross,
   raycast,
+  unrollScreenDelta,
   visibleSpanDegY,
 } from './camera';
 
@@ -42,9 +43,23 @@ export const GLOBE_FEEL = {
   grabMaxLat: 60,
   /** Degrees-per-pixel drag: smallest cos(lat) used to scale longitude (cos 60 = 0.5). */
   minCosLat: 0.5,
-  /** Ignore taps this soon after a pinch ends (two fingers lifting). */
-  tapAfterPinchMs: 250,
+  /** Ignore taps this soon after a pinch or twist ends (two fingers lifting). */
+  tapAfterTwoFingerMs: 250,
+  /** A twist must pass this many degrees before it turns the globe, so a pinch never twists by accident. */
+  twistDeadZoneDeg: 4,
+  /** The compass eases back to north up over this long. */
+  straightenMs: 300,
+  /** Below this twist (degrees) the globe counts as north up (no compass). */
+  rollShownDeg: 0.5,
 };
+
+/** Angle wrapped into (-PI, PI]. */
+function wrapAngle(a: number): number {
+  let r = a % (2 * Math.PI);
+  if (r > Math.PI) r -= 2 * Math.PI;
+  if (r <= -Math.PI) r += 2 * Math.PI;
+  return r;
+}
 
 export type Tween = {
   start: number;
@@ -58,6 +73,7 @@ type FlyAnim = {
   to: Vec3;
   fromAlt: number;
   toAlt: number;
+  fromRoll: number;
 };
 
 function cubicInOut(t: number): number {
@@ -76,6 +92,8 @@ export class GlobeController {
   height = 0;
   minDist = 1.2;
   maxDist = 3;
+  /** Two-finger twist in radians: the picture is turned this far clockwise. 0 = north up. */
+  roll = 0;
 
   /** Set by the scene to R3F's invalidate(). */
   requestRender: () => void = () => {};
@@ -99,7 +117,13 @@ export class GlobeController {
   private pinchActive = false;
   private pinchStartAlt = 1;
   private atLimit = false;
-  private lastPinchEnd = -1e9;
+  private lastTwoFingerEnd = -1e9;
+
+  // Twist
+  private twistActive = false;
+  private twistStartRoll = 0;
+  /** The gesture's rotation when it passed the dead zone; null until then. */
+  private twistEngagedAt: number | null = null;
 
   // Touch that stopped motion; it must never drop a pin.
   private touchStoppedMotion = false;
@@ -112,7 +136,7 @@ export class GlobeController {
   private frameTimes: number[] = [];
 
   view(): CameraView {
-    return { lat: this.lat, lng: this.lng, dist: this.dist, width: this.width, height: this.height };
+    return { lat: this.lat, lng: this.lng, dist: this.dist, width: this.width, height: this.height, roll: this.roll };
   }
 
   get altitude(): number {
@@ -205,11 +229,13 @@ export class GlobeController {
         if (Math.abs(dLat) + Math.abs(dLng) < 1e-5) break;
       }
     } else {
-      // Finger in space or near a pole: degrees per pixel.
+      // Finger in space or near a pole: degrees per pixel, measured in the
+      // north-up frame so a twisted globe still follows the finger.
       const degPerPx = visibleSpanDegY(this.dist) / this.height;
       const cosLat = Math.max(GLOBE_FEEL.minCosLat, Math.cos((this.lat * Math.PI) / 180));
-      this.lat += (y - this.lastY) * degPerPx;
-      this.lng -= ((x - this.lastX) * degPerPx) / cosLat;
+      const d = unrollScreenDelta(x - this.lastX, y - this.lastY, this.roll);
+      this.lat += d.dy * degPerPx;
+      this.lng -= (d.dx * degPerPx) / cosLat;
       this.clampLat();
       // Start grabbing from here once the finger is back on the globe and
       // away from the poles.
@@ -290,7 +316,49 @@ export class GlobeController {
   pinchEnd(): void {
     if (!this.pinchActive) return;
     this.pinchActive = false;
-    this.lastPinchEnd = now();
+    this.lastTwoFingerEnd = now();
+  }
+
+  // ---- Twist (two-finger rotation, plan 7.0 item 3) ----------------------------
+
+  twistBegin(): void {
+    if (this.inputLocked) return;
+    this.stopMotion();
+    this.twistActive = true;
+    this.twistStartRoll = this.roll;
+    this.twistEngagedAt = null;
+  }
+
+  /** `rotation`: radians turned since the gesture began, clockwise positive. */
+  twistUpdate(rotation: number): void {
+    if (this.inputLocked || !this.twistActive) return;
+    if (this.twistEngagedAt === null) {
+      // Dead zone: a pinch wobbles a few degrees; don't turn until it is clearly a twist.
+      if (Math.abs(rotation) < (GLOBE_FEEL.twistDeadZoneDeg * Math.PI) / 180) return;
+      this.twistEngagedAt = rotation; // start turning from here, with no jump
+    }
+    this.roll = wrapAngle(this.twistStartRoll + rotation - this.twistEngagedAt);
+    this.requestRender();
+  }
+
+  twistEnd(): void {
+    if (!this.twistActive) return;
+    this.twistActive = false;
+    this.lastTwoFingerEnd = now();
+  }
+
+  /** True when the globe is turned off north up (shows the compass). */
+  isRolled(): boolean {
+    return Math.abs(this.roll) > (GLOBE_FEEL.rollShownDeg * Math.PI) / 180;
+  }
+
+  /** Ease back to north up (the compass button). */
+  straighten(duration: number = GLOBE_FEEL.straightenMs): void {
+    if (this.roll === 0) return;
+    const from = this.roll;
+    this.addTween(duration, (t) => {
+      this.roll = from * (1 - cubicInOut(t));
+    });
   }
 
   // ---- Tap ------------------------------------------------------------------
@@ -298,7 +366,7 @@ export class GlobeController {
   /** The lat/lng a tap lands on; null for space; 'ignored' when it must not count. */
   tap(x: number, y: number): LatLng | null | 'ignored' {
     if (this.inputLocked || this.touchStoppedMotion) return 'ignored';
-    if (now() - this.lastPinchEnd < GLOBE_FEEL.tapAfterPinchMs) return 'ignored';
+    if (now() - this.lastTwoFingerEnd < GLOBE_FEEL.tapAfterTwoFingerMs) return 'ignored';
     return raycast(this.view(), x, y);
   }
 
@@ -314,7 +382,10 @@ export class GlobeController {
     this.tweens = [];
   }
 
-  /** Ease the camera to a center and distance (cubic in-out). */
+  /**
+   * Ease the camera to a center and distance (cubic in-out). Any twist eases
+   * back to north up on the way, so reveals and new rounds are always north up.
+   */
   flyTo(center: LatLng, dist: number, duration: number, done?: () => void): void {
     this.stopMotion();
     const anim: FlyAnim = {
@@ -322,6 +393,7 @@ export class GlobeController {
       to: latLngToVec3(center.lat, center.lng),
       fromAlt: this.altitude,
       toAlt: Math.max(this.minDist, Math.min(this.maxDist, dist)) - 1,
+      fromRoll: this.roll,
     };
     this.addTween(
       duration,
@@ -333,6 +405,7 @@ export class GlobeController {
         this.lng = ll.lng;
         this.clampLat();
         this.dist = 1 + Math.exp(Math.log(anim.fromAlt) + (Math.log(anim.toAlt) - Math.log(anim.fromAlt)) * e);
+        this.roll = anim.fromRoll * (1 - e);
       },
       done,
     );

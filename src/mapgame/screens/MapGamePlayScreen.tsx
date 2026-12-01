@@ -42,6 +42,7 @@ import {
 } from '../utils/scoring';
 import { RoundResult } from '../utils/storage';
 import { SpaceBackground } from '../components/SpaceBackground';
+import { GlobeCompass } from '../components/GlobeCompass';
 
 
 /** Plan 6.4 and 4.8 timings. */
@@ -167,8 +168,11 @@ export function MapGamePlayScreen({ mode, cities, initialRounds = [], onRoundRes
     }
     // Ease out to a comfortable middle zoom, same center: no hint of the next city.
     const midAlt = Math.sqrt((controller.minDist - 1) * (controller.maxDist - 1));
+    // flyTo also eases any twist back to north up; without one, straighten.
     if (controller.dist < 1 + midAlt) {
       controller.flyTo({ lat: controller.lat, lng: controller.lng }, 1 + midAlt, NEXT_ROUND_EASE_MS);
+    } else {
+      controller.straighten();
     }
     controller.inputLocked = false;
     controller.requestRender(); // clear the arc and highlight now
@@ -388,23 +392,27 @@ export function MapGamePlayScreen({ mode, cities, initialRounds = [], onRoundRes
         </Animated.View>
       )}
 
-      <GestureDetector gesture={gesture}>
-        <View style={styles.globeArea} onLayout={onLayout} collapsable={false}>
-          <GlobeCanvasMemo
-            style={StyleSheet.absoluteFill}
-            controller={controller}
-            reveal={reveal}
-            onReady={onReady}
-            onError={onSceneError}
-          />
-          <GlobeOverlay controller={controller} anchors={anchors} />
-          {error && (
-            <View pointerEvents="none" style={styles.errorWrap}>
-              <Text style={styles.errorText}>{error}</Text>
-            </View>
-          )}
-        </View>
-      </GestureDetector>
+      <View style={styles.globeArea}>
+        <GestureDetector gesture={gesture}>
+          <View style={styles.globeArea} onLayout={onLayout} collapsable={false}>
+            <GlobeCanvasMemo
+              style={StyleSheet.absoluteFill}
+              controller={controller}
+              reveal={reveal}
+              onReady={onReady}
+              onError={onSceneError}
+            />
+            <GlobeOverlay controller={controller} anchors={anchors} />
+            {error && (
+              <View pointerEvents="none" style={styles.errorWrap}>
+                <Text style={styles.errorText}>{error}</Text>
+              </View>
+            )}
+          </View>
+        </GestureDetector>
+        {/* Outside the GestureDetector, so pressing it never places a pin. */}
+        {phase !== 'done' && phase !== 'reveal' && <GlobeCompass controller={controller} />}
+      </View>
 
       {(phase === 'prompt' || phase === 'guess') && (
         <View pointerEvents="box-none" style={[styles.lockWrap, { bottom: insets.bottom + 12 }]}>
