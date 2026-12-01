@@ -19,6 +19,7 @@ export const REAL_ATTEMPT = {
   wordgridMinScore: 250,
   wordsmithMinScore: 1000,
   anagramsMinScore: 500,
+  mapgameMinScore: 250, // of 1,000 (Brandon, December 1, 2026)
 } as const;
 
 /** 1st, 2nd and 3rd only pay out when at least this many played that day. */
@@ -48,7 +49,8 @@ export const FALLBACK_TIERS: readonly { maxPlace: number; bonus: number }[] = [
 ];
 
 export const MAX_POINTS_PER_GAME_DAY = 100;
-export const MAX_WEEKLY_FURY = 5600;
+/** 9 dailies x 100 points x 7 days (the map game raised it from 5,600). */
+export const MAX_WEEKLY_FURY = 6300;
 
 export function finishPoints(realAttempt: boolean): number {
   return realAttempt ? FINISH_REAL : FINISH_THROWAWAY;

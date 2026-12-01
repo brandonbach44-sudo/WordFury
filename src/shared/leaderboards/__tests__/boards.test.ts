@@ -1,9 +1,9 @@
 import { BOARDS, formatClock, GAME_IDS, MAX_SECONDS, WEEKLY_BOARD_ID } from '../boards';
 
 describe('board ids', () => {
-  it('has eight distinct daily boards with the planned ids', () => {
+  it('has nine distinct daily boards with the planned ids', () => {
     const ids = GAME_IDS.map((g) => BOARDS[g].boardId);
-    expect(new Set(ids).size).toBe(8);
+    expect(new Set(ids).size).toBe(9);
     expect(ids).toEqual([
       'wf.daily.furdle',
       'wf.daily.wordsmith',
@@ -13,11 +13,26 @@ describe('board ids', () => {
       'wf.daily.wordladder',
       'wf.daily.hexhive',
       'wf.daily.anagrams',
+      'wf.daily.mapgame',
     ]);
   });
 
   it('uses the 1.1.2 weekly board', () => {
     expect(WEEKLY_BOARD_ID).toBe('wf.weekly.fury2');
+  });
+});
+
+describe('Map Game', () => {
+  const b = BOARDS.mapgame;
+  it('ranks by score out of 1,000', () => {
+    expect(b.encode({ score: 812 })).toBe(812);
+    expect(b.decode(812)).toEqual({ score: 812 });
+    expect(b.formatForDisplay(812)).toBe('812');
+    expect(b.isLoss(0)).toBe(false);
+  });
+  it('counts 250 or more as a real attempt', () => {
+    expect(b.isRealAttempt(249)).toBe(false);
+    expect(b.isRealAttempt(250)).toBe(true);
   });
 });
 

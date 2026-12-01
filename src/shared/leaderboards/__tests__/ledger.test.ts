@@ -1,6 +1,6 @@
 import { GAME_IDS } from '../boards';
 import { weekdayIndex, weekIdFor } from '../dates';
-import { placementBonus } from '../furyPoints';
+import { MAX_WEEKLY_FURY, placementBonus } from '../furyPoints';
 import {
   boardCloseMs,
   bonusCreditMonday,
@@ -102,10 +102,12 @@ describe('crediting', () => {
       }
       return weekBreakdown(l, MON).total;
     };
-    expect(full(150, 312)).toBe(3080); // top 50% everywhere: (50 + 5) x 56
-    expect(full(30, 312)).toBe(4200); // top 10% everywhere: (50 + 25) x 56
-    expect(full(1, 312)).toBe(5600); // the maximum
-    expect(full(300, 312, false)).toBe(1120); // all throwaways
+    // 9 dailies x 7 days = 63 game-days (8 x 7 = 56 before the map game).
+    expect(full(150, 312)).toBe(3465); // top 50% everywhere: (50 + 5) x 63
+    expect(full(30, 312)).toBe(4725); // top 10% everywhere: (50 + 25) x 63
+    expect(full(1, 312)).toBe(6300); // the maximum
+    expect(full(1, 312)).toBe(MAX_WEEKLY_FURY);
+    expect(full(300, 312, false)).toBe(1260); // all throwaways
   });
 });
 
@@ -121,15 +123,27 @@ describe('weekly context', () => {
   });
 
   it('stays exact at the largest values', () => {
-    const ctx = packWeeklyContext(209953, 63, 6, 255);
+    const all = 2 ** GAME_IDS.length - 1;
+    const ctx = packWeeklyContext(209953, 63, 6, all);
     expect(Number.isSafeInteger(ctx)).toBe(true);
-    expect(unpackWeeklyContext(ctx)).toEqual({ weekId: 209953, podiums: 63, dayIndex: 6, gamesMask: 255 });
+    expect(unpackWeeklyContext(ctx)).toEqual({ weekId: 209953, podiums: 63, dayIndex: 6, gamesMask: all });
   });
 
   it('round-trips every games bit on its own', () => {
-    for (let bit = 0; bit < 8; bit++) {
+    for (let bit = 0; bit < GAME_IDS.length; bit++) {
       expect(unpackWeeklyContext(packWeeklyContext(202649, 1, 2, 1 << bit)).gamesMask).toBe(1 << bit);
     }
+  });
+
+  it('puts the map game (game 9) in bit 11, where 8-game builds never look', () => {
+    const mapBit = 1 << GAME_IDS.indexOf('mapgame');
+    expect(GAME_IDS.indexOf('mapgame')).toBe(8);
+    const ctx = packWeeklyContext(202649, 3, 5, mapBit | 0b101);
+    expect(ctx).toBe(202649 * 2 ** 34 + 3 * 2 ** 28 + 2 ** 11 + 5 * 2 ** 8 + 0b101);
+    // How builds 54 to 59 unpack it: weekday and their 8 squares unchanged.
+    const low = ctx % 2 ** 28;
+    expect(Math.floor(low / 2 ** 8) % 8).toBe(5);
+    expect(low % 2 ** 8).toBe(0b101);
   });
 
   it('round-trips every day index', () => {

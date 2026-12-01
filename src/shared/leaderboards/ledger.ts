@@ -141,11 +141,15 @@ export function weekBreakdown(ledger: Ledger, mondayISO: string): WeekBreakdown 
 }
 
 // Packed weekly context (fits in 53 bits, so JS numbers carry it exactly):
-//   weekId * 2^34 + podiums * 2^28 + dayIndex * 2^8 + gamesMask
-// dayIndex is the poster's local weekday (0 Monday to 6 Sunday) and gamesMask
-// has one bit per game in GAME_IDS order, set when that game's daily was
-// finished that day. The weekly board shows today's games from it.
+//   weekId * 2^34 + podiums * 2^28 + extraGames * 2^11 + dayIndex * 2^8 + firstEight
+// dayIndex is the poster's local weekday (0 Monday to 6 Sunday). gamesMask has
+// one bit per game in GAME_IDS order, set when that game's daily was finished
+// that day; the weekly board shows today's games from it. Its first 8 bits
+// sit in bits 0-7; games 9 and up (the map game first) sit from bit 11, in
+// room the layout never used, so builds that only know 8 games still read
+// the weekday and their 8 squares correctly.
 const POW_8 = 2 ** 8;
+const POW_11 = 2 ** 11;
 const POW_28 = 2 ** 28;
 const POW_34 = 2 ** 34;
 
@@ -154,8 +158,10 @@ export type WeeklyContext = { weekId: number; podiums: number; dayIndex: number;
 export function packWeeklyContext(weekId: number, podiums: number, dayIndex: number, gamesMask: number): number {
   const p = Math.max(0, Math.min(63, Math.round(podiums)));
   const d = Math.max(0, Math.min(6, Math.round(dayIndex)));
-  const m = Math.max(0, Math.min(255, Math.round(gamesMask)));
-  return weekId * POW_34 + p * POW_28 + d * POW_8 + m;
+  const m = Math.max(0, Math.min(2 ** GAME_IDS.length - 1, Math.round(gamesMask)));
+  const firstEight = m % POW_8;
+  const extra = Math.floor(m / POW_8);
+  return weekId * POW_34 + p * POW_28 + extra * POW_11 + d * POW_8 + firstEight;
 }
 
 export function unpackWeeklyContext(ctx: number): WeeklyContext {
@@ -164,7 +170,8 @@ export function unpackWeeklyContext(ctx: number): WeeklyContext {
   const podiums = Math.floor(rest / POW_28);
   const low = rest - podiums * POW_28;
   const dayIndex = Math.floor(low / POW_8) % 8;
-  const gamesMask = low % POW_8;
+  const extra = Math.floor(low / POW_11);
+  const gamesMask = extra * POW_8 + (low % POW_8);
   return { weekId, podiums, dayIndex, gamesMask };
 }
 

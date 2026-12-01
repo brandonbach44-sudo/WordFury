@@ -1,6 +1,6 @@
 // src/shared/leaderboards/boards.ts
 //
-// The nine Game Center boards, and per game how a daily result becomes the
+// The ten Game Center boards, and per game how a daily result becomes the
 // single 64-bit integer Game Center ranks (higher is better), how to read it
 // back, how to show it, and whether it was a real attempt.
 //
@@ -18,7 +18,8 @@ export type GameId =
   | 'wordsearch'
   | 'wordladder'
   | 'hexhive'
-  | 'anagrams';
+  | 'anagrams'
+  | 'mapgame';
 
 export const GAME_IDS: readonly GameId[] = [
   'furdle',
@@ -29,6 +30,9 @@ export const GAME_IDS: readonly GameId[] = [
   'wordladder',
   'hexhive',
   'anagrams',
+  // Last on purpose: GAME_IDS order is the bit order of the weekly context's
+  // games mask (ledger.ts), so a new game only ever appends.
+  'mapgame',
 ];
 
 // 1.1.2 moved to a new weekly board: 1.1.1 posts inflated totals (phantom
@@ -55,6 +59,8 @@ export interface DailyResults {
   wordgrid: { score: number };
   wordsmith: { score: number };
   anagrams: { score: number };
+  /** Game score out of 1,000. */
+  mapgame: { score: number };
 }
 
 /** What a board value decodes back into. */
@@ -67,6 +73,7 @@ export interface DecodedResults {
   wordgrid: { score: number };
   wordsmith: { score: number };
   anagrams: { score: number };
+  mapgame: { score: number };
 }
 
 export type RealAttemptContext = {
@@ -106,7 +113,7 @@ const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
 // Raw score on purpose: Apple's Games app also shows these boards, and a raw
 // score reads normally there.
 
-function scoreBoard<G extends 'wordgrid' | 'wordsmith' | 'anagrams'>(
+function scoreBoard<G extends 'wordgrid' | 'wordsmith' | 'anagrams' | 'mapgame'>(
   gameId: G,
   boardId: string,
   title: string,
@@ -284,6 +291,8 @@ export const BOARDS: { [G in GameId]: BoardDef<G> } = {
   wordladder,
   hexhive,
   anagrams: scoreBoard('anagrams', 'wf.daily.anagrams', 'Anagrams', REAL_ATTEMPT.anagramsMinScore),
+  // Brandon creates wf.daily.mapgame in App Store Connect before release.
+  mapgame: scoreBoard('mapgame', 'wf.daily.mapgame', 'Map Game', REAL_ATTEMPT.mapgameMinScore),
 };
 
 export function boardFor(gameId: GameId): BoardDef<GameId> {
