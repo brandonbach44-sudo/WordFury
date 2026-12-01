@@ -3,7 +3,7 @@
 // How to Play, stats, achievements) and adds the home screen tile; until
 // then this is reachable only by the link wordgame://mapgame
 import { useCallback, useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -11,8 +11,8 @@ import { ChevronLeft } from 'lucide-react-native';
 import { getTodayDateString } from '../../src/mapgame/utils/generator';
 import { isDailyFinished, loadDailyProgress } from '../../src/mapgame/utils/storage';
 import { MAX_GAME_SCORE, ROUNDS_PER_GAME } from '../../src/mapgame/utils/scoring';
+import { SpaceBackground } from '../../src/mapgame/components/SpaceBackground';
 
-const SPACE_BG = require('../../assets/mapgame/space-bg.png');
 
 export default function MapGameMenuScreen() {
   const insets = useSafeAreaInsets();
@@ -45,7 +45,7 @@ export default function MapGameMenuScreen() {
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
-      <Image source={SPACE_BG} resizeMode="cover" style={StyleSheet.absoluteFill} />
+      <SpaceBackground />
       <StatusBar style="light" />
       <View style={styles.header}>
         <Pressable

@@ -8,7 +8,7 @@
 // (plan 6.4, 6.5 item 1). After round 5 a summary shows (the full results screen
 // comes in Phase 2).
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Image, LayoutChangeEvent, Pressable, StyleSheet, Text, View } from 'react-native';
+import { LayoutChangeEvent, Pressable, StyleSheet, Text, View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -41,8 +41,8 @@ import {
   roundPoints,
 } from '../utils/scoring';
 import { RoundResult } from '../utils/storage';
+import { SpaceBackground } from '../components/SpaceBackground';
 
-const SPACE_BG = require('../../../assets/mapgame/space-bg.png');
 
 /** Plan 6.4 and 4.8 timings. */
 /** Next round this long after Lock It In (6.5 item 1). */
@@ -363,7 +363,7 @@ export function MapGamePlayScreen({ mode, cities, initialRounds = [], onRoundRes
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
-      <Image source={SPACE_BG} resizeMode="cover" style={StyleSheet.absoluteFill} />
+      <SpaceBackground />
       <StatusBar style="light" />
 
       <View style={styles.header}>

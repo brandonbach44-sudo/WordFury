@@ -7,7 +7,7 @@
 //   - "Test reveal": fly to Tokyo, draw the arc from the last pin, count the
 //     distance up, highlight Japan
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Image, LayoutChangeEvent, Pressable, StyleSheet, Text, View } from 'react-native';
+import { LayoutChangeEvent, Pressable, StyleSheet, Text, View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -24,6 +24,7 @@ import { releaseGlobeTextures } from '../globe/textures';
 import { countryName, loadCountryMap } from '../globe/countryMap';
 import { CountryMap, countryAt, isNearCountry } from '../utils/countryLookup';
 import { EARTH_RADIUS_KM, LatLng, greatCircleMidpoint, haversineKm } from '../utils/geo';
+import { SpaceBackground } from '../components/SpaceBackground';
 
 const TEST_CITIES = [
   { name: 'London', lat: 51.507, lng: -0.128 },
@@ -37,7 +38,6 @@ const TEST_CITIES = [
 /** The fixed city for "Test reveal". mapId 64 = Japan. */
 const REVEAL_CITY = { name: 'Tokyo', lat: 35.6895, lng: 139.69171, mapId: 64 };
 
-const SPACE_BG = require('../../../assets/mapgame/space-bg.png');
 
 function formatKm(km: number): string {
   return Math.round(km)
@@ -294,7 +294,7 @@ export function MapGlobePrototypeScreen() {
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
       {/* The one background for the whole screen; the GL view above it is transparent. */}
-      <Image source={SPACE_BG} resizeMode="cover" style={StyleSheet.absoluteFill} />
+      <SpaceBackground />
       <StatusBar style="light" />
       <View style={styles.header}>
         <Pressable
