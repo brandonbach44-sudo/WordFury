@@ -33,25 +33,50 @@ float isHighlight(vec2 uv) {
 }
 
 // How much of this fragment is inside the highlighted country, 0 to 1.
-// The id map is sampled NEAREST (blending ids would invent wrong ones), so
-// a plain lookup gives stair-step edges at full zoom. Instead score the 4
-// texels around the fragment 1 or 0 and blend those by the fragment's
-// position between their centers (a manual bilinear; plan 6.5 item 4).
-// On its own that only blurs each step across one texel (about 10 screen
-// pixels at full zoom), so the blend is then treated as a contour and cut
-// at 0.5, antialiased over one screen pixel with fwidth: a diagonal
-// staircase becomes a clean diagonal edge.
+// The id map is sampled NEAREST (blending ids would invent wrong ones), and
+// one texel of the 4096 x 2048 map is 8 to 10 screen pixels at full zoom,
+// so a plain lookup shows stair-steps along coasts and borders. Instead the
+// 16 texels around the fragment (4 x 4) are each scored 1 or 0 and weighted
+// by the cubic B-spline weights of the fragment's position between texel
+// centers (plan 7.0 item 2). B-spline weights round off corners, so the 0.5
+// contour of the result is a smooth curve rather than a staircase.
+// The coastlines in the id map are made of runs 2 to 4 texels long, which
+// a filter this narrow only rounds a little, so the edge is also feathered:
+// the cut ramps over HIGHLIGHT_FEATHER of the coverage value, about 1.5
+// texels at full zoom, or over one screen pixel (fwidth) when that is wider
+// (zoomed out). A soft edge reads better than a jagged one.
+const float HIGHLIGHT_FEATHER = 0.6;
+
+vec4 bsplineWeights(float t) {
+  float t2 = t * t;
+  float t3 = t2 * t;
+  return vec4(
+    (1.0 - 3.0 * t + 3.0 * t2 - t3) / 6.0,
+    (4.0 - 6.0 * t2 + 3.0 * t3) / 6.0,
+    (1.0 + 3.0 * t + 3.0 * t2 - 3.0 * t3) / 6.0,
+    t3 / 6.0
+  );
+}
+
 float highlightCoverage(vec2 uv) {
   vec2 p = uv * uIdsSize - 0.5;
   vec2 f = fract(p);
   vec2 t = 1.0 / uIdsSize;
-  vec2 c = (floor(p) + 0.5) * t; // center of the lower-left texel
-  float a = isHighlight(c);
-  float b = isHighlight(c + vec2(t.x, 0.0));
-  float d = isHighlight(c + vec2(0.0, t.y));
-  float e = isHighlight(c + t);
-  float v = mix(mix(a, b, f.x), mix(d, e, f.x), f.y);
-  float w = max(fwidth(v), 1e-4);
+  vec2 c = (floor(p) + 0.5) * t; // center of the texel at or below-left of the fragment
+  vec4 wx = bsplineWeights(f.x);
+  vec4 wy = bsplineWeights(f.y);
+  float v = 0.0;
+  for (int j = 0; j < 4; j++) {
+    float rowW = j == 0 ? wy.x : j == 1 ? wy.y : j == 2 ? wy.z : wy.w;
+    float dy = float(j - 1) * t.y;
+    float row =
+      wx.x * isHighlight(c + vec2(-t.x, dy)) +
+      wx.y * isHighlight(c + vec2(0.0, dy)) +
+      wx.z * isHighlight(c + vec2(t.x, dy)) +
+      wx.w * isHighlight(c + vec2(2.0 * t.x, dy));
+    v += rowW * row;
+  }
+  float w = max(fwidth(v), HIGHLIGHT_FEATHER);
   return clamp((v - 0.5) / w + 0.5, 0.0, 1.0);
 }
 
