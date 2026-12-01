@@ -48,6 +48,7 @@ import { MapGameResults } from '../components/MapGameResults';
 import { AchievementPopup } from '../../shared/AchievementPopup';
 import { SpaceBackground } from '../components/SpaceBackground';
 import { GlobeCompass } from '../components/GlobeCompass';
+import { FuryConstellation } from '../components/FuryConstellation';
 
 
 /** Plan 6.4 and 4.8 timings. */
@@ -119,6 +120,8 @@ export function MapGamePlayScreen({
   const [showCard, setShowCard] = useState(false);
   const [quip, setQuip] = useState('');
   const [hint, setHint] = useState<string | null>(null);
+  /** Bumped on a perfect pin: the FURY constellation lines play once. */
+  const [furyKey, setFuryKey] = useState(0);
   /** Placed but not locked in. Never saved: a reopened daily shows the round with no pin. */
   const [pendingPin, setPendingPin] = useState<LatLng | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -268,7 +271,10 @@ export function MapGamePlayScreen({
             },
             () => {
               setShowCard(true);
-              if (points >= 100) HapticManager.mapGame.perfectPin();
+              if (points >= 100) {
+                HapticManager.mapGame.perfectPin();
+                setFuryKey((k) => k + 1);
+              }
               else if (points >= 90) HapticManager.mapGame.greatRound();
             },
           );
@@ -409,6 +415,7 @@ export function MapGamePlayScreen({
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
       <SpaceBackground />
+      <FuryConstellation playKey={furyKey} />
       <StatusBar style="light" />
 
       <View style={styles.header}>
