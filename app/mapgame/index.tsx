@@ -351,7 +351,7 @@ export default function MapGameMenuScreen() {
                 <View style={styles.dailyActionRow}>
                   <TouchableOpacity
                     style={[styles.dailyActionButton, { backgroundColor: background.backgroundColor, borderColor: background.borderColor }]}
-                    onPress={() => router.push('/mapgame/daily')}
+                    onPress={() => router.push({ pathname: '/mapgame/daily', params: { view: 'results' } })}
                     activeOpacity={0.8}
                   >
                     <Text style={[styles.dailyActionText, { color: background.textColor }]}>View Results</Text>

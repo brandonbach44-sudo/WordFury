@@ -75,6 +75,10 @@ interface Props {
   onGameFinished?: (rounds: RoundResult[]) => Promise<FinishOutcome>;
   /** The daily's date, for the results and share text. */
   dateISO?: string;
+  /** Open the results by themselves when the game is over (default true). */
+  openResultsWhenDone?: boolean;
+  /** Game over: start with the camera on this round's pin and city instead of the whole globe. */
+  initialFocusRound?: number;
   onExit: () => void;
   onPlayAgain?: () => void;
 }
@@ -101,6 +105,8 @@ export function MapGamePlayScreen({
   onRoundResult,
   onGameFinished,
   dateISO,
+  openResultsWhenDone = true,
+  initialFocusRound,
   onExit,
   onPlayAgain,
 }: Props) {
@@ -300,7 +306,7 @@ export function MapGamePlayScreen({
     // The results open once the game is recorded (they show its stats).
     const done = onGameFinished?.(results);
     if (!done) {
-      setResultsVisible(true);
+      if (openResultsWhenDone) setResultsVisible(true);
       return;
     }
     // New achievements toast over the globe first; the results open when the
@@ -309,13 +315,13 @@ export function MapGamePlayScreen({
       .then((o) => {
         setOutcome(o);
         if (o.newAchievements.length > 0) setAchievementQueue(o.newAchievements);
-        else setResultsVisible(true);
+        else if (openResultsWhenDone) setResultsVisible(true);
       })
       .catch((e) => {
         console.warn('mapgame: recording the game failed', e);
-        setResultsVisible(true);
+        if (openResultsWhenDone) setResultsVisible(true);
       });
-  }, [phase, results, onGameFinished]);
+  }, [phase, results, onGameFinished, openResultsWhenDone]);
 
   // Game over: faint lines join each guess to its city (6.5 item 5).
   useEffect(() => {
@@ -333,10 +339,18 @@ export function MapGamePlayScreen({
       // back out to the whole globe there, with every pin and city on it.
       if (phase === 'done' && !doneFramed.current) {
         doneFramed.current = true;
-        controller.flyTo({ lat: controller.lat, lng: controller.lng }, controller.maxDist, NEXT_ROUND_EASE_MS);
+        const r = initialFocusRound !== undefined ? results[initialFocusRound] : undefined;
+        const c = initialFocusRound !== undefined ? cities[initialFocusRound] : undefined;
+        if (r && c) {
+          // Opened from a round tile on the results: start on that round.
+          const { mid, dist } = framePair(r.pin, c, controller);
+          controller.flyTo(mid, dist, NEXT_ROUND_EASE_MS);
+        } else {
+          controller.flyTo({ lat: controller.lat, lng: controller.lng }, controller.maxDist, NEXT_ROUND_EASE_MS);
+        }
       }
     },
-    [controller, phase],
+    [controller, phase, initialFocusRound, results, cities],
   );
 
   /** Game over: tapping a round spins the globe to its guess and city. */
