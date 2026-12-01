@@ -64,6 +64,7 @@ function buildScene() {
       uHighlightId: { value: 0 },
       uHighlightStrength: { value: 0 },
       uHighlightColor: { value: new THREE.Color('#ffd23f') },
+      uIdsSize: { value: new THREE.Vector2(4096, 2048) },
     },
   });
   const globe = new THREE.Mesh(new THREE.SphereGeometry(1, 128, 64), globeMaterial);
@@ -147,6 +148,8 @@ function GlobeScene({ controller, reveal, onReady, onError }: Props) {
     if (!textures) return;
     objs.globeMaterial.uniforms.uEarth.value = textures.earth;
     objs.globeMaterial.uniforms.uIds.value = textures.ids;
+    const ids = textures.ids.image as { width: number; height: number };
+    (objs.globeMaterial.uniforms.uIdsSize.value as THREE.Vector2).set(ids.width, ids.height);
     objs.globe.visible = true;
     objs.atmosphere.visible = true;
     invalidate();
