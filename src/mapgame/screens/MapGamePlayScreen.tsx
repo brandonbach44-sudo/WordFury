@@ -70,6 +70,17 @@ interface Props {
   onPlayAgain?: () => void;
 }
 
+/** Camera center and distance that frame a pin and its city (4.8). */
+function framePair(pin: LatLng, city: LatLng, controller: GlobeController): { mid: LatLng; dist: number } {
+  const km = distanceKm(pin, city);
+  const mid = greatCircleMidpoint(pin, city);
+  const dist =
+    km > BIG_MISS_KM
+      ? controller.maxDist * 0.97
+      : distToFrame(km / EARTH_RADIUS_KM / 2, FRAME_FRACTION, controller.width, controller.height);
+  return { mid, dist };
+}
+
 function easeOutCubic(t: number): number {
   return 1 - Math.pow(1 - t, 3);
 }
@@ -150,8 +161,8 @@ export function MapGamePlayScreen({ mode, cities, initialRounds = [], onRoundRes
     if (roundIndex >= ROUNDS_PER_GAME - 1) {
       setPhase('done');
       HapticManager.mapGame.gameFinished();
-      // Back out to the whole globe, with every pin and city on it.
-      controller.flyTo({ lat: controller.lat, lng: controller.lng }, controller.maxDist, NEXT_ROUND_EASE_MS);
+      // The camera backs out to the whole globe in onLayout, once the
+      // summary panel has taken its space below the globe.
       return;
     }
     // Ease out to a comfortable middle zoom, same center: no hint of the next city.
@@ -197,11 +208,7 @@ export function MapGamePlayScreen({ mode, cities, initialRounds = [], onRoundRes
       setHint(null);
 
       // Camera: center on the midpoint, framing both points (4.8).
-      const mid = greatCircleMidpoint(pin, city);
-      const dist =
-        km > BIG_MISS_KM
-          ? controller.maxDist * 0.97
-          : distToFrame(km / EARTH_RADIUS_KM / 2, FRAME_FRACTION, controller.width, controller.height);
+      const { mid, dist } = framePair(pin, city, controller);
       controller.clearTweens();
       controller.flyTo(mid, dist, FLY_MS);
 
@@ -260,9 +267,39 @@ export function MapGamePlayScreen({ mode, cities, initialRounds = [], onRoundRes
   const gestureHandlers = useMemo(() => ({ onPin: onTapGlobe, onMissGlobe }), [onTapGlobe, onMissGlobe]);
   const gesture = useGlobeGestures(controller, gestureHandlers);
 
+  // Game over: faint lines join each guess to its city (6.5 item 5).
+  useEffect(() => {
+    if (phase !== 'done') return;
+    reveal.pairs = results.map((r, i) => ({ from: r.pin, to: cities[i] })).filter((p) => !!p.to);
+    reveal.pairsVersion++;
+    controller.requestRender();
+  }, [phase, results, cities, reveal, controller]);
+
+  const doneFramed = useRef(false);
   const onLayout = useCallback(
-    (e: LayoutChangeEvent) => controller.setViewport(e.nativeEvent.layout.width, e.nativeEvent.layout.height),
-    [controller],
+    (e: LayoutChangeEvent) => {
+      controller.setViewport(e.nativeEvent.layout.width, e.nativeEvent.layout.height);
+      // Game over: the globe area has shrunk to the space above the panel;
+      // back out to the whole globe there, with every pin and city on it.
+      if (phase === 'done' && !doneFramed.current) {
+        doneFramed.current = true;
+        controller.flyTo({ lat: controller.lat, lng: controller.lng }, controller.maxDist, NEXT_ROUND_EASE_MS);
+      }
+    },
+    [controller, phase],
+  );
+
+  /** Game over: tapping a round spins the globe to its guess and city. */
+  const focusRound = useCallback(
+    (i: number) => {
+      const r = results[i];
+      const c = cities[i];
+      if (!r || !c) return;
+      const { mid, dist } = framePair(r.pin, c, controller);
+      controller.clearTweens();
+      controller.flyTo(mid, dist, FLY_MS);
+    },
+    [results, cities, controller],
   );
   const onReady = useCallback(() => {}, []);
   const onSceneError = useCallback((e: unknown) => setError(String(e)), []);
@@ -337,7 +374,12 @@ export function MapGamePlayScreen({ mode, cities, initialRounds = [], onRoundRes
         <View style={styles.backButton} />
       </View>
 
-      <RoundStrip roundIndex={roundIndex} finished={results.map((r) => r.points)} score={displayScore} />
+      <RoundStrip
+        roundIndex={roundIndex}
+        finished={results.map((r) => r.points)}
+        score={displayScore}
+        final={phase === 'done'}
+      />
 
       {phase !== 'done' && city && (
         <Animated.View style={[styles.prompt, shakeStyle]}>
@@ -393,6 +435,7 @@ export function MapGamePlayScreen({ mode, cities, initialRounds = [], onRoundRes
           bottomInset={insets.bottom}
           onExit={onExit}
           onPlayAgain={onPlayAgain}
+          onRoundPress={focusRound}
         />
       )}
     </View>
@@ -408,6 +451,7 @@ function Summary({
   bottomInset,
   onExit,
   onPlayAgain,
+  onRoundPress,
 }: {
   mode: 'daily' | 'practice';
   cities: City[];
@@ -416,6 +460,7 @@ function Summary({
   bottomInset: number;
   onExit: () => void;
   onPlayAgain?: () => void;
+  onRoundPress: (i: number) => void;
 }) {
   return (
     <Animated.View entering={FadeIn.duration(300)} style={[styles.summary, { paddingBottom: bottomInset + 16 }]}>
@@ -424,14 +469,20 @@ function Summary({
         {total} <Text style={styles.summaryMax}>/ {formatNumber(MAX_GAME_SCORE)}</Text>
       </Text>
       {results.map((r, i) => (
-        <View key={i} style={styles.summaryRow}>
+        <Pressable
+          key={i}
+          onPress={() => onRoundPress(i)}
+          style={({ pressed }) => [styles.summaryRow, pressed && styles.summaryRowPressed]}
+          accessibilityRole="button"
+          accessibilityLabel={`Show round ${i + 1}, ${cities[i]?.name}, on the globe`}
+        >
           <View style={[styles.summaryDot, { backgroundColor: pointsColor(r.points) }]} />
           <Text style={styles.summaryCity} numberOfLines={1}>
             {cities[i]?.name}
           </Text>
           <Text style={styles.summaryKm}>{formatNumber(r.km)} km</Text>
           <Text style={styles.summaryPts}>{r.score}</Text>
-        </View>
+        </Pressable>
       ))}
       {mode === 'daily' && <Text style={styles.summaryNote}>New cities at midnight.</Text>}
       <View style={styles.summaryButtons}>
@@ -537,16 +588,14 @@ const styles = StyleSheet.create({
   lockButtonPressed: { opacity: 0.8, transform: [{ scale: 0.98 }] },
   lockText: { color: '#1a1a1a', fontSize: 19, fontWeight: '900', letterSpacing: 0.3 },
   lockTextIdle: { color: '#b8c4d9', fontSize: 15, fontWeight: '700', letterSpacing: 0 },
+  // Opaque and laid out below the globe area (not over it), so the globe is
+  // framed in the space above and no pin hides behind the panel.
   summary: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
     paddingHorizontal: 20,
-    paddingTop: 18,
+    paddingTop: 14,
     borderTopLeftRadius: 22,
     borderTopRightRadius: 22,
-    backgroundColor: 'rgba(10,14,26,0.94)',
+    backgroundColor: '#0a0e1a',
     borderTopWidth: StyleSheet.hairlineWidth,
     borderColor: 'rgba(255,255,255,0.25)',
   },
@@ -560,7 +609,8 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   summaryMax: { color: '#b8c4d9', fontSize: 20, fontWeight: '700' },
-  summaryRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 5 },
+  summaryRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 6, paddingHorizontal: 6, borderRadius: 10 },
+  summaryRowPressed: { backgroundColor: 'rgba(255,255,255,0.08)' },
   summaryDot: { width: 12, height: 12, borderRadius: 6, marginRight: 10 },
   summaryCity: { flex: 1, color: '#ffffff', fontSize: 15, fontWeight: '700' },
   summaryKm: { color: '#b8c4d9', fontSize: 14, marginRight: 14, fontVariant: ['tabular-nums'] },

@@ -18,9 +18,11 @@ interface Props {
   finished: number[];
   /** Score shown on the right (counts up during the reveal). */
   score: number;
+  /** Game over: the round line reads "Final". */
+  final?: boolean;
 }
 
-export function RoundStrip({ roundIndex, finished, score }: Props) {
+export function RoundStrip({ roundIndex, finished, score, final }: Props) {
   const r = Math.min(roundIndex, ROUNDS_PER_GAME - 1);
   return (
     <View style={styles.wrap}>
@@ -41,10 +43,14 @@ export function RoundStrip({ roundIndex, finished, score }: Props) {
         })}
       </View>
       <View style={styles.row}>
-        <Text style={styles.round}>
-          Round {r + 1} <Text style={styles.dim}>· {TIER_LABELS[ROUND_TIERS[r]]}</Text>
-          {ROUND_MULTIPLIERS[r] > 1 && <Text style={styles.mult}> x{ROUND_MULTIPLIERS[r]}</Text>}
-        </Text>
+        {final ? (
+          <Text style={styles.round}>Final</Text>
+        ) : (
+          <Text style={styles.round}>
+            Round {r + 1} <Text style={styles.dim}>· {TIER_LABELS[ROUND_TIERS[r]]}</Text>
+            {ROUND_MULTIPLIERS[r] > 1 && <Text style={styles.mult}> x{ROUND_MULTIPLIERS[r]}</Text>}
+          </Text>
+        )}
         <Text style={styles.score}>{score}</Text>
       </View>
     </View>

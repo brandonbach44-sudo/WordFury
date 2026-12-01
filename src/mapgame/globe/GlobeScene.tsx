@@ -39,11 +39,28 @@ export interface GlobeReveal {
   arcVersion: number;
   highlightId: number;
   highlightStrength: number;
+  /** Faint lines joining each guess to its city (game over, plan 6.5 item 5). */
+  pairs: { from: LatLng; to: LatLng }[];
+  /** Bump when pairs change. */
+  pairsVersion: number;
 }
 
 export function createReveal(): GlobeReveal {
-  return { arcFrom: null, arcTo: null, arcProgress: 0, arcVersion: 0, highlightId: 0, highlightStrength: 0 };
+  return {
+    arcFrom: null,
+    arcTo: null,
+    arcProgress: 0,
+    arcVersion: 0,
+    highlightId: 0,
+    highlightStrength: 0,
+    pairs: [],
+    pairsVersion: 0,
+  };
 }
+
+/** Width in points and opacity of the faint game-over pair lines. */
+const PAIR_WIDTH_PT = 1.5;
+const PAIR_OPACITY = 0.45;
 
 interface Props {
   controller: GlobeController;
@@ -103,7 +120,20 @@ function buildScene() {
   arc.renderOrder = 10;
   root.add(arc);
 
-  return { root, globe, globeMaterial, atmosphere, arc };
+  // The game-over pair lines share one material.
+  const pairMaterial = new LineMaterial({
+    color: 0xffffff,
+    linewidth: PAIR_WIDTH_PT,
+    worldUnits: false,
+    transparent: true,
+    opacity: PAIR_OPACITY,
+    depthWrite: false,
+  });
+  const pairGroup = new THREE.Group();
+  pairGroup.renderOrder = 9;
+  root.add(pairGroup);
+
+  return { root, globe, globeMaterial, atmosphere, arc, pairMaterial, pairGroup };
 }
 
 function GlobeScene({ controller, reveal, onReady, onError }: Props) {
@@ -114,7 +144,7 @@ function GlobeScene({ controller, reveal, onReady, onError }: Props) {
   const [textures, setTextures] = useState<GlobeTextures | null>(null);
 
   const objs = useMemo(buildScene, []);
-  const state = useMemo(() => ({ arcVersion: -1, failed: false }), []);
+  const state = useMemo(() => ({ arcVersion: -1, pairsVersion: -1, failed: false }), []);
 
   useEffect(() => {
     controller.requestRender = () => invalidate();
@@ -163,6 +193,7 @@ function GlobeScene({ controller, reveal, onReady, onError }: Props) {
         m.geometry?.dispose();
         (m.material as THREE.Material | undefined)?.dispose?.();
       });
+      objs.pairMaterial.dispose();
     };
   }, [objs]);
 
@@ -202,6 +233,26 @@ function GlobeScene({ controller, reveal, onReady, onError }: Props) {
           objs.arc.geometry = geo;
         }
       }
+      // Game-over pair lines.
+      if (reveal.pairsVersion !== state.pairsVersion) {
+        state.pairsVersion = reveal.pairsVersion;
+        for (const child of [...objs.pairGroup.children]) {
+          (child as Line2).geometry.dispose();
+          objs.pairGroup.remove(child);
+        }
+        for (const pair of reveal.pairs) {
+          const pts = greatCirclePoints(pair.from, pair.to, ARC_POINTS, ARC_RADIUS);
+          const flat: number[] = [];
+          for (const p of pts) flat.push(p[0], p[1], p[2]);
+          const geo = new LineGeometry();
+          geo.setPositions(flat);
+          const line = new Line2(geo, objs.pairMaterial);
+          line.frustumCulled = false;
+          line.renderOrder = 9;
+          objs.pairGroup.add(line);
+        }
+      }
+
       const segments = Math.floor(reveal.arcProgress * (ARC_POINTS - 1));
       objs.arc.visible = !!reveal.arcFrom && !!reveal.arcTo && segments > 0;
       if (objs.arc.visible) objs.arc.geometry.instanceCount = segments;
