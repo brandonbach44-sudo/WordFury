@@ -71,6 +71,7 @@ import {
   ACHIEVEMENTS,
   type Achievement,
 } from '../utils/achievements';
+import { SuggestWordLink } from '../../shared/SuggestWordLink';
 
 const { width } = Dimensions.get('window');
 
@@ -1031,6 +1032,7 @@ export default function GameScreen() {
               ))}
             </View>
 
+            <SuggestWordLink />
             <View style={{ height: 40 }} />
           </ScrollView>
 

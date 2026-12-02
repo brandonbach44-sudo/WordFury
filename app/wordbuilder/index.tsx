@@ -92,6 +92,7 @@ import {
 
 // Data
 import { VALID_WORDS } from '../../src/shared/words';
+import { SuggestWordLink } from '../../src/shared/SuggestWordLink';
 
 const { width } = Dimensions.get('window');
 
@@ -1505,6 +1506,7 @@ export default function WordBuilder() {
             ))}
           </View>
           
+          <SuggestWordLink />
           <View style={{ height: 40 }} />
         </ScrollView>
 

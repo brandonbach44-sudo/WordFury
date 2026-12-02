@@ -44,6 +44,7 @@ import {
   WS_ACHIEVEMENTS,
   type WSAchievement,
 } from '../../src/wordsearch/utils/wsAchievements';
+import { SuggestWordLink } from '../../src/shared/SuggestWordLink';
 
 const { width } = Dimensions.get('window');
 type Tab = 'play' | 'stats';
@@ -357,6 +358,7 @@ const WordSearchEntryScreen: React.FC = () => {
               ))}
             </View>
 
+            <SuggestWordLink />
             <View style={{ height: 40 }} />
           </ScrollView>
 

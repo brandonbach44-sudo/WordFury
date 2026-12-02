@@ -49,6 +49,7 @@ import {
   type Achievement,
 } from '../../src/wordladder/utils/ladderAchievements';
 import { getGolfTerm } from '../../src/wordladder/utils/golfTerms';
+import { SuggestWordLink } from '../../src/shared/SuggestWordLink';
 
 const { width } = Dimensions.get('window');
 type Tab = 'play' | 'stats';
@@ -403,6 +404,7 @@ export default function WordLadderEntryScreen() {
               ))}
             </View>
 
+            <SuggestWordLink />
             <View style={{ height: 40 }} />
           </ScrollView>
 
