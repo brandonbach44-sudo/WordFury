@@ -22,7 +22,7 @@ import { COLORBLIND_GAME_ACCENTS, GAME_ACCENTS } from '../src/shared/gameColors'
 import { refreshDailyRitual, acceptSkipOffer, declineSkipOffer, type DailyRitualSummary } from '../src/shared/dailyRitual';
 import { HapticManager } from '../src/shared/HapticManager';
 import { ShieldCheck } from 'lucide-react-native';
-import { WordReportPrompt } from '../src/shared/WordReportPrompt';
+import { ReportWordRow } from '../src/shared/ReportWordRow';
 import { useCountdownToMidnight } from '../src/wordladder/utils/ladderStorage';
 import { useGameCenterState } from '../src/shared/leaderboards/gameCenter';
 import { syncLeaderboards } from '../src/shared/leaderboards/lifecycle';
@@ -334,11 +334,9 @@ export default function Home() {
     }, [enqueueDialog, showSplash])
   );
 
-  // Words the games rejected that look like real words. Collected silently
-  // during play (see src/shared/wordReports.ts) and rendered by
-  // WordReportPrompt below, at the bottom of the scroll — it also now shows
-  // on each game's own results screen, since bottom-of-home-only turned out
-  // to be easy to miss entirely.
+  // Words the games rejected that look like real words are collected
+  // silently during play (see src/shared/wordReports.ts) and offered by the
+  // Report a word row at the bottom of the scroll.
 
   // Recompute the cross-game ritual every time the player lands back home —
   // which is exactly when they've just finished a daily. refreshDailyRitual
@@ -690,13 +688,13 @@ export default function Home() {
               row. Just above the report line, which stays last. */}
           <WeeklyFuryHomeCard style={styles.weeklyCard} />
 
-          {/* ── MISSING WORD REPORT ───────────────────────────────────────────
+          {/* ── REPORT A WORD ───────────────────────────────────────────────
               Last thing in the scroll, so it costs nothing above the fold and
-              the game grid never moves. Only appears when there is something
-              worth sending, and at most once a day. Nothing interrupts play:
-              a rejected word behaves exactly as it always has. Also shows on
-              each game's own results screen now — see WordReportPrompt. */}
-          <WordReportPrompt />
+              the game grid never moves. Always shown, so there is a permanent
+              place to report a word; Settings has the same entry. Nothing
+              interrupts play: a rejected word behaves exactly as it always
+              has. */}
+          <ReportWordRow />
         </ScrollView>
       </SafeAreaView>
 

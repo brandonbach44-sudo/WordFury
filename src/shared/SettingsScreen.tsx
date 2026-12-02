@@ -20,7 +20,7 @@ import { HapticManager } from './HapticManager';
 import { MotionPreference } from './motionPreference';
 import { BackgroundOption, COLORS, getLightBackgrounds } from './theme';
 import FeedbackForm from '../../FeedbackForm';
-import { buildReportMessage, clearWordReports, loadPendingReports, type WordReport } from './wordReports';
+import { useReportWordForm } from './ReportWordForm';
 import {
   Newspaper,
   Palette,
@@ -87,22 +87,9 @@ export const SettingsScreen: React.FC = () => {
 
   const [showWhatsNew, setShowWhatsNew] = React.useState(false);
   const [showFeedback, setShowFeedback] = React.useState(false);
-  // "Suggest a Word": prefilled with any rejected words waiting to be
-  // reported, which are cleared only after a successful send.
-  const [suggestWord, setSuggestWord] = React.useState<{ message: string; hasReports: boolean } | null>(null);
-  const openSuggestWord = React.useCallback(async () => {
-    let reports: WordReport[] = [];
-    try {
-      reports = (await loadPendingReports()).reports;
-    } catch {
-      // Open with the plain prefill.
-    }
-    setSuggestWord(
-      reports.length > 0
-        ? { message: buildReportMessage(reports), hasReports: true }
-        : { message: 'Words I think should be accepted: ', hasReports: false },
-    );
-  }, []);
+  // "Report a Word": the same form and prefill as the Report a word row at
+  // the bottom of the home screen.
+  const { openReportWord, reportWordForm } = useReportWordForm();
   const [reminderPrefs, setReminderPrefs] = React.useState<ReminderPrefs | null>(null);
   const [hapticsEnabled, setHapticsEnabled] = React.useState<boolean>(HapticManager.isEnabled());
   const [motionEnabled, setMotionEnabled] = React.useState<boolean>(MotionPreference.isUserEnabled());
@@ -528,12 +515,12 @@ export const SettingsScreen: React.FC = () => {
               styles.linkRowSpaced,
               { backgroundColor: background.cardColor, borderColor: background.borderColor },
             ]}
-            onPress={openSuggestWord}
+            onPress={openReportWord}
             activeOpacity={0.7}
           >
             <View style={styles.linkInfo}>
               <Text style={[styles.linkLabel, { color: background.textColor }]}>
-                Suggest a Word
+                Report a Word
               </Text>
               <Text style={[styles.linkDescription, { color: background.secondaryText }]}>
                 A real word the games didn't accept
@@ -616,15 +603,7 @@ export const SettingsScreen: React.FC = () => {
         onClose={() => setShowFeedback(false)}
       />
 
-      <FeedbackForm
-        visible={suggestWord !== null}
-        initialCategory="suggestion"
-        initialMessage={suggestWord?.message ?? ''}
-        onSent={() => {
-          if (suggestWord?.hasReports) clearWordReports().catch(() => {});
-        }}
-        onClose={() => setSuggestWord(null)}
-      />
+      {reportWordForm}
     </SafeAreaView>
   );
 };
