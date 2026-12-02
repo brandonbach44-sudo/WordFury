@@ -8,17 +8,8 @@
 // A small number of other below-cutoff words are kept as deliberate
 // exceptions too (e.g. "dule", from a tester report) -- not every word
 // under the cutoff is here for solvability.
-//
-// Two sets are exported:
-// - VALID_WORDS: every word the games accept. This list plus ADDED_WORDS
-//   (src/shared/addedWords.ts), the words approved from player reports.
-// - BASE_WORDS: this list alone. Use it only where the dictionary decides
-//   which daily puzzle a date gets (Wordsmith's playable-letters check), so
-//   approving a word can never move a daily.
 
-import { ADDED_WORDS } from './addedWords';
-
-export const BASE_WORDS: ReadonlySet<string> = new Set([
+export const VALID_WORDS = new Set([
 'aardvark',
 'aarti',
 'aba',
@@ -33741,5 +33732,3 @@ export const BASE_WORDS: ReadonlySet<string> = new Set([
 'zulu',
 'zulus',
 ]);
-
-export const VALID_WORDS: ReadonlySet<string> = new Set([...BASE_WORDS, ...ADDED_WORDS]);
