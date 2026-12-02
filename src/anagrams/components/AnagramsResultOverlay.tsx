@@ -8,6 +8,7 @@ import { Share, StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '../../shared/ThemeContext';
 import { AchievementPopup, AchievementLike } from '../../shared/AchievementPopup';
+import { WordResultsReportFooter } from '../../shared/WordReportPrompt';
 import { ResultsScreen, Card, withOpacity, type PillTriple, type LifetimeSpec } from '../../shared/ResultsScreen';
 import { accentForGame } from '../../shared/gameColors';
 import { DailyRankMark } from '../../shared/leaderboards/ui';
@@ -192,6 +193,7 @@ const AnagramsResultOverlay: React.FC<Props> = ({
     pills,
     signature,
     lifetime,
+    extra: <WordResultsReportFooter screen="anagrams" />,
     onMainMenu: onGoHome,
     onShare: handleShare,
     shareLabel: 'Share Result',
