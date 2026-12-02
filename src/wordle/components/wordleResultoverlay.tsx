@@ -4,7 +4,6 @@ import { Share, StyleSheet, Text, View } from "react-native";
 import { useTheme } from "../../shared/ThemeContext";
 import { AchievementPopup, AchievementLike } from "../../shared/AchievementPopup";
 import { ResultsScreen, Card, WordTiles, Caption, type PillTriple, type LifetimeSpec } from "../../shared/ResultsScreen";
-import { WordReportPrompt } from "../../shared/WordReportPrompt";
 import { DailyRankMark } from "../../shared/leaderboards/ui";
 
 type CellState = "correct" | "present" | "absent" | "empty";
@@ -257,12 +256,7 @@ const WordleResultOverlay = ({
     pills,
     signature,
     lifetime,
-    extra: (
-      <>
-        {distribution}
-        <WordReportPrompt />
-      </>
-    ),
+    extra: distribution,
     onMainMenu: onGoHome,
     onShare: hasThisGameData ? handleShare : undefined,
     shareLabel: "Share Result",

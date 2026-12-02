@@ -27,7 +27,6 @@ import { submitDaily } from '../../shared/leaderboards/submit';
 import { DailyRankMark } from '../../shared/leaderboards/ui';
 import { TodayLeaderboardCard } from '../../shared/leaderboards/TodayLeaderboardCard';
 import { AchievementPopup } from '../../shared/AchievementPopup';
-import { WordReportPrompt } from '../../shared/WordReportPrompt';
 import { FallingLetters } from '../../shared/FallingLetters';
 import GridWithGesture, { type GridWithGestureHandle } from '../components/GridWithGesture';
 import { FeedbackOverlay } from './FeedbackOverlay';
@@ -770,7 +769,6 @@ export default function GameScreen() {
       signature,
       toggle: wordListContent ? { label: 'Words Found', content: wordListContent } : undefined,
       lifetime,
-      extra: <WordReportPrompt />,
       onMainMenu: handleBackToMenu,
       onShare: handleShareResult,
       shareLabel: 'Share Result',

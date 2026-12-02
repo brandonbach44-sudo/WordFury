@@ -26,7 +26,6 @@ import { Flame, RotateCw, Share2, Trophy } from 'lucide-react-native';
 import { GameTile } from '../../src/wordbuilder/components/GameTile';
 import { CustomizeScreen } from '../../src/wordbuilder/components/CustomizeScreen';
 import { AchievementPopup } from '../../src/shared/AchievementPopup';
-import { WordReportPrompt } from '../../src/shared/WordReportPrompt';
 import { FallingLetters } from '../../src/shared/FallingLetters';
 import DailyCalendar, { type CalendarHistory } from '../../src/shared/DailyCalendar';
 
@@ -1158,7 +1157,6 @@ export default function WordBuilder() {
       hero: { label: 'Score', value: score.toLocaleString() },
       signature,
       toggle: wordListContent ? { label: 'Possible Words', content: wordListContent } : undefined,
-      extra: <WordReportPrompt />,
       onMainMenu: backToMenu,
       onShare: () => shareResult({
         isDaily,

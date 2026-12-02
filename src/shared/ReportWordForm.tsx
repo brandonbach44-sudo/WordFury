@@ -32,7 +32,6 @@ export function useReportWordForm(onSent?: () => void): {
 
   const openReportWord = useCallback(() => {
     loadPendingReports()
-      .then(({ reports }) => reports)
       .catch((): WordReport[] => [])
       .then((reports) => {
         setOpen({ message: reportWordMessage(reports), hasReports: reports.length > 0 });

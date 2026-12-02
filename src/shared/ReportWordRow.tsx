@@ -30,7 +30,7 @@ export function ReportWordRow() {
   const load = useCallback(() => {
     let cancelled = false;
     loadPendingReports()
-      .then(({ reports }) => {
+      .then((reports) => {
         if (!cancelled) setPendingCount(reports.length);
       })
       .catch(() => {});
