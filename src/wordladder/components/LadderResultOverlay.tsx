@@ -206,7 +206,7 @@ const LadderResultOverlay: React.FC<Props> = ({
     pills,
     signature,
     lifetime,
-    extra: <WordReportPrompt screen="wordladder" />,
+    extra: <WordReportPrompt />,
     onMainMenu: onGoHome,
     onShare: handleShare,
     shareLabel: 'Share Result',

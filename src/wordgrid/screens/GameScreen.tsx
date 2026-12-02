@@ -770,7 +770,7 @@ export default function GameScreen() {
       signature,
       toggle: wordListContent ? { label: 'Words Found', content: wordListContent } : undefined,
       lifetime,
-      extra: <WordReportPrompt screen="wordgrid" />,
+      extra: <WordReportPrompt />,
       onMainMenu: handleBackToMenu,
       onShare: handleShareResult,
       shareLabel: 'Share Result',

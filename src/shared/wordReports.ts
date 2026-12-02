@@ -7,7 +7,7 @@
 // ── Nothing happens during play ─────────────────────────────────────────────
 // The rejection behaves exactly as it always has: same shake, same haptic, same
 // message. This module only writes to storage. There is no popup, no toast, and
-// nothing to dismiss mid-word: the moment someone is mid-puzzle is the worst
+// nothing to dismiss mid-word — the moment someone is mid-puzzle is the worst
 // possible time to ask them to file a bug report.
 //
 // ── Why one cross-game list and not one per game ────────────────────────────
@@ -15,14 +15,8 @@
 // Word Ladder alike, so a word missing in one is missing in all of them. Eight
 // separate lists would model the app's structure rather than the actual problem,
 // and would ask the player the same question up to eight times about one gap.
-// One list, at the scope the dictionary actually lives at.
-//
-// ── Where the prompt shows ──────────────────────────────────────────────────
-// The prompt row (WordReportPrompt) shows on the home screen and on every word
-// game's results while words are pending. Dismissing it hides it on that one
-// screen only, until a new rejected word is recorded anywhere. It used to be
-// once a day across the whole app, so one tap on X hid it everywhere and
-// players read that as reporting being gone.
+// One list, one prompt, at the scope the dictionary actually lives at — the same
+// reasoning that keeps Streak Skips on the home screen and off game menus.
 //
 // ── Only plausible words ────────────────────────────────────────────────────
 // The value of this is entirely in its signal-to-noise. A list dominated by
@@ -50,36 +44,18 @@ const MAX_STORED = 30;
 
 export interface WordReport {
   word: string;
-  /** Which game it was tried in. The same word can be missing everywhere. */
+  /** Which game it was tried in — the same word can be missing everywhere. */
   gameId: GameId;
   dateISO: string;
 }
 
-/** A place the prompt row can show: the home screen or a game's results. */
-export type ReportScreen = GameId | 'home';
-
 interface ReportStore {
   reports: WordReport[];
-  /** Goes up by one each time a new word is recorded. */
-  seq: number;
-  /** For each screen where the prompt was dismissed, the seq at that moment. */
-  dismissed: Partial<Record<ReportScreen, number>>;
+  /** Guards the prompt so it's offered at most once a day. */
+  lastOfferedDateISO: string;
 }
 
-const EMPTY: ReportStore = { reports: [], seq: 0, dismissed: {} };
-
-const listeners = new Set<() => void>();
-
-/**
- * Called after every change to the store, so a prompt row and a Suggest a word
- * link on the same screen stay in step (send from one, the other clears).
- */
-export function subscribeWordReports(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-}
+const EMPTY: ReportStore = { reports: [], lastOfferedDateISO: '' };
 
 async function loadStore(): Promise<ReportStore> {
   try {
@@ -87,13 +63,7 @@ async function loadStore(): Promise<ReportStore> {
     if (!raw) return { ...EMPTY };
     const parsed = JSON.parse(raw);
     if (!parsed || !Array.isArray(parsed.reports)) return { ...EMPTY };
-    // Stores written before 1.2.0 have no seq or dismissed (they had a
-    // once-a-day lastOfferedDateISO, now ignored).
-    return {
-      reports: parsed.reports,
-      seq: typeof parsed.seq === 'number' ? parsed.seq : 0,
-      dismissed: parsed.dismissed && typeof parsed.dismissed === 'object' ? parsed.dismissed : {},
-    };
+    return { ...EMPTY, ...parsed };
   } catch (e) {
     console.warn('loadStore (wordReports) error', e);
     return { ...EMPTY };
@@ -106,7 +76,6 @@ async function saveStore(store: ReportStore): Promise<void> {
   } catch (e) {
     console.warn('saveStore (wordReports) error', e);
   }
-  for (const listener of listeners) listener();
 }
 
 /**
@@ -123,7 +92,7 @@ export function isPlausibleReport(word: string): boolean {
   if (!/^[A-Z]+$/.test(w)) return false;
   // A word with no vowel (and no Y standing in for one) is almost never a real
   // word and is exactly what a random swipe across a grid produces. This does
-  // throw away the rare genuine case (CRWTH is a real word and fails here),
+  // throw away the rare genuine case — CRWTH is a real word and fails here —
   // but the filter's whole job is signal-to-noise, and a list nobody reads
   // because it's full of swipe fragments helps nobody.
   if (!/[AEIOUY]/.test(w)) return false;
@@ -138,26 +107,23 @@ export function isPlausibleReport(word: string): boolean {
  * Note a rejected word. Safe to call on every rejection: implausible words are
  * dropped, duplicates are ignored, and it never throws into the game loop.
  *
- * Deliberately fire-and-forget: a game's rejection path must not wait on
- * storage to give the player their feedback. Returns the write so tests can
- * wait for it; games ignore it.
+ * Deliberately fire-and-forget — a game's rejection path must not wait on
+ * storage to give the player their feedback.
  */
-export function recordRejectedWord(gameId: GameId, word: string): Promise<void> {
+export function recordRejectedWord(gameId: GameId, word: string): void {
   const w = word.trim().toUpperCase();
-  if (!isPlausibleReport(w)) return Promise.resolve();
+  if (!isPlausibleReport(w)) return;
 
-  return (async () => {
+  (async () => {
     try {
       const store = await loadStore();
       // Same word in the same game twice is one gap, not two.
       if (store.reports.some((r) => r.word === w && r.gameId === gameId)) return;
       const reports = [...store.reports, { word: w, gameId, dateISO: getTodayISODate() }];
-      // Keep the newest MAX_STORED. A new word bumps seq, which brings the
-      // prompt back on screens where it was dismissed.
+      // Keep the newest MAX_STORED.
       await saveStore({
         ...store,
         reports: reports.slice(-MAX_STORED),
-        seq: store.seq + 1,
       });
     } catch (e) {
       console.warn('recordRejectedWord error', e);
@@ -165,33 +131,36 @@ export function recordRejectedWord(gameId: GameId, word: string): Promise<void> 
   })();
 }
 
-/** Every word waiting to be reported, whatever screen is asking. */
-export async function loadPendingReports(): Promise<WordReport[]> {
-  return (await loadStore()).reports;
+export interface PendingReports {
+  reports: WordReport[];
+  /**
+   * True when there is something to report AND we haven't already asked today.
+   * The prompt is worth showing once; asking twice is nagging.
+   */
+  shouldOffer: boolean;
+}
+
+export async function loadPendingReports(): Promise<PendingReports> {
+  const store = await loadStore();
+  return {
+    reports: store.reports,
+    shouldOffer: store.reports.length > 0 && store.lastOfferedDateISO !== getTodayISODate(),
+  };
 }
 
 /**
- * The words the prompt row should offer on this screen: all pending words,
- * unless the player dismissed the prompt here and no new word has been
- * recorded since. Empty means show nothing.
+ * Records that the player has been asked today, whether or not they sent
+ * anything. Declining must not put the same question back tomorrow morning.
  */
-export async function loadReportsToOffer(screen: ReportScreen): Promise<WordReport[]> {
+export async function markReportsOffered(): Promise<void> {
   const store = await loadStore();
-  const dismissedAt = store.dismissed[screen];
-  if (dismissedAt !== undefined && store.seq <= dismissedAt) return [];
-  return store.reports;
-}
-
-/** Hides the prompt on this one screen until the next new rejected word. */
-export async function dismissReportPrompt(screen: ReportScreen): Promise<void> {
-  const store = await loadStore();
-  await saveStore({ ...store, dismissed: { ...store.dismissed, [screen]: store.seq } });
+  await saveStore({ ...store, lastOfferedDateISO: getTodayISODate() });
 }
 
 /** Called after a successful send, so the same words aren't reported twice. */
 export async function clearWordReports(): Promise<void> {
   const store = await loadStore();
-  await saveStore({ ...store, reports: [], dismissed: {} });
+  await saveStore({ ...store, reports: [], lastOfferedDateISO: getTodayISODate() });
 }
 
 /**

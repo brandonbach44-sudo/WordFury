@@ -336,8 +336,9 @@ export default function Home() {
 
   // Words the games rejected that look like real words. Collected silently
   // during play (see src/shared/wordReports.ts) and rendered by
-  // WordReportPrompt below, at the bottom of the scroll. It also shows on
-  // each word game's results, since bottom-of-home-only was easy to miss.
+  // WordReportPrompt below, at the bottom of the scroll — it also now shows
+  // on each game's own results screen, since bottom-of-home-only turned out
+  // to be easy to miss entirely.
 
   // Recompute the cross-game ritual every time the player lands back home —
   // which is exactly when they've just finished a daily. refreshDailyRitual
@@ -692,11 +693,10 @@ export default function Home() {
           {/* ── MISSING WORD REPORT ───────────────────────────────────────────
               Last thing in the scroll, so it costs nothing above the fold and
               the game grid never moves. Only appears when there is something
-              worth sending; dismissing it hides it here until the next new
-              rejected word. Nothing interrupts play: a rejected word behaves
-              exactly as it always has. Also shows on each word game's
-              results (see WordReportPrompt). */}
-          <WordReportPrompt screen="home" />
+              worth sending, and at most once a day. Nothing interrupts play:
+              a rejected word behaves exactly as it always has. Also shows on
+              each game's own results screen now — see WordReportPrompt. */}
+          <WordReportPrompt />
         </ScrollView>
       </SafeAreaView>
 

@@ -20,7 +20,7 @@ import { HapticManager } from './HapticManager';
 import { MotionPreference } from './motionPreference';
 import { BackgroundOption, COLORS, getLightBackgrounds } from './theme';
 import FeedbackForm from '../../FeedbackForm';
-import { useSuggestWordForm } from './SuggestWordLink';
+import { buildReportMessage, clearWordReports, loadPendingReports, type WordReport } from './wordReports';
 import {
   Newspaper,
   Palette,
@@ -87,9 +87,22 @@ export const SettingsScreen: React.FC = () => {
 
   const [showWhatsNew, setShowWhatsNew] = React.useState(false);
   const [showFeedback, setShowFeedback] = React.useState(false);
-  // "Suggest a Word": the same form and prefill as the Suggest a word link on
-  // every word game's menu and results.
-  const { openSuggestWord, suggestWordForm } = useSuggestWordForm();
+  // "Suggest a Word": prefilled with any rejected words waiting to be
+  // reported, which are cleared only after a successful send.
+  const [suggestWord, setSuggestWord] = React.useState<{ message: string; hasReports: boolean } | null>(null);
+  const openSuggestWord = React.useCallback(async () => {
+    let reports: WordReport[] = [];
+    try {
+      reports = (await loadPendingReports()).reports;
+    } catch {
+      // Open with the plain prefill.
+    }
+    setSuggestWord(
+      reports.length > 0
+        ? { message: buildReportMessage(reports), hasReports: true }
+        : { message: 'Words I think should be accepted: ', hasReports: false },
+    );
+  }, []);
   const [reminderPrefs, setReminderPrefs] = React.useState<ReminderPrefs | null>(null);
   const [hapticsEnabled, setHapticsEnabled] = React.useState<boolean>(HapticManager.isEnabled());
   const [motionEnabled, setMotionEnabled] = React.useState<boolean>(MotionPreference.isUserEnabled());
@@ -603,7 +616,15 @@ export const SettingsScreen: React.FC = () => {
         onClose={() => setShowFeedback(false)}
       />
 
-      {suggestWordForm}
+      <FeedbackForm
+        visible={suggestWord !== null}
+        initialCategory="suggestion"
+        initialMessage={suggestWord?.message ?? ''}
+        onSent={() => {
+          if (suggestWord?.hasReports) clearWordReports().catch(() => {});
+        }}
+        onClose={() => setSuggestWord(null)}
+      />
     </SafeAreaView>
   );
 };

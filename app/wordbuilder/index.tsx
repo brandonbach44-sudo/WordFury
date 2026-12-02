@@ -1158,7 +1158,7 @@ export default function WordBuilder() {
       hero: { label: 'Score', value: score.toLocaleString() },
       signature,
       toggle: wordListContent ? { label: 'Possible Words', content: wordListContent } : undefined,
-      extra: <WordReportPrompt screen="wordsmith" />,
+      extra: <WordReportPrompt />,
       onMainMenu: backToMenu,
       onShare: () => shareResult({
         isDaily,
