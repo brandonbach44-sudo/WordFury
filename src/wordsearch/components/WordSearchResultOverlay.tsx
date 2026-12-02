@@ -16,7 +16,6 @@ import { Share, StyleSheet, Text, View, useWindowDimensions } from 'react-native
 import { useTheme } from '../../shared/ThemeContext';
 import { useSemanticColors } from '../../shared/semanticColors';
 import { AchievementPopup, AchievementLike } from '../../shared/AchievementPopup';
-import { WordResultsReportFooter } from '../../shared/WordReportPrompt';
 import { ResultsScreen, type ChipSpec, type LifetimeSpec, type PillTriple } from '../../shared/ResultsScreen';
 import { DIRECTION_VECTORS, type PlacedWord } from '../utils/generator';
 import { DailyRankMark } from '../../shared/leaderboards/ui';
@@ -323,7 +322,6 @@ const WordSearchResultOverlay: React.FC<Props> = ({
     chips,
     toggle: answerKeyContent ? { label: 'Answer Key', content: answerKeyContent } : undefined,
     lifetime,
-    extra: <WordResultsReportFooter screen="wordsearch" />,
     onMainMenu: onGoHome,
     onShare: handleShare,
     shareLabel: 'Share Result',

@@ -7,7 +7,7 @@ import { Share, StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '../../shared/ThemeContext';
 import { AchievementPopup, AchievementLike } from '../../shared/AchievementPopup';
-import { WordResultsReportFooter } from '../../shared/WordReportPrompt';
+import { WordReportPrompt } from '../../shared/WordReportPrompt';
 import { getGolfTerm } from '../utils/golfTerms';
 import { DailyRankMark } from '../../shared/leaderboards/ui';
 import { ResultsScreen, Card, type PillTriple, type LifetimeSpec } from '../../shared/ResultsScreen';
@@ -206,7 +206,7 @@ const LadderResultOverlay: React.FC<Props> = ({
     pills,
     signature,
     lifetime,
-    extra: <WordResultsReportFooter screen="wordladder" />,
+    extra: <WordReportPrompt screen="wordladder" />,
     onMainMenu: onGoHome,
     onShare: handleShare,
     shareLabel: 'Share Result',

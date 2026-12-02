@@ -19,7 +19,7 @@ import { useTheme } from '../../shared/ThemeContext';
 import { HapticManager } from '../../shared/HapticManager';
 import { recordRejectedWord } from '../../shared/wordReports';
 import { AchievementPopup } from '../../shared/AchievementPopup';
-import { WordResultsReportFooter } from '../../shared/WordReportPrompt';
+import { WordReportPrompt } from '../../shared/WordReportPrompt';
 import { maybeRequestReview } from '../../shared/reviewPrompt';
 import { syncDailyReminder, maybeFlagReminderOptIn } from '../../shared/dailyReminders';
 import { createHexHiveSubmitter } from '../../shared/leaderboards/submit';
@@ -627,7 +627,7 @@ export default function HexHivePlayScreen({ puzzle, mode, initialFoundWords, ini
             pills={pills}
             signature={renderRankLadder(rank, score)}
             lifetime={lifetime}
-            extra={<WordResultsReportFooter screen="hexhive" />}
+            extra={<WordReportPrompt screen="hexhive" />}
             onMainMenu={onGoHome}
             onPlayAgain={onPlayAgain}
             onShare={handleShareResult}
@@ -671,7 +671,7 @@ export default function HexHivePlayScreen({ puzzle, mode, initialFoundWords, ini
             pills={pills}
             signature={renderRankLadder(rank, score)}
             lifetime={lifetime}
-            extra={<WordResultsReportFooter screen="hexhive" />}
+            extra={<WordReportPrompt screen="hexhive" />}
             onMainMenu={onGoHome}
             onShare={handleShareWin}
             shareLabel="Share Result"
