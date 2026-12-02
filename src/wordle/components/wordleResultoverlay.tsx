@@ -260,7 +260,7 @@ const WordleResultOverlay = ({
     extra: (
       <>
         {distribution}
-        <WordReportPrompt />
+        <WordReportPrompt screen="furdle" />
       </>
     ),
     onMainMenu: onGoHome,

@@ -627,7 +627,7 @@ export default function HexHivePlayScreen({ puzzle, mode, initialFoundWords, ini
             pills={pills}
             signature={renderRankLadder(rank, score)}
             lifetime={lifetime}
-            extra={<WordReportPrompt />}
+            extra={<WordReportPrompt screen="hexhive" />}
             onMainMenu={onGoHome}
             onPlayAgain={onPlayAgain}
             onShare={handleShareResult}
@@ -671,7 +671,7 @@ export default function HexHivePlayScreen({ puzzle, mode, initialFoundWords, ini
             pills={pills}
             signature={renderRankLadder(rank, score)}
             lifetime={lifetime}
-            extra={<WordReportPrompt />}
+            extra={<WordReportPrompt screen="hexhive" />}
             onMainMenu={onGoHome}
             onShare={handleShareWin}
             shareLabel="Share Result"

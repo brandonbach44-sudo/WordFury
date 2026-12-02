@@ -1,29 +1,20 @@
 // src/shared/WordReportPrompt.tsx
 //
-// The dim "N words you tried weren't in our dictionary — Report" row.
+// The dim "N words you tried weren't in our dictionary, Report" row.
 //
-// Originally this only lived at the bottom of the home screen's scroll —
-// below the whole game grid — reasoning that it costs zero height and never
-// moves the grid. Real feedback (a Reddit tester, relayed via TestFlight)
-// found a word the game rejected and never noticed there was any way to
-// report it. The home-only placement traded discoverability for tidiness,
-// and lost that trade: most players never scroll past the games to see it.
+// It shows on the home screen and at the bottom of every word game's results
+// while rejected words are pending (see wordReports.ts). recordRejectedWord()
+// still fires silently mid-play; nothing interrupts a game in progress.
 //
-// The fix isn't a popup — recordRejectedWord() in wordReports.ts still fires
-// silently mid-play, same as always, and nothing interrupts a game in
-// progress. It's showing this same dim line in one more place: each game's
-// own results screen, right after a round ends, which is both the moment a
-// player is most likely to remember "wait, didn't it just tell me FJORL
-// wasn't a word?" and the one place they're guaranteed to actually look.
+// Dismissing it (X) hides it on this screen only. It comes back here once a
+// new rejected word is recorded in any game. It used to be offered once a day
+// across the whole app, so one dismissal hid it everywhere until tomorrow and
+// players took that to mean reporting had been removed.
 //
-// Still ONE central list and ONE offer per day (see wordReports.ts) — this
-// doesn't ask more often, it just gives the one daily offer a better chance
-// of being seen. Whichever screen (home or a results screen) the player
-// dismisses or reports from marks the day as offered everywhere else too.
-//
-// Self-contained on purpose: a results screen only needs to drop in
-// <WordReportPrompt /> — no state to wire up, no FeedbackForm to mount
-// separately. Renders nothing when there's nothing to offer.
+// Self-contained on purpose: a screen only needs <WordReportPrompt screen=... />,
+// no state to wire up and no FeedbackForm to mount. Renders nothing when there
+// is nothing to offer here. WordResultsReportFooter adds the always-visible
+// Suggest a word link under it, for a word game's results.
 
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -31,38 +22,41 @@ import { X } from 'lucide-react-native';
 import { useFocusEffect } from 'expo-router';
 import { useTheme } from './ThemeContext';
 import FeedbackForm from '../../FeedbackForm';
+import { SuggestWordLink } from './SuggestWordLink';
 import {
   buildReportMessage,
   clearWordReports,
-  loadPendingReports,
-  markReportsOffered,
+  dismissReportPrompt,
+  loadReportsToOffer,
+  subscribeWordReports,
+  type ReportScreen,
   type WordReport,
 } from './wordReports';
 
-export function WordReportPrompt() {
+export function WordReportPrompt({ screen }: { screen: ReportScreen }) {
   const { background } = useTheme();
   const [pendingReports, setPendingReports] = useState<WordReport[]>([]);
   const [showForm, setShowForm] = useState(false);
 
   const load = useCallback(() => {
     let cancelled = false;
-    loadPendingReports().then(({ reports, shouldOffer }) => {
-      if (cancelled) return;
-      setPendingReports(shouldOffer ? reports : []);
-    });
+    loadReportsToOffer(screen)
+      .then((reports) => {
+        if (!cancelled) setPendingReports(reports);
+      })
+      .catch(() => {});
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [screen]);
 
-  // A results screen is usually a fresh mount (a game just ended), so a
-  // plain effect covers it. The home screen instead stays mounted across
-  // navigations, so it needs the focus-based version to refresh after
-  // returning from a game. Both together make this "just work" wherever it's
-  // dropped in — redundant on first mount, harmless since loadPendingReports
-  // is a cheap read.
+  // A results screen is usually a fresh mount (a game just ended), so a plain
+  // effect covers it. The home screen stays mounted across navigations, so it
+  // needs the focus-based version to refresh after returning from a game. The
+  // subscription catches a send from the Suggest a word link on this screen.
   useEffect(load, [load]);
   useFocusEffect(load);
+  useEffect(() => subscribeWordReports(load), [load]);
 
   if (pendingReports.length === 0) return null;
 
@@ -79,13 +73,13 @@ export function WordReportPrompt() {
         </Pressable>
         <Pressable
           onPress={() => {
-            // Dismissing counts as having been asked, so it doesn't come
-            // straight back on the next screen or tomorrow morning.
             setPendingReports([]);
-            markReportsOffered().catch(() => {});
+            dismissReportPrompt(screen).catch(() => {});
           }}
           hitSlop={10}
           style={styles.dismiss}
+          accessibilityRole="button"
+          accessibilityLabel="Dismiss"
         >
           <X size={16} color={background.secondaryText} />
         </Pressable>
@@ -99,15 +93,29 @@ export function WordReportPrompt() {
           setPendingReports([]);
           clearWordReports().catch(() => {});
         }}
-        // Closing the form without sending leaves the offer up: only the X
-        // (dismiss) and a successful send mark the day as offered.
+        // Closing the form without sending leaves the row up: only the X and a
+        // successful send take it away.
         onClose={() => setShowForm(false)}
       />
     </>
   );
 }
 
+/**
+ * The bottom of a word game's results: the prompt row when words are pending,
+ * then the Suggest a word link, which is always there.
+ */
+export function WordResultsReportFooter({ screen }: { screen: ReportScreen }) {
+  return (
+    <View style={styles.footer}>
+      <WordReportPrompt screen={screen} />
+      <SuggestWordLink />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  footer: { marginTop: 16 },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
