@@ -47,7 +47,6 @@ import {
   type Achievement,
 } from '../../src/hexhive/utils/achievements';
 import HexHiveCalendar from '../../src/hexhive/components/HexHiveCalendar';
-import { SuggestWordLink } from '../../src/shared/SuggestWordLink';
 
 const ACCENT = '#D4A017';
 const { width } = Dimensions.get('window');
@@ -542,7 +541,6 @@ export default function HexHiveEntryScreen() {
               ))}
             </View>
 
-            <SuggestWordLink />
             <View style={{ height: 40 }} />
           </ScrollView>
 

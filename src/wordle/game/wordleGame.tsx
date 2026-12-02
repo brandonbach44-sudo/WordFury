@@ -57,7 +57,6 @@ import { LinearGradient } from "expo-linear-gradient";
 import { SOLUTIONS, VALID_GUESSES } from "../data/wordle_words";
 import { PROFANITY_BLOCKLIST } from "../../shared/profanityBlocklist";
 import VariantGrid from "../../shared/VariantGrid";
-import { SuggestWordLink } from "../../shared/SuggestWordLink";
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get("window");
 
@@ -2000,7 +1999,6 @@ export default function WordleGame() {
                   ))}
                 </View>
 
-                <SuggestWordLink />
                 <View style={{ height: 40 }} />
               </ScrollView>
 

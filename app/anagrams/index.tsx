@@ -43,7 +43,6 @@ import {
   type Achievement,
 } from '../../src/anagrams/utils/anagramsAchievements';
 import { AnagramsCubesTab } from '../../src/anagrams/components/AnagramsCubesTab';
-import { SuggestWordLink } from '../../src/shared/SuggestWordLink';
 
 const { width } = Dimensions.get('window');
 // Same segment order as Word Builder's Play / Customize / Stats switcher.
@@ -384,7 +383,6 @@ export default function AnagramsEntryScreen() {
               ))}
             </View>
 
-            <SuggestWordLink />
             <View style={{ height: 40 }} />
           </ScrollView>
 
