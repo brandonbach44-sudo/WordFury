@@ -532,7 +532,7 @@ export default function HexHiveEntryScreen() {
                 'Every word must use the center (gold) letter',
                 'Words must be at least 4 letters long',
                 'Letters can be reused as many times as you like',
-                'Find a pangram — a word using all 7 letters — for a big bonus',
+                'Every daily hive has at least one pangram, a word using all 7 letters. Find it for a big bonus',
               ].map((rule, i) => (
                 <View key={i} style={styles.ruleRow}>
                   <Text style={[styles.ruleNum, { color: ACCENT }]}>{i + 1}</Text>
@@ -705,7 +705,7 @@ export default function HexHiveEntryScreen() {
           },
           {
             heading: 'Reuse letters freely, and hunt the pangram',
-            body: 'Letters can be used as many times as you like, so PATENT is fine. A word using all seven letters is a pangram and pays a big bonus.',
+            body: 'Letters can be used as many times as you like, so PATENT is fine. A word using all seven letters is a pangram and pays a big bonus. Every daily hive has at least one.',
             visual: (
               <WordWithRequiredLetter
                 word="PATENT"
