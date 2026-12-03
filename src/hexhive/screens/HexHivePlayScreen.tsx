@@ -81,10 +81,12 @@ interface HexHivePlayScreenProps {
   // the puzzle it was found in.
   dailyDateISO?: string;
   onGoHome: () => void;
+  /** Main Menu on the results: leaves with no transition (useLeaveToMenu). */
+  onResultsMainMenu: () => void;
   onPlayAgain?: () => void; // practice-only
 }
 
-export default function HexHivePlayScreen({ puzzle, mode, initialFoundWords, initialTimeLeft, dailyDateISO, onGoHome, onPlayAgain }: HexHivePlayScreenProps) {
+export default function HexHivePlayScreen({ puzzle, mode, initialFoundWords, initialTimeLeft, dailyDateISO, onGoHome, onResultsMainMenu, onPlayAgain }: HexHivePlayScreenProps) {
   const { background } = useTheme();
   const solution = useMemo(() => getPuzzleSolution(puzzle), [puzzle]);
   // The rank ladder (and the win condition) is computed against this
@@ -626,7 +628,7 @@ export default function HexHivePlayScreen({ puzzle, mode, initialFoundWords, ini
             pills={pills}
             signature={renderRankLadder(rank, score)}
             lifetime={lifetime}
-            onMainMenu={onGoHome}
+            onMainMenu={onResultsMainMenu}
             onPlayAgain={onPlayAgain}
             onShare={handleShareResult}
             shareLabel="Share Result"
@@ -669,7 +671,7 @@ export default function HexHivePlayScreen({ puzzle, mode, initialFoundWords, ini
             pills={pills}
             signature={renderRankLadder(rank, score)}
             lifetime={lifetime}
-            onMainMenu={onGoHome}
+            onMainMenu={onResultsMainMenu}
             onShare={handleShareWin}
             shareLabel="Share Result"
           />

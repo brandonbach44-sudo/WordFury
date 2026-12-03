@@ -1,6 +1,7 @@
 // app/hexhive/practice.tsx
 // Autosaves in-progress Quick Play so returning mid-game resumes seamlessly.
 import { router } from 'expo-router';
+import { useLeaveToMenu } from '../../src/shared/leaveToMenu';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { getRandomPuzzleWithIndex } from '../../src/hexhive/utils/generator';
 import { PUZZLES } from '../../src/hexhive/data/puzzles';
@@ -9,6 +10,7 @@ import { loadQuickPlayProgress, clearQuickPlayProgress, type QuickPlayProgress }
 import type { HexHivePuzzle } from '../../src/hexhive/data/puzzles';
 
 export default function HexHivePracticeScreen() {
+  const leaveToMenu = useLeaveToMenu('/hexhive');
   const [puzzleKey, setPuzzleKey] = useState(0);
   const lastIndexRef = useRef<number | undefined>(undefined);
   const [savedProgress, setSavedProgress] = useState<QuickPlayProgress | null | undefined>(undefined);
@@ -63,6 +65,7 @@ export default function HexHivePracticeScreen() {
       initialFoundWords={initialFoundWords}
       initialTimeLeft={initialTimeLeft}
       onGoHome={() => router.back()}
+      onResultsMainMenu={leaveToMenu}
       onPlayAgain={handlePlayAgain}
     />
   );

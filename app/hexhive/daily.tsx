@@ -1,5 +1,6 @@
 // app/hexhive/daily.tsx
 import { router } from 'expo-router';
+import { useLeaveToMenu } from '../../src/shared/leaveToMenu';
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, AppState, View } from 'react-native';
 import { useTheme } from '../../src/shared/ThemeContext';
@@ -13,6 +14,7 @@ import { loadDailyProgress } from '../../src/hexhive/utils/storage';
 import HexHivePlayScreen from '../../src/hexhive/screens/HexHivePlayScreen';
 
 export default function HexHiveDailyScreen() {
+  const leaveToMenu = useLeaveToMenu('/hexhive');
   const { background } = useTheme();
   const [puzzle, setPuzzle] = useState<HexHivePuzzle | null>(null);
   const [initialFoundWords, setInitialFoundWords] = useState<string[] | undefined>(undefined);
@@ -82,6 +84,7 @@ export default function HexHiveDailyScreen() {
       dailyDateISO={puzzleDate}
       initialFoundWords={initialFoundWords}
       onGoHome={() => router.back()}
+      onResultsMainMenu={leaveToMenu}
     />
   );
 }
