@@ -10,6 +10,7 @@ import { AchievementPopup, AchievementLike } from '../../shared/AchievementPopup
 import { getGolfTerm } from '../utils/golfTerms';
 import { DailyRankMark } from '../../shared/leaderboards/ui';
 import { ResultsScreen, Card, type PillTriple, type LifetimeSpec } from '../../shared/ResultsScreen';
+import type { LadderOutcome } from '../utils/outcome';
 
 export interface LadderLifetimeStats {
   gamesPlayed: number;
@@ -22,7 +23,8 @@ export interface LadderLifetimeStats {
 type Props = {
   visible: boolean;
   mode: 'daily' | 'practice';
-  status: 'won' | 'gave_up';
+  /** 'gave_up' only when the player tapped Give Up (see utils/outcome.ts). */
+  status: LadderOutcome;
   startWord: string;
   endWord: string;
   // The full climbed path, start word first. Used for the signature card's
@@ -128,7 +130,9 @@ const LadderResultOverlay: React.FC<Props> = ({
   const title = isWin ? `${golfTerm}!` : 'Ladder Revealed';
   const subtitle = isWin
     ? `You reached ${endWord.toUpperCase()} in ${steps} step${steps === 1 ? '' : 's'} (par ${par}).`
-    : `You gave up — the shortest path took ${par} step${par === 1 ? '' : 's'}.`;
+    : status === 'gave_up'
+      ? `You gave up. The shortest path took ${par} step${par === 1 ? '' : 's'}.`
+      : `Not finished. The shortest path takes ${par} step${par === 1 ? '' : 's'}.`;
 
   const overPar = steps - par;
   const badge = [

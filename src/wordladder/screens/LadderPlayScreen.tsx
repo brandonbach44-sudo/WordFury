@@ -52,6 +52,7 @@ import {
   LadderGameResult,
 } from '../utils/ladderAchievements';
 import LadderResultOverlay from '../components/LadderResultOverlay';
+import { ladderOutcome, notWonLabel } from '../utils/outcome';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const MAX_HINTS = 3;
@@ -275,6 +276,8 @@ const LadderPlayScreen: React.FC<Props> = ({
       await saveLadderDailyHistoryEntry({
         dateISO: getTodayDateString(),
         result: won ? 'won' : 'lost',
+        // Not won here means the player tapped Give Up (the only other way
+        // finishGame runs).
         detail: won
           ? `${steps} step${steps !== 1 ? 's' : ''} (par ${puzzle.par})${steps === puzzle.par ? ' ★' : ''}`
           : 'Gave Up',
@@ -430,6 +433,8 @@ const LadderPlayScreen: React.FC<Props> = ({
   // Chain is autosaved on every move — leaving just freezes progress in place.
 
   const isWin = status === 'won';
+  // How the shown ladder ended: "Gave up" only after a tapped Give Up.
+  const outcome = alreadyLocked && lockedResult ? ladderOutcome(lockedResult.result) : ladderOutcome(status);
   const displayChain =
     alreadyLocked && lockedResult
       ? lockedResult.chain && lockedResult.chain.length > 0
@@ -457,7 +462,7 @@ const LadderPlayScreen: React.FC<Props> = ({
 
     const resultLine = isWin
       ? `${displaySteps} ${stepWord} (par ${puzzle.par}) · ${getGolfTerm(displaySteps, puzzle.par)}`
-      : `Gave up at ${displaySteps} ${stepWord} (par ${puzzle.par})`;
+      : `${notWonLabel(outcome)} at ${displaySteps} ${stepWord} (par ${puzzle.par})`;
 
     const statsLine = `${timeStr}${shareHints > 0 ? ` · ${shareHints} hint${shareHints === 1 ? '' : 's'}` : ''}`;
 
@@ -699,7 +704,7 @@ const LadderPlayScreen: React.FC<Props> = ({
       <LadderResultOverlay
         visible={showResult}
         mode={mode}
-        status={alreadyLocked && lockedResult ? (lockedResult.result === 'won' ? 'won' : 'gave_up') : status === 'won' ? 'won' : 'gave_up'}
+        status={outcome}
         startWord={puzzle.start}
         endWord={puzzle.end}
         chain={displayChain}

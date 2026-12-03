@@ -49,6 +49,7 @@ import {
   type Achievement,
 } from '../../src/wordladder/utils/ladderAchievements';
 import { getGolfTerm } from '../../src/wordladder/utils/golfTerms';
+import { ladderOutcome, notWonLabel } from '../../src/wordladder/utils/outcome';
 
 const { width } = Dimensions.get('window');
 type Tab = 'play' | 'stats';
@@ -205,7 +206,10 @@ export default function WordLadderEntryScreen() {
 
   const handleShare = async () => {
     if (!dailyLock) return;
-    const result = dailyLock.result === 'won' ? `Solved in ${dailyLock.steps} steps (par ${dailyLock.par})` : `Gave up (par ${dailyLock.par})`;
+    const result =
+      dailyLock.result === 'won'
+        ? `Solved in ${dailyLock.steps} steps (par ${dailyLock.par})`
+        : `${notWonLabel(ladderOutcome(dailyLock.result))} (par ${dailyLock.par})`;
     const streakLine = (stats?.daily.currentStreak ?? 0) > 1 ? `\n${stats?.daily.currentStreak} day streak` : '';
     const message = `Word Ladder Daily\n${formatDisplayDate()}\n${dailyLock.start.toUpperCase()} → ${dailyLock.end.toUpperCase()}\n${result}${streakLine}`;
     try {
@@ -296,7 +300,7 @@ export default function WordLadderEntryScreen() {
                   <Text style={[styles.dailyCompletedLabel, { color: background.secondaryText }]}>
                     {dailyLock.result === 'won'
                       ? `${dailyLock.steps} step${dailyLock.steps === 1 ? '' : 's'} · Par ${dailyLock.par}`
-                      : 'Gave up today'}
+                      : `${notWonLabel(ladderOutcome(dailyLock.result))} today`}
                   </Text>
                 </View>
               )}

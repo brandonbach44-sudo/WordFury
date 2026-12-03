@@ -207,6 +207,8 @@ const wordladder: BoardDef<'wordladder'> = {
   },
   formatForDisplay: (v) => {
     const d = wordladder.decode(v);
+    // A 0 is only ever posted for a tapped Give Up (leaving mid-ladder pauses
+    // it, and the boards came after that change), so this is accurate.
     if (d.gaveUp) return 'Gave up';
     const par = d.stepsOverPar === 0 ? 'Par' : `+${d.stepsOverPar}`;
     const hints = d.hints > 0 ? ` · ${plural(d.hints, 'hint', 'hints')}` : '';
