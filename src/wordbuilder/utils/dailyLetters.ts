@@ -2,6 +2,7 @@
 // Uses date as seed to ensure all users get the same letters each day
 
 import { isPlayable } from './letterValidator';
+import { DAILY_LETTERS_WORDS } from '../data/dailyLettersWords';
 
 // Mulberry32 PRNG — same algorithm used by Furdle's daily word selection.
 // Consecutive integer seeds produce statistically independent sequences,
@@ -114,12 +115,14 @@ function generateFromSeed(seed: number): string[] {
 // Generate daily letters using date seed
 // Retries with seed+1, seed+2, … until a playable set is found.
 // Deterministic: same date always produces the same result for all users.
+// The playable check reads the frozen DAILY_LETTERS_WORDS, not the live
+// dictionary, so adding words to src/shared/words.ts never moves a daily.
 export function generateDailyLetters(date: Date = new Date()): string[] {
   const baseSeed = dateToSeed(date);
 
   for (let i = 0; i < MAX_DAILY_RETRIES; i++) {
     const letters = generateFromSeed(baseSeed + i);
-    if (isPlayable(letters)) return letters;
+    if (isPlayable(letters, DAILY_LETTERS_WORDS)) return letters;
   }
 
   // Fallback: return the base seed result even if below threshold

@@ -720,9 +720,9 @@ export default function WordBuilder() {
 
     // Pin today's letters the first time they're generated (see
     // loadCachedDailyLetters/saveCachedDailyLetters) rather than recomputing
-    // them fresh on every start — generateDailyLetters() reads the live
-    // dictionary, so recomputing could hand out different letters than an
-    // earlier start today if the dictionary changed in between.
+    // them fresh on every start. generateDailyLetters() now reads a frozen
+    // word list, so recomputing gives the same letters; the cache is a
+    // belt-and-braces pin.
     const cached = await loadCachedDailyLetters();
     let dailyLetters: string[];
     if (cached) {

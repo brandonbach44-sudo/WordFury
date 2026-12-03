@@ -452,16 +452,14 @@ export const clearDailyBuilderProgress = async (): Promise<void> => {
 };
 
 // ==================== DAILY LETTERS CACHE ====================
-// generateDailyLetters() is a pure function of the date, but it retries
-// candidate letter sets against isPlayable(), which checks the live
-// dictionary (shared/words.ts) — so if the dictionary changes between two
-// fresh (never-yet-played) opens of the Daily on the same calendar day, a
-// candidate that used to fail the "at least 8 formable words" check can pass
-// instead (or vice versa), silently handing out a different set of letters
-// for "today." Once a Daily attempt is actually started, the in-progress
-// autosave above already pins the letters for the rest of that session — this
-// cache closes the remaining gap: two fresh starts, no play in between, same
-// day. Same pattern as Word Ladder's daily-puzzle cache.
+// generateDailyLetters() is a pure function of the date. It used to retry
+// candidate letter sets against the live dictionary, so an app update that
+// changed the dictionary could hand out different letters for "today"
+// between two fresh opens of the Daily. Since December 2, 2026 it reads a
+// frozen word list (data/dailyLettersWords.ts) and that can no longer happen;
+// this cache stays as a belt-and-braces pin of the day's letters. Once a Daily
+// attempt is started, the in-progress autosave above pins them anyway. Same
+// pattern as Word Ladder's daily-puzzle cache.
 const DAILY_LETTERS_KEY = 'wordbuilder_daily_letters_v1';
 
 export interface CachedDailyLetters {
