@@ -178,6 +178,44 @@ export function distToFrame(halfAngle: number, fraction: number, width: number, 
   return Math.cos(halfAngle) + Math.sin(halfAngle) / t;
 }
 
+/**
+ * Camera center and distance that frame a set of points (the game-over globe:
+ * every guess and its city). The center is the normalized mean of the points
+ * on the sphere; the distance keeps the point farthest from it inside
+ * `fraction` of the smaller screen side, or is Infinity when that point is
+ * near or past the horizon (callers clamp to the whole-globe distance).
+ */
+export function framePoints(
+  points: LatLng[],
+  fraction: number,
+  width: number,
+  height: number,
+): { center: LatLng; dist: number } {
+  if (points.length === 0) return { center: { lat: 0, lng: 0 }, dist: Infinity };
+  const vs = points.map((p) => latLngToVec3(p.lat, p.lng));
+  let sx = 0;
+  let sy = 0;
+  let sz = 0;
+  for (const v of vs) {
+    sx += v[0];
+    sy += v[1];
+    sz += v[2];
+  }
+  const len = Math.hypot(sx, sy, sz);
+  // Points spread evenly around the globe have no meaningful middle: use the
+  // first one.
+  const c: Vec3 = len < 1e-6 ? vs[0] : [sx / len, sy / len, sz / len];
+  let halfAngle = 0;
+  for (const v of vs) {
+    const d = Math.max(-1, Math.min(1, v[0] * c[0] + v[1] * c[1] + v[2] * c[2]));
+    halfAngle = Math.max(halfAngle, Math.acos(d));
+  }
+  const center = vec3ToLatLng(c[0], c[1], c[2]);
+  // Past about 80 degrees the farthest point is at the globe's edge anyway.
+  const dist = halfAngle >= toRad(80) ? Infinity : distToFrame(halfAngle, fraction, width, height);
+  return { center, dist };
+}
+
 /** Degrees of surface spanned by the screen height (for the off-globe drag fallback). */
 export function visibleSpanDegY(dist: number): number {
   const alpha = Math.atan(tanHalfFovY());

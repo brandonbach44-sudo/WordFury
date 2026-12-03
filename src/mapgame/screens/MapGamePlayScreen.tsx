@@ -26,7 +26,7 @@ import { GlobeController } from '../globe/GlobeController';
 import { GlobeCanvasMemo, createReveal } from '../globe/GlobeScene';
 import { GlobeAnchor, GlobeOverlay } from '../globe/GlobeOverlay';
 import { useGlobeGestures } from '../globe/useGlobeGestures';
-import { distToFrame } from '../globe/camera';
+import { distToFrame, framePoints } from '../globe/camera';
 import { releaseGlobeTextures } from '../globe/textures';
 import { TilePrompt, promptRevealMs } from '../components/TilePrompt';
 import { RoundStrip, pointsColor } from '../components/RoundStrip';
@@ -331,14 +331,24 @@ export function MapGamePlayScreen({
   const onLayout = useCallback(
     (e: LayoutChangeEvent) => {
       controller.setViewport(e.nativeEvent.layout.width, e.nativeEvent.layout.height);
-      // Game over: the globe area has shrunk to the space above the panel;
-      // back out to the whole globe there, with every pin and city on it.
+      // Game over: the globe area has shrunk to the space above the panel.
+      // Frame every guess and its city there (plan 12 item 3): center on
+      // their middle and back out just far enough to fit them, up to the
+      // whole globe. It used to back out around wherever the camera was (the
+      // last round, or the default view for a reopened daily), which could
+      // leave the pairs on the far side.
       if (phase === 'done' && !doneFramed.current) {
         doneFramed.current = true;
-        controller.flyTo({ lat: controller.lat, lng: controller.lng }, controller.maxDist, NEXT_ROUND_EASE_MS);
+        const points: LatLng[] = [];
+        results.forEach((r, i) => {
+          points.push(r.pin);
+          if (cities[i]) points.push(cities[i]);
+        });
+        const { center, dist } = framePoints(points, FRAME_FRACTION, controller.width, controller.height);
+        controller.flyTo(center, Math.min(dist, controller.maxDist), NEXT_ROUND_EASE_MS);
       }
     },
-    [controller, phase],
+    [controller, phase, results, cities],
   );
 
   /** Game over: tapping a round spins the globe to its guess and city. */
