@@ -52,6 +52,7 @@ import {
   LadderGameResult,
 } from '../utils/ladderAchievements';
 import LadderResultOverlay from '../components/LadderResultOverlay';
+import { ResultsPill } from '../../shared/ResultsPill';
 import { ladderOutcome, notWonLabel } from '../utils/outcome';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
@@ -121,6 +122,9 @@ const LadderPlayScreen: React.FC<Props> = ({
   const [status, setStatus] = useState<GameStatus>(alreadyLocked ? (lockedResult!.result === 'won' ? 'won' : 'gave_up') : 'playing');
   const [elapsed, setElapsed] = useState(resumedElapsed);
   const [showResult, setShowResult] = useState(alreadyLocked);
+  // Set once the results are closed onto the finished ladder (View Puzzle or
+  // the X); from then on the Results pill brings them back.
+  const [resultsClosed, setResultsClosed] = useState(false);
   const [finalStreaks, setFinalStreaks] = useState<{ current: number | null; best: number | null }>({
     current: null,
     best: null,
@@ -737,6 +741,7 @@ const LadderPlayScreen: React.FC<Props> = ({
           // Just dismiss the overlay — the ladder chain built above stays
           // visible instead of bouncing the player back to the menu.
           setShowResult(false);
+          setResultsClosed(true);
         }}
         onPlayAgain={() => {
           setShowResult(false);
@@ -744,6 +749,8 @@ const LadderPlayScreen: React.FC<Props> = ({
         }}
         onGoHome={onResultsMainMenu}
       />
+
+      <ResultsPill visible={resultsClosed && !showResult} onPress={() => setShowResult(true)} />
     </SafeAreaView>
   );
 };

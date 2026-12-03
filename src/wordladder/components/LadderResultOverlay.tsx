@@ -200,6 +200,7 @@ const LadderResultOverlay: React.FC<Props> = ({
     signature,
     lifetime,
     onMainMenu: onGoHome,
+    onViewPuzzle: onClose,
     onShare: handleShare,
     shareLabel: 'Share Result',
   };
