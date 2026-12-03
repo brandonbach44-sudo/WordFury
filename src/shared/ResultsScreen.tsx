@@ -3,7 +3,7 @@
 // The one results screen every game renders. See docs/RESULTS_SCREEN_V2.md
 // for the card-and-pill layout (hero, pills, signature, chips, toggle,
 // lifetime) every game now uses.
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Modal,
   Pressable,
@@ -296,6 +296,26 @@ const ResultsScreenV2: React.FC<NewResultsScreenProps> = ({
   const insets = useSafeAreaInsets();
   const [toggleOpen, setToggleOpen] = useState(false);
 
+  // Main Menu leaves with no slide. The first render turns the Modal's
+  // animation off, and only after that commit is onMainMenu called, so the
+  // results vanish at once instead of sliding down over the game screen.
+  // See src/shared/leaveToMenu.ts for the navigation half.
+  const [closeInstantly, setCloseInstantly] = useState(false);
+  const menuPending = useRef(false);
+  const handleMainMenu = () => {
+    menuPending.current = true;
+    setCloseInstantly(true);
+  };
+  useEffect(() => {
+    if (closeInstantly && menuPending.current) {
+      menuPending.current = false;
+      onMainMenu();
+    }
+  });
+  useEffect(() => {
+    if (!visible) setCloseInstantly(false);
+  }, [visible]);
+
   const TEXT = background.textColor;
   const SUBTEXT = background.secondaryText;
   const CARD = background.cardColor;
@@ -305,7 +325,7 @@ const ResultsScreenV2: React.FC<NewResultsScreenProps> = ({
     <Modal
       visible={visible}
       transparent={false}
-      animationType="slide"
+      animationType={closeInstantly ? 'none' : 'slide'}
       statusBarTranslucent
       presentationStyle="overFullScreen"
       onRequestClose={onClose}
@@ -427,7 +447,7 @@ const ResultsScreenV2: React.FC<NewResultsScreenProps> = ({
                   v2Styles.button,
                   { borderColor: BORDER, backgroundColor: CARD, opacity: pressed ? 0.75 : 1 },
                 ]}
-                onPress={onMainMenu}
+                onPress={handleMainMenu}
               >
                 <Text style={[v2Styles.buttonText, { color: TEXT }]} numberOfLines={1}>
                   {mainMenuLabel}
