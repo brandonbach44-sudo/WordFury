@@ -613,6 +613,14 @@ export default function WordleGame() {
 
   // Achievement popup state
   const [pendingAchievements, setPendingAchievements] = useState<Achievement[]>([]);
+  // A finished game asks for the results (resultsRequested) rather than
+  // opening them; they open once no achievement toast is queued or showing.
+  // The toast is not a native modal, so it can't show over the results;
+  // opening both at once hid it under them. Same idea as Anagrams, Word
+  // Ladder and Word Search; here the toast is queued by an effect when the
+  // stats change, so toastQueuedRef covers the render where both happen.
+  const [resultsRequested, setResultsRequested] = useState(false);
+  const toastQueuedRef = useRef(false);
   // Track IDs already unlocked at session start so we don't re-fire old ones
   const sessionStartUnlockedRef = useRef<Set<string> | null>(null);
 
@@ -1340,7 +1348,7 @@ export default function WordleGame() {
         }
       }
 
-      setShowResult(true);
+      setResultsRequested(true);
     },
     [gameMode, solution, status, todayISO, triggerWinBounce, guesses, evaluations]
   );
@@ -1744,9 +1752,20 @@ export default function WordleGame() {
     );
     if (newlyUnlocked.length > 0) {
       newlyUnlocked.forEach((a) => sessionStartUnlockedRef.current!.add(a.id));
+      toastQueuedRef.current = true;
       setPendingAchievements((prev) => [...prev, ...newlyUnlocked]);
     }
   }, [achievements, hydrated]);
+
+  // Open the requested results once the achievement toast (if any) is gone.
+  // Declared after the effect above, so a toast it queues in the same commit
+  // is already flagged in toastQueuedRef.
+  useEffect(() => {
+    if (!resultsRequested) return;
+    if (toastQueuedRef.current || pendingAchievements.length > 0) return;
+    setResultsRequested(false);
+    setShowResult(true);
+  }, [resultsRequested, pendingAchievements]);
 
   // ======= PLAY MENU helpers =======
   const dailySummaryText = useMemo(() => {
@@ -1770,7 +1789,10 @@ export default function WordleGame() {
     <SafeAreaView style={[styles.safe, { backgroundColor: BG }]} edges={['top', 'left', 'right']}>
       <AchievementPopup
         achievements={pendingAchievements as any}
-        onDismiss={() => setPendingAchievements([])}
+        onDismiss={() => {
+          toastQueuedRef.current = false;
+          setPendingAchievements([]);
+        }}
         backgroundColor={CARD}
         textColor={TEXT}
       />
@@ -2396,8 +2418,6 @@ export default function WordleGame() {
           nextDailySecondsRemaining={overlayMode === "daily" && isDailyCompletedToday ? nextDailySeconds : null}
           shareText={overlayShareText}
           evaluationRows={overlayEvaluationRows}
-          achievements={pendingAchievements as any}
-          onDismissAchievement={() => setPendingAchievements([])}
         />
       </View>
 

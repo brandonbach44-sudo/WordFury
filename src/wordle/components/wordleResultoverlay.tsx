@@ -2,7 +2,6 @@ import React from "react";
 import { Share, StyleSheet, Text, View } from "react-native";
 
 import { useTheme } from "../../shared/ThemeContext";
-import { AchievementPopup, AchievementLike } from "../../shared/AchievementPopup";
 import { ResultsScreen, Card, WordTiles, Caption, type PillTriple, type LifetimeSpec } from "../../shared/ResultsScreen";
 import { DailyRankMark } from "../../shared/leaderboards/ui";
 
@@ -32,9 +31,6 @@ type Props = {
   nextDailySecondsRemaining?: number | null;
   shareText?: string;
   evaluationRows?: CellState[][];
-  // Achievement toast to render inside this Modal — see AchievementPopup.
-  achievements?: AchievementLike[];
-  onDismissAchievement?: () => void;
 };
 
 function formatSeconds(totalSeconds: number): string {
@@ -118,8 +114,6 @@ const WordleResultOverlay = ({
   nextDailySecondsRemaining,
   shareText,
   evaluationRows,
-  achievements = [],
-  onDismissAchievement,
 }: Props) => {
   const { background } = useTheme();
 
@@ -139,7 +133,6 @@ const WordleResultOverlay = ({
   };
   const TEXT = background.textColor ?? "#111827";
   const SUBTEXT = background.secondaryText ?? "#6b7280";
-  const CARD = background.cardColor ?? "#ffffff";
 
   let title = isWin ? "Nice!" : "Out of guesses";
   let subtitle: string;
@@ -282,12 +275,6 @@ const WordleResultOverlay = ({
       ) : (
         <ResultsScreen {...commonProps} onPlayAgain={onPlayAgain} />
       )}
-      <AchievementPopup
-        achievements={achievements}
-        onDismiss={onDismissAchievement ?? (() => {})}
-        backgroundColor={CARD}
-        textColor={TEXT}
-      />
     </>
   );
 };
