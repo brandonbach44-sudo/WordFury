@@ -27,6 +27,7 @@ import HexGrid, { type Feedback } from '../components/HexGrid';
 import WordList from '../components/WordList';
 import RankProgressBar from '../components/RankProgressBar';
 import { ResultsScreen, Card, type PillTriple, type LifetimeSpec } from '../../shared/ResultsScreen';
+import { ResultsPill } from '../../shared/ResultsPill';
 import Svg, { Polygon } from 'react-native-svg';
 import type { HexHivePuzzle } from '../data/puzzles';
 import { getPuzzleSolution, shuffleLetters, getTodayDateString, formatDisplayDate } from '../utils/generator';
@@ -115,6 +116,9 @@ export default function HexHivePlayScreen({ puzzle, mode, initialFoundWords, ini
   // crosses the win threshold (see scoring.ts) — reaching it truly ends the
   // round for today, so this can only fire once per day.
   const [showWinCelebration, setShowWinCelebration] = useState(false);
+  // Set once the results are closed onto the finished board (View Puzzle or
+  // the X); from then on the Results pill brings them back.
+  const [resultsClosed, setResultsClosed] = useState(false);
 
   // Daily only: true once the player has won today, either just now or from
   // a previous session earlier today (derived from persisted foundWords).
@@ -457,7 +461,6 @@ export default function HexHivePlayScreen({ puzzle, mode, initialFoundWords, ini
 
   const pangramsFound = foundWords.filter((w) => solution.pangrams.includes(w)).length;
   const longestWord = foundWords.reduce((longest, w) => (w.length > longest.length ? w : longest), '');
-  const showViewResultsPill = mode === 'practice' && gameOver && !resultsVisible;
 
   // Six hexes, echoing the puzzle's own honeycomb, filled toward the next
   // rank rather than the whole 10-rank ladder -- "how close to levelling up"
@@ -511,10 +514,6 @@ export default function HexHivePlayScreen({ puzzle, mode, initialFoundWords, ini
         <View style={styles.titleWrap} pointerEvents="box-none">
           {mode === 'practice' && !gameOver ? (
             <Text style={[styles.title, { color: timerColor }]}>{formatTime(timeLeft)}</Text>
-          ) : showViewResultsPill ? (
-            <TouchableOpacity onPress={() => setResultsVisible(true)} activeOpacity={0.7} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-              <Text style={[styles.title, { color: ACCENT }]}>View Results</Text>
-            </TouchableOpacity>
           ) : (
             <Text style={[styles.title, { color: TEXT }]}>{mode === 'daily' ? 'Daily Hex Hive' : 'Hex Hive'}</Text>
           )}
@@ -620,7 +619,10 @@ export default function HexHivePlayScreen({ puzzle, mode, initialFoundWords, ini
           <ResultsScreen
             visible={resultsVisible}
             gameName="HEX HIVE"
-            onClose={() => setResultsVisible(false)}
+            onClose={() => {
+              setResultsVisible(false);
+              setResultsClosed(true);
+            }}
             title="Time's Up!"
             subtitle={`${foundWords.length} word${foundWords.length !== 1 ? 's' : ''} \u00b7 ${score} points`}
             badge={[rank.name]}
@@ -630,6 +632,10 @@ export default function HexHivePlayScreen({ puzzle, mode, initialFoundWords, ini
             lifetime={lifetime}
             onMainMenu={onResultsMainMenu}
             onPlayAgain={onPlayAgain}
+            onViewPuzzle={() => {
+              setResultsVisible(false);
+              setResultsClosed(true);
+            }}
             onShare={handleShareResult}
             shareLabel="Share Result"
           />
@@ -656,7 +662,10 @@ export default function HexHivePlayScreen({ puzzle, mode, initialFoundWords, ini
           <ResultsScreen
             visible={mode === 'daily' && showWinCelebration}
             gameName="HEX HIVE"
-            onClose={() => setShowWinCelebration(false)}
+            onClose={() => {
+              setShowWinCelebration(false);
+              setResultsClosed(true);
+            }}
             title="Solved!"
             subtitle={`${foundWords.length} word${foundWords.length !== 1 ? 's' : ''} \u00b7 ${score} points`}
             badge={[rank.name]}
@@ -672,11 +681,20 @@ export default function HexHivePlayScreen({ puzzle, mode, initialFoundWords, ini
             signature={renderRankLadder(rank, score)}
             lifetime={lifetime}
             onMainMenu={onResultsMainMenu}
+            onViewPuzzle={() => {
+              setShowWinCelebration(false);
+              setResultsClosed(true);
+            }}
             onShare={handleShareWin}
             shareLabel="Share Result"
           />
         );
       })()}
+
+      <ResultsPill
+        visible={resultsClosed && !resultsVisible && !showWinCelebration}
+        onPress={() => (mode === 'practice' ? setResultsVisible(true) : setShowWinCelebration(true))}
+      />
     </SafeAreaView>
   );
 }
