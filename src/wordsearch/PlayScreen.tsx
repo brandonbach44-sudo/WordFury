@@ -1,6 +1,7 @@
 // src/wordsearch/PlayScreen.tsx
 
 import { router } from 'expo-router';
+import { useLeaveToMenu } from '../shared/leaveToMenu';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Animated,
@@ -198,6 +199,7 @@ const PlayScreen: React.FC<PlayScreenProps> = ({
   initialPracticeProgress,
   lockedResult,
 }) => {
+  const leaveToMenu = useLeaveToMenu('/wordsearch');
   const themeName = WORD_SEARCH_THEMES.find(t => t.id === themeId)?.name ?? themeId;
   const { background } = useTheme();
   // Found cells have to use the same source as the results-screen answer key.
@@ -949,14 +951,9 @@ const PlayScreen: React.FC<PlayScreenProps> = ({
             setBoardRevealed(true);
           }}
           onPlayAgain={() => router.replace({ pathname: '/wordsearch/game', params: { themeId, difficulty } })}
-          onGoHome={() => {
-            // router.replace() mounts a brand-new /wordsearch screen and
-            // unmounts this one as a separate step, so the finished grid
-            // underneath the Modal flashes through in that gap. dismissTo
-            // instead pops back to the hub screen already on the stack —
-            // one transition, nothing left to flash.
-            router.dismissTo('/wordsearch');
-          }}
+          // Pops back to the hub with no transition (see leaveToMenu.ts), so
+          // the finished grid never shows on the way out.
+          onGoHome={leaveToMenu}
           puzzleGrid={puzzleData.grid}
           puzzleWords={puzzleData.words}
           foundWordTexts={gameState.foundWords.map(w => w.word)}
