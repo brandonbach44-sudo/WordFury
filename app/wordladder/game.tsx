@@ -3,6 +3,7 @@
 // Autosaves progress so returning to the app mid-game resumes seamlessly.
 
 import { router, useLocalSearchParams } from 'expo-router';
+import { useLeaveToMenu } from '../../src/shared/leaveToMenu';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { useTheme } from '../../src/shared/ThemeContext';
@@ -11,6 +12,7 @@ import LadderPlayScreen from '../../src/wordladder/screens/LadderPlayScreen';
 import { loadQuickPlayProgress, clearQuickPlayProgress, type QuickPlayProgressState } from '../../src/wordladder/utils/ladderStorage';
 
 export default function WordLadderGameRoute() {
+  const leaveToMenu = useLeaveToMenu('/wordladder');
   const { background } = useTheme();
   const params = useLocalSearchParams();
   const difficulty = ((params.difficulty as string) || 'medium') as LadderDifficulty;
@@ -72,6 +74,7 @@ export default function WordLadderGameRoute() {
       difficulty={difficulty}
       initialPracticeProgress={savedProgress}
       onGoHome={() => router.back()}
+      onResultsMainMenu={leaveToMenu}
       onPlayAgain={handlePlayAgain}
     />
   );

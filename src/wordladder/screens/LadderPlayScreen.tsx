@@ -72,6 +72,8 @@ type Props = {
   initialProgress?: DailyProgressState | null; // daily-only: resume from a previous session
   initialPracticeProgress?: QuickPlayProgressState | null; // practice-only: resume from a previous session
   onGoHome: () => void;
+  /** Main Menu on the results: leaves with no transition (useLeaveToMenu). */
+  onResultsMainMenu: () => void;
   onPlayAgain?: () => void; // practice-only
 };
 
@@ -97,6 +99,7 @@ const LadderPlayScreen: React.FC<Props> = ({
   initialProgress,
   initialPracticeProgress,
   onGoHome,
+  onResultsMainMenu,
   onPlayAgain,
 }) => {
   const { background } = useTheme();
@@ -739,7 +742,7 @@ const LadderPlayScreen: React.FC<Props> = ({
           setShowResult(false);
           onPlayAgain?.();
         }}
-        onGoHome={onGoHome}
+        onGoHome={onResultsMainMenu}
       />
     </SafeAreaView>
   );

@@ -1,6 +1,7 @@
 // app/wordladder/daily.tsx
 
 import { router } from 'expo-router';
+import { useLeaveToMenu } from '../../src/shared/leaveToMenu';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { useTheme } from '../../src/shared/ThemeContext';
@@ -18,6 +19,7 @@ import {
 import LadderPlayScreen from '../../src/wordladder/screens/LadderPlayScreen';
 
 export default function WordLadderDailyScreen() {
+  const leaveToMenu = useLeaveToMenu('/wordladder');
   const { background } = useTheme();
   const [lock, setLock] = useState<DailyLockState | null>(null);
   const [progress, setProgress] = useState<DailyProgressState | null>(null);
@@ -103,6 +105,7 @@ export default function WordLadderDailyScreen() {
       lockedResult={lock}
       initialProgress={progress}
       onGoHome={() => router.back()}
+      onResultsMainMenu={leaveToMenu}
     />
   );
 }
