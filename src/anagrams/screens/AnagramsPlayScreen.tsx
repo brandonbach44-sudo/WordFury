@@ -64,6 +64,7 @@ import {
   checkAnagramsAchievements,
 } from '../utils/anagramsAchievements';
 import AnagramsResultOverlay from '../components/AnagramsResultOverlay';
+import { ResultsPill } from '../../shared/ResultsPill';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
@@ -872,17 +873,13 @@ const AnagramsPlayScreen: React.FC<Props> = ({
               );
             })}
           </View>
-          <Pressable
-            style={({ pressed }) => [
-              styles.viewResultsButton,
-              { borderColor: background.borderColor, backgroundColor: background.cardColor, opacity: pressed ? 0.75 : 1 },
-            ]}
-            onPress={() => setShowResult(true)}
-          >
-            <Text style={[styles.viewResultsButtonText, { color: background.textColor }]}>View Results</Text>
-          </Pressable>
         </View>
       )}
+
+      <ResultsPill
+        visible={(runStatus === 'complete' || alreadyLocked) && !showResult}
+        onPress={() => setShowResult(true)}
+      />
 
       <AnagramsResultOverlay
         visible={showResult}
@@ -947,8 +944,6 @@ const styles = StyleSheet.create({
   recapWordText: { fontSize: 18, fontWeight: '800', letterSpacing: 1 },
   recapWordTextMissed: { opacity: 0.5, textDecorationLine: 'line-through' },
   recapWordIcon: { fontSize: 16 },
-  viewResultsButton: { borderWidth: 2, borderRadius: 999, paddingVertical: 12, alignItems: 'center' },
-  viewResultsButtonText: { fontSize: 14, fontWeight: '900', letterSpacing: 1 },
 
   // Fills the space between the header and the controls, then centers its
   // children (slots + tray) in that space — lower-middle of the screen,
