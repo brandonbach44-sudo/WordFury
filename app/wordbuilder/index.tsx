@@ -1817,7 +1817,10 @@ export default function WordBuilder() {
             })}
             toggle={viewWordListContent ? { label: 'Possible Words', content: viewWordListContent } : undefined}
             countdown={{ label: 'Next daily in', value: countdownToNextDaily }}
-            onMainMenu={() => { setShowDailyResultModal(false); backToAppMenu(); }}
+            // Opened from the Wordsmith menu, so Main Menu closes back to it,
+            // like Main Menu on the end-of-game results. Leaving for the Games
+            // grid here showed the Wordsmith menu on the way out.
+            onMainMenu={() => setShowDailyResultModal(false)}
             onShare={shareDailyFromMenu}
             shareLabel="Share Result"
           />
