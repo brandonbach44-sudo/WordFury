@@ -16,6 +16,7 @@ import { useTheme } from '../../src/shared/ThemeContext';
 import { BoardRowView, MessageRow } from '../../src/shared/leaderboards/BoardRows';
 import { BOARDS, isGameId, type GameId } from '../../src/shared/leaderboards/boards';
 import { FRIENDS_DENIED_HELP, useFriendsAccess } from '../../src/shared/leaderboards/friends';
+import { useShowPlayerCounts } from '../../src/shared/leaderboards/playerCounts';
 import { enableGameCenter } from '../../src/shared/leaderboards/gameCenter';
 import { Podium } from '../../src/shared/leaderboards/Podium';
 import { Segmented } from '../../src/shared/leaderboards/Segmented';
@@ -65,7 +66,9 @@ export default function GameLeaderboardScreen() {
   // between. GameKit returns your entry whatever your rank, so it shows even
   // below the 25 rows fetched.
   const { top: podiumRows, you } = topThenYou(rows, local, DAILY_BOARD_TOP);
-  const count = board?.totalPlayerCount ?? null;
+  // Shown only with the hidden developer switch on (playerCounts.ts).
+  const showCounts = useShowPlayerCounts();
+  const count = showCounts ? board?.totalPlayerCount ?? null : null;
 
   let content: React.ReactNode;
   if (friendsBlocked && access === 'checking') {

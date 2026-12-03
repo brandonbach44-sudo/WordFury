@@ -21,6 +21,7 @@ import { MotionPreference } from './motionPreference';
 import { BackgroundOption, COLORS, getLightBackgrounds } from './theme';
 import FeedbackForm from '../../FeedbackForm';
 import { useReportWordForm } from './ReportWordForm';
+import { createTapCounter, toggleShowPlayerCounts } from './leaderboards/playerCounts';
 import {
   Newspaper,
   Palette,
@@ -87,6 +88,23 @@ export const SettingsScreen: React.FC = () => {
 
   const [showWhatsNew, setShowWhatsNew] = React.useState(false);
   const [showFeedback, setShowFeedback] = React.useState(false);
+  // Hidden developer switch: 7 quick taps on the Version line toggle the
+  // leaderboard player counts (see leaderboards/playerCounts.ts). No row and
+  // no hint; only a short line under the version confirms it.
+  const versionTaps = React.useRef(createTapCounter()).current;
+  const [countsNote, setCountsNote] = React.useState<string | null>(null);
+  const countsNoteTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  React.useEffect(() => () => {
+    if (countsNoteTimer.current) clearTimeout(countsNoteTimer.current);
+  }, []);
+  const handleVersionTap = () => {
+    if (!versionTaps.tap()) return;
+    toggleShowPlayerCounts().then((on) => {
+      setCountsNote(on ? 'Player counts on' : 'Player counts off');
+      if (countsNoteTimer.current) clearTimeout(countsNoteTimer.current);
+      countsNoteTimer.current = setTimeout(() => setCountsNote(null), 2500);
+    });
+  };
   // "Report a Word": the same form and prefill as the Report a word row at
   // the bottom of the home screen.
   const { openReportWord, reportWordForm } = useReportWordForm();
@@ -585,9 +603,12 @@ export const SettingsScreen: React.FC = () => {
             <Text style={[styles.appName, { color: background.textColor }]}>
               Word Fury
             </Text>
-            <Text style={[styles.versionText, { color: background.secondaryText }]}>
+            <Text style={[styles.versionText, { color: background.secondaryText }]} onPress={handleVersionTap} suppressHighlighting>
               Version {APP_VERSION}
             </Text>
+            {!!countsNote && (
+              <Text style={[styles.versionText, { color: background.secondaryText }]}>{countsNote}</Text>
+            )}
             <View style={styles.divider} />
             <Text style={[styles.aboutDescription, { color: background.secondaryText }]}>
               A collection of fun word games to challenge your vocabulary and keep your mind sharp.

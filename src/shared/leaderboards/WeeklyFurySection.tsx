@@ -24,7 +24,7 @@ import { GapRow, MessageRow } from './BoardRows';
 import { addDaysISO, localDateISO, weekIdFor, weekMondayISO } from './dates';
 import type { BoardRow } from './entries';
 import { furyCardColors as cardColors, fmtFury as fmt, WEEK_OPTIONS, type Week } from './FuryBreakdown';
-import { MAX_WEEKLY_FURY } from './furyPoints';
+import { useShowPlayerCounts } from './playerCounts';
 import { useGameCenterState } from './gameCenter';
 import { gamesFinishedToday, loadWeek, refreshFury, unpackWeeklyContext, type WeekBreakdown } from './ledger';
 import { Segmented } from './Segmented';
@@ -80,7 +80,9 @@ export const WeeklyFurySection: React.FC = () => {
   // The weekly board shows the top 5 and then your own row, nothing in
   // between (top 5 here; the per-game daily boards show the top 3).
   const { top: rows, you } = topThenYou(board?.rows ?? [], local, WEEKLY_BOARD_TOP);
-  const count = board?.totalPlayerCount ?? null;
+  // Shown only with the hidden developer switch on (playerCounts.ts).
+  const showCounts = useShowPlayerCounts();
+  const count = showCounts ? board?.totalPlayerCount ?? null : null;
   const signedIn = gc.status === 'signedIn';
 
   let list: React.ReactNode = null;
@@ -112,8 +114,7 @@ export const WeeklyFurySection: React.FC = () => {
         </View>
         {count !== null && (
           <Text style={[styles.count, { color: background.secondaryText }]}>
-            {fmt(count)} {count === 1 ? 'player' : 'players'} {week === 'this' ? 'this week' : 'last week'} · max{' '}
-            {fmt(MAX_WEEKLY_FURY)}
+            {fmt(count)} {count === 1 ? 'player' : 'players'} {week === 'this' ? 'this week' : 'last week'}
           </Text>
         )}
       </>
