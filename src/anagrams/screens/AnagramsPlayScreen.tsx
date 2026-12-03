@@ -139,6 +139,11 @@ const AnagramsPlayScreen: React.FC<Props> = ({
   const [solved, setSolved] = useState(false);
 
   const [pendingAchievements, setPendingAchievements] = useState<Achievement[]>([]);
+  // A finished run with new achievements shows their toast first and opens
+  // the results when it is dismissed (tapped or timed out). The toast is not
+  // a native modal, so it can't show over the results; opening both at once
+  // hid it under them. Same as Map Fury.
+  const resultsAfterToastRef = useRef(false);
 
   // Equipped cube skin — cosmetic only, applies in both Daily and Practice
   // even though unlocking one is Daily-only (see anagramsTiers.ts).
@@ -469,10 +474,14 @@ const AnagramsPlayScreen: React.FC<Props> = ({
       consecutiveSolvedNoSkip: stats.globalNoSkipStreak,
     };
     const newlyUnlocked = await checkAnagramsAchievements(result, stats);
-    if (newlyUnlocked.length > 0) setPendingAchievements((prev) => [...prev, ...newlyUnlocked]);
 
     setFinalStreaks({ current: streakCurrent, best: streakBest });
-    setShowResult(true);
+    if (newlyUnlocked.length > 0) {
+      resultsAfterToastRef.current = true;
+      setPendingAchievements((prev) => [...prev, ...newlyUnlocked]);
+    } else {
+      setShowResult(true);
+    }
   }
 
   // Daily is a single continuous attempt, but leaving mid-run no longer
@@ -553,7 +562,13 @@ const AnagramsPlayScreen: React.FC<Props> = ({
 
       <AchievementPopup
         achievements={pendingAchievements}
-        onDismiss={() => setPendingAchievements([])}
+        onDismiss={() => {
+          setPendingAchievements([]);
+          if (resultsAfterToastRef.current) {
+            resultsAfterToastRef.current = false;
+            setShowResult(true);
+          }
+        }}
         backgroundColor={background.cardColor}
         textColor={background.textColor}
       />
@@ -888,8 +903,6 @@ const AnagramsPlayScreen: React.FC<Props> = ({
           onPlayAgain?.();
         }}
         onGoHome={onGoHome}
-        achievements={pendingAchievements}
-        onDismissAchievement={() => setPendingAchievements([])}
       />
     </SafeAreaView>
   );

@@ -7,7 +7,6 @@ import React from 'react';
 import { Share, StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '../../shared/ThemeContext';
-import { AchievementPopup, AchievementLike } from '../../shared/AchievementPopup';
 import { ResultsScreen, Card, withOpacity, type PillTriple, type LifetimeSpec } from '../../shared/ResultsScreen';
 import { accentForGame } from '../../shared/gameColors';
 import { DailyRankMark } from '../../shared/leaderboards/ui';
@@ -40,9 +39,6 @@ type Props = {
   onClose: () => void;
   onPlayAgain: () => void;
   onGoHome: () => void;
-  // Achievement toast to render inside this Modal — see AchievementPopup.
-  achievements?: AchievementLike[];
-  onDismissAchievement?: () => void;
 };
 
 function formatSeconds(totalSeconds: number): string {
@@ -76,8 +72,6 @@ const AnagramsResultOverlay: React.FC<Props> = ({
   onClose,
   onPlayAgain,
   onGoHome,
-  achievements = [],
-  onDismissAchievement,
 }) => {
   const { background, colorBlindMode } = useTheme();
 
@@ -89,8 +83,6 @@ const AnagramsResultOverlay: React.FC<Props> = ({
       console.warn('Share failed', e);
     }
   };
-  const TEXT = background.textColor ?? '#111827';
-  const CARD = background.cardColor ?? '#ffffff';
 
   const isDaily = mode === 'daily';
   const wordsSolved = roundResults.filter((r) => r.solved && !r.skipped).length;
@@ -198,10 +190,9 @@ const AnagramsResultOverlay: React.FC<Props> = ({
   };
 
   // Rendered in a native Modal so this always covers the full screen,
-  // regardless of the parent play screen's layout. The achievement toast is
-  // rendered again as the last child below, inside this same Modal, since a
-  // toast mounted only at the parent screen level would otherwise be hidden
-  // behind this overlay (native Modals always paint above plain views).
+  // regardless of the parent play screen's layout. New achievements toast on
+  // the play screen before this opens (see AnagramsPlayScreen): a toast is
+  // not a native modal, so it can't show over this one.
   return (
     <>
       {isDaily ? (
@@ -217,12 +208,6 @@ const AnagramsResultOverlay: React.FC<Props> = ({
       ) : (
         <ResultsScreen {...commonProps} onPlayAgain={onPlayAgain} />
       )}
-      <AchievementPopup
-        achievements={achievements}
-        onDismiss={onDismissAchievement ?? (() => {})}
-        backgroundColor={CARD}
-        textColor={TEXT}
-      />
     </>
   );
 };
