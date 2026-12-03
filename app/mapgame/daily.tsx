@@ -12,6 +12,7 @@
 // own cities, and if only the stats or history record today, a done card
 // shows the score.
 import { useCallback, useEffect, useState } from 'react';
+import { useLeaveToMenu } from '../../src/shared/leaveToMenu';
 import { ActivityIndicator, AppState, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { MapGamePlayScreen } from '../../src/mapgame/screens/MapGamePlayScreen';
@@ -33,6 +34,7 @@ type Loaded =
   | { kind: 'done'; dateISO: string; score: number | null };
 
 export default function MapGameDailyScreen() {
+  const leaveToMenu = useLeaveToMenu('/mapgame');
   const [loaded, setLoaded] = useState<Loaded | null>(null);
 
   const load = useCallback(async () => {
@@ -116,6 +118,7 @@ export default function MapGameDailyScreen() {
       dateISO={loaded.dateISO}
       onGameFinished={(rounds) => finishDaily(rounds, loaded.cities, loaded.dateISO)}
       onExit={exit}
+      onResultsMainMenu={leaveToMenu}
     />
   );
 }

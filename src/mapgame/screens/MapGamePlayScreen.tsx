@@ -79,6 +79,8 @@ interface Props {
   /** The daily's date, for the results and share text. */
   dateISO?: string;
   onExit: () => void;
+  /** Main Menu on the Word Fury results: leaves with no transition (useLeaveToMenu). */
+  onResultsMainMenu: () => void;
   onPlayAgain?: () => void;
 }
 
@@ -105,6 +107,7 @@ export function MapGamePlayScreen({
   onGameFinished,
   dateISO,
   onExit,
+  onResultsMainMenu,
   onPlayAgain,
 }: Props) {
   const insets = useSafeAreaInsets();
@@ -523,10 +526,9 @@ export function MapGamePlayScreen({
           results={results}
           stats={outcome?.after ?? null}
           onClose={() => setResultsVisible(false)}
-          onMainMenu={() => {
-            setResultsVisible(false);
-            onExit();
-          }}
+          // The results stay up until the screen is gone: hiding them first
+          // would show the globe page for a moment on the way out.
+          onMainMenu={onResultsMainMenu}
           onPlayAgain={onPlayAgain}
           onRoundPress={(i) => {
             setResultsVisible(false);
