@@ -1,8 +1,6 @@
 import React from 'react';
 import { Share } from 'react-native';
-import { useTheme } from '../../shared/ThemeContext';
 import { ResultsScreen, type PillTriple } from '../../shared/ResultsScreen';
-import { AchievementPopup, AchievementLike } from '../../shared/AchievementPopup';
 import { buildHangmanShareText } from '../utils/dailyChallenge';
 import { HangmanSignature } from './HangmanSignature';
 
@@ -20,9 +18,6 @@ type GameStatusProps = {
   onPlayAgain: () => void;
   onBackToMenu: () => void;
   onClose: () => void;
-  // Achievement toast to render inside this Modal — see AchievementPopup.
-  achievements?: AchievementLike[];
-  onDismissAchievement?: () => void;
 };
 
 export const GameStatus: React.FC<GameStatusProps> = ({
@@ -37,14 +32,8 @@ export const GameStatus: React.FC<GameStatusProps> = ({
   onPlayAgain,
   onBackToMenu,
   onClose,
-  achievements = [],
-  onDismissAchievement,
 }) => {
-  const { background } = useTheme();
-
   if (!isVisible) return null;
-  const TEXT = background.textColor ?? '#111827';
-  const CARD = background.cardColor ?? '#ffffff';
 
   const handleShare = async () => {
     try {
@@ -99,12 +88,6 @@ export const GameStatus: React.FC<GameStatusProps> = ({
         onPlayAgain={onPlayAgain}
         onShare={handleShare}
         shareLabel="Share Result"
-      />
-      <AchievementPopup
-        achievements={achievements}
-        onDismiss={onDismissAchievement ?? (() => {})}
-        backgroundColor={CARD}
-        textColor={TEXT}
       />
     </>
   );

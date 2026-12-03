@@ -297,6 +297,13 @@ export default function HangmanScreen() {
   const [dailyGameEnded, setDailyGameEnded] = useState(false);
   const [showGuessModal, setShowGuessModal] = useState(false);
   const [resultCardClosed, setResultCardClosed] = useState(false);
+  // A Quick Play game's result card waits for its achievement check: with
+  // new achievements their toast shows first and the card opens when it is
+  // dismissed (tapped or timed out). The card is a native modal and the
+  // toast is not, so the toast used to slide in under the already-open
+  // card. Same as Anagrams, Word Ladder, Word Search and Furdle.
+  const [resultCardReady, setResultCardReady] = useState(false);
+  const resultsAfterToastRef = useRef(false);
   const [guessInput, setGuessInput] = useState('');
   // Stashes a restored in-progress Daily attempt (app closed/backgrounded
   // mid-game) found on launch. Not applied to the hook immediately —
@@ -379,37 +386,52 @@ export default function HangmanScreen() {
     });
   }, []);
 
-  const handleAchievementDismiss = () => setPendingAchievements([]);
+  const handleAchievementDismiss = () => {
+    setPendingAchievements([]);
+    if (resultsAfterToastRef.current) {
+      resultsAfterToastRef.current = false;
+      setResultCardReady(true);
+    }
+  };
 
   // Save stats after regular (non-daily) game ends
   useEffect(() => {
     if ((isWon || isLost) && !playingDaily) {
       const saveGameStats = async () => {
-        const updatedStats = await updateStatsAfterGame(
-          isWon,
-          word,
-          category,
-          correctGuesses.length,
-          incorrectGuesses.length,
-          remainingAttempts
-        );
-        setPlayerStats(updatedStats);
+        try {
+          const updatedStats = await updateStatsAfterGame(
+            isWon,
+            word,
+            category,
+            correctGuesses.length,
+            incorrectGuesses.length,
+            remainingAttempts
+          );
+          setPlayerStats(updatedStats);
 
-        const gameResult = {
-          won: isWon,
-          incorrectGuesses: incorrectGuesses.length,
-          remainingLives: remainingAttempts,
-        };
-        const newAchievements = await checkAchievements(updatedStats, gameResult);
-        if (newAchievements.length > 0) {
-          setPendingAchievements((prev) => [...prev, ...newAchievements]);
+          const gameResult = {
+            won: isWon,
+            incorrectGuesses: incorrectGuesses.length,
+            remainingLives: remainingAttempts,
+          };
+          const newAchievements = await checkAchievements(updatedStats, gameResult);
+          if (newAchievements.length > 0) {
+            resultsAfterToastRef.current = true;
+            setPendingAchievements((prev) => [...prev, ...newAchievements]);
+          } else {
+            setResultCardReady(true);
+          }
+          const [unlocked, locked] = await Promise.all([
+            getUnlockedAchievementsWithDetails(),
+            getLockedAchievements(),
+          ]);
+          setUnlockedAchievements(unlocked);
+          setLockedAchievements(locked);
+        } catch (e) {
+          // Never leave the player without a result card.
+          console.warn('Hangman: saving the game failed', e);
+          setResultCardReady(true);
         }
-        const [unlocked, locked] = await Promise.all([
-          getUnlockedAchievementsWithDetails(),
-          getLockedAchievements(),
-        ]);
-        setUnlockedAchievements(unlocked);
-        setLockedAchievements(locked);
       };
       saveGameStats();
     }
@@ -505,7 +527,11 @@ export default function HangmanScreen() {
 
   // Reset the closed result card whenever a fresh round starts
   useEffect(() => {
-    if (isPlaying) setResultCardClosed(false);
+    if (isPlaying) {
+      setResultCardClosed(false);
+      setResultCardReady(false);
+      resultsAfterToastRef.current = false;
+    }
   }, [isPlaying]);
 
   // Set game mode to playing when game starts
@@ -906,7 +932,7 @@ export default function HangmanScreen() {
         {/* Regular Game End Popup (non-daily) */}
         {!playingDaily && (
           <GameStatus
-            isVisible={(isWon || isLost) && !resultCardClosed}
+            isVisible={(isWon || isLost) && resultCardReady && !resultCardClosed}
             isWon={isWon}
             word={word}
             category={category}
@@ -916,8 +942,6 @@ export default function HangmanScreen() {
             onPlayAgain={handlePlayAgain}
             onBackToMenu={handleBackToModeSelect}
             onClose={() => setResultCardClosed(true)}
-            achievements={pendingAchievements}
-            onDismissAchievement={handleAchievementDismiss}
           />
         )}
 
