@@ -50,7 +50,11 @@ import {
   loadWordGridQuickPlayProgress,
   saveWordGridQuickPlayProgress,
   clearWordGridQuickPlayProgress,
+  buildWordGridDailyResultsView,
+  loadWordGridDailyResultWords,
+  saveWordGridDailyResultWords,
   type DailyWordGridStats,
+  type WordGridDailyResultsView,
   type WordGridDailyProgress,
   useCountdownToMidnight,
   WORDGRID_DAILY_SECONDS,
@@ -239,6 +243,11 @@ export default function GameScreen() {
   const [quickPlayRank, setQuickPlayRank] = useState<number | null>(null);
 
   const dailyPlayedToday = dailyStats?.lastPlayedDate === getTodayDateString();
+  // Set while the results screen shows today's finished Daily reopened from
+  // the menu (View Results). The results then come from what was saved when
+  // the Daily finished, not from the in-memory round, which after a Quick
+  // Play or an app restart is a different game.
+  const [dailyResultsView, setDailyResultsView] = useState<WordGridDailyResultsView | null>(null);
 
   // ── Game state ────────────────────────────────────────────────────────────
   const [grid, setGrid] = useState<string[][]>(() => generateGrid(4));
@@ -482,7 +491,11 @@ export default function GameScreen() {
         const alreadySaved =
           (await loadDailyWordGridStats()).lastPlayedDate === getTodayDateString();
         const newDailyStats = await saveDailyWordGridResult(finalScore, finalFoundWords.length);
-        if (!alreadySaved) submitDaily('wordgrid', { score: finalScore });
+        if (!alreadySaved) {
+          submitDaily('wordgrid', { score: finalScore });
+          // The found words, for View Results later today.
+          await saveWordGridDailyResultWords({ dateISO: getTodayDateString(), foundWords: finalFoundWords });
+        }
         setDailyStats(newDailyStats);
         // Record the day for the Daily History calendar. Word Grid is a score
         // race with no win/lose state, so every completed day is 'played'.
@@ -506,10 +519,12 @@ export default function GameScreen() {
         maybeRequestReview(newDailyStats.streak);
         maybeFlagReminderOptIn(newDailyStats.streak);
         syncDailyReminder();
+        setDailyResultsView(null);
         setScreen('results');
       } else {
         await clearWordGridQuickPlayProgress();
         setQuickPlayRank(await recordQuickPlayScore(finalScore));
+        setDailyResultsView(null);
         setScreen('results');
       }
     })();
@@ -607,10 +622,34 @@ export default function GameScreen() {
     switchToTab('play');
   }, [switchToTab]);
 
+  // View Results: today's finished Daily, from storage.
+  const openDailyResults = useCallback(async () => {
+    const [savedStats, savedWords] = await Promise.all([loadDailyWordGridStats(), loadWordGridDailyResultWords()]);
+    const view = buildWordGridDailyResultsView(savedStats, savedWords, getTodayDateString());
+    if (!view) return;
+    setDailyStats(savedStats);
+    setDailyResultsView(view);
+    setScreen('results');
+  }, []);
+
+  // Closing the reopened Daily results only returns to the menu; the
+  // in-memory round (a Quick Play in progress, say) is left exactly as it was.
+  const closeDailyResults = useCallback(() => {
+    setDailyResultsView(null);
+    setScreen('menu');
+    switchToTab('play');
+  }, [switchToTab]);
+
   const handleShareResult = useCallback(async () => {
     try {
       let text: string;
-      if (gameMode === 'daily') {
+      if (dailyResultsView) {
+        text = buildWordGridDailyShareText({
+          score: dailyResultsView.score,
+          wordsCount: dailyResultsView.wordsCount,
+          streak: dailyResultsView.streak,
+        });
+      } else if (gameMode === 'daily') {
         // Spoiler-safe: same reasoning as Furdle/Anagrams — the Daily grid
         // is shared by everyone that day, so revealing which words were
         // found would give away valid answers to friends who haven't
@@ -643,7 +682,7 @@ export default function GameScreen() {
     } catch (e) {
       console.warn('Share failed', e);
     }
-  }, [foundWords, score, gameMode, dailyStats]);
+  }, [foundWords, score, gameMode, dailyStats, dailyResultsView]);
 
   // Daily is a single continuous attempt. Leaving mid-game doesn't lock in
   // the result: score/foundWords and the round's start time are autosaved
@@ -695,16 +734,23 @@ export default function GameScreen() {
   // RESULTS SCREEN — swipeable carousel like WordBuilder
   // ─────────────────────────────────────────────────────────────────────────
   if (screen === 'results') {
-    const bestLen = foundWords.length > 0
-      ? foundWords.reduce((max, w) => w.word.length > max ? w.word.length : max, 0)
+    // Today's Daily reopened from the menu, or the round that just ended.
+    const shownScore = dailyResultsView ? dailyResultsView.score : score;
+    const shownWords = dailyResultsView ? dailyResultsView.foundWords ?? [] : foundWords;
+    const shownCount = dailyResultsView ? dailyResultsView.wordsCount : foundWords.length;
+    // A Daily finished before its words were saved: score and count only.
+    const wordsUnknown = !!dailyResultsView && dailyResultsView.foundWords === null;
+    const closeResults = dailyResultsView ? closeDailyResults : handleBackToMenu;
+    const bestLen = shownWords.length > 0
+      ? shownWords.reduce((max, w) => w.word.length > max ? w.word.length : max, 0)
       : 0;
-    const topWordEntry = foundWords.length > 0
-      ? foundWords.reduce((best, w) => (w.points > best.points ? w : best), foundWords[0])
+    const topWordEntry = shownWords.length > 0
+      ? shownWords.reduce((best, w) => (w.points > best.points ? w : best), shownWords[0])
       : null;
-    const isDaily = gameMode === 'daily';
-    const sortedWords = [...foundWords].sort((a, b) => b.points - a.points);
+    const isDaily = !!dailyResultsView || gameMode === 'daily';
+    const sortedWords = [...shownWords].sort((a, b) => b.points - a.points);
 
-    const wordListContent = foundWords.length > 0 ? (
+    const wordListContent = shownWords.length > 0 ? (
       <View>
         {sortedWords.map((item) => (
           <View key={item.word} style={styles.wordListRow}>
@@ -717,9 +763,9 @@ export default function GameScreen() {
 
     const pills: PillTriple = isDaily
       ? [
-          { label: 'Words', value: `${foundWords.length}` },
-          { label: 'Best', value: topWordEntry ? `${topWordEntry.points}` : '0' },
-          { label: 'Longest', value: bestLen > 0 ? `${bestLen}` : '0' },
+          { label: 'Words', value: `${shownCount}` },
+          { label: 'Best', value: wordsUnknown ? '-' : topWordEntry ? `${topWordEntry.points}` : '0' },
+          { label: 'Longest', value: wordsUnknown ? '-' : bestLen > 0 ? `${bestLen}` : '0' },
         ]
       : [
           { label: 'Words', value: `${foundWords.length}` },
@@ -760,16 +806,16 @@ export default function GameScreen() {
     const commonProps = {
       visible: true as const,
       gameName: 'WORD GRID',
-      onClose: handleBackToMenu,
+      onClose: closeResults,
       title: "Time's Up!",
-      subtitle: `${foundWords.length} word${foundWords.length !== 1 ? 's' : ''} \u00b7 ${score} points`,
+      subtitle: `${shownCount} word${shownCount !== 1 ? 's' : ''} \u00b7 ${shownScore} points`,
       badge: !isDaily ? ['Quick Play'] : undefined,
-      hero: { label: 'Score', value: score.toLocaleString() },
+      hero: { label: 'Score', value: shownScore.toLocaleString() },
       pills,
       signature,
       toggle: wordListContent ? { label: 'Words Found', content: wordListContent } : undefined,
       lifetime,
-      onMainMenu: handleBackToMenu,
+      onMainMenu: closeResults,
       onShare: handleShareResult,
       shareLabel: 'Share Result',
     };
@@ -994,7 +1040,7 @@ export default function GameScreen() {
                         streak: dailyStats.streak,
                       }));
                     }
-                    setScreen('results');
+                    openDailyResults().catch((e) => console.warn('View Results failed', e));
                   }
                 : startDailyGame
               }

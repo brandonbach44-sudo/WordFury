@@ -160,6 +160,71 @@ export async function saveDailyWordGridResult(
   return newStats;
 }
 
+// ─── Today's Daily Result, for View Results ──────────────────────────────────
+// The menu's View Results reopens today's finished Daily. It must be built
+// from what was saved when the Daily finished, never from the in-memory game
+// (which after a Quick Play or an app restart is some other round). The
+// stats above keep the score and word count; the found words are saved
+// here, once, alongside the day's first result. A Daily finished before this
+// was added has no saved words: its results show the score and word count
+// only.
+
+const DAILY_RESULT_WORDS_KEY = 'wordgrid_daily_result_words_v1';
+
+export type WordGridFoundWord = { word: string; points: number };
+
+export interface WordGridDailyResultWords {
+  dateISO: string;
+  foundWords: WordGridFoundWord[];
+}
+
+export async function saveWordGridDailyResultWords(entry: WordGridDailyResultWords): Promise<void> {
+  try {
+    await AsyncStorage.setItem(DAILY_RESULT_WORDS_KEY, JSON.stringify(entry));
+  } catch (e) {
+    console.warn('saveWordGridDailyResultWords error', e);
+  }
+}
+
+export async function loadWordGridDailyResultWords(): Promise<WordGridDailyResultWords | null> {
+  try {
+    const raw = await AsyncStorage.getItem(DAILY_RESULT_WORDS_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed.dateISO !== 'string' || !Array.isArray(parsed.foundWords)) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+/** Today's finished Daily as View Results shows it. */
+export interface WordGridDailyResultsView {
+  score: number;
+  wordsCount: number;
+  /** Null for a Daily finished before the words were saved. */
+  foundWords: WordGridFoundWord[] | null;
+  streak: number;
+}
+
+/**
+ * Pure: today's Daily results from the saved stats and words, or null if the
+ * Daily hasn't been finished today. Saved words from another day are ignored.
+ */
+export function buildWordGridDailyResultsView(
+  stats: DailyWordGridStats,
+  saved: WordGridDailyResultWords | null,
+  todayISO: string,
+): WordGridDailyResultsView | null {
+  if (stats.lastPlayedDate !== todayISO) return null;
+  return {
+    score: stats.lastScore,
+    wordsCount: stats.lastWordsCount,
+    foundWords: saved && saved.dateISO === todayISO ? saved.foundWords : null,
+    streak: stats.streak,
+  };
+}
+
 // ─── Daily In-Progress Autosave (resume after closing the app mid-game) ────
 // Lets a Daily attempt survive the app being backgrounded, force-quit, or
 // swiped away mid-game — reopening the same day resumes the exact found
