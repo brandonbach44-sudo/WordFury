@@ -57,6 +57,7 @@ import { useHangman } from './Hooks/useHangman';
 
 import { PHRASE_CATEGORIES, WORD_CATEGORIES } from './data/words';
 import { PROFANITY_BLOCKLIST } from '../shared/profanityBlocklist';
+import { ResultsPill } from '../shared/ResultsPill';
 import {
   Achievement,
   checkAchievements,
@@ -297,6 +298,9 @@ export default function HangmanScreen() {
   const [dailyGameEnded, setDailyGameEnded] = useState(false);
   const [showGuessModal, setShowGuessModal] = useState(false);
   const [resultCardClosed, setResultCardClosed] = useState(false);
+  // The daily's results were closed onto the finished board (View Puzzle or
+  // the X); the Results pill brings them back. Cleared on leaving.
+  const [dailyResultsClosed, setDailyResultsClosed] = useState(false);
   // A Quick Play game's result card waits for its achievement check: with
   // new achievements their toast shows first and the card opens when it is
   // dismissed (tapped or timed out). The card is a native modal and the
@@ -599,6 +603,7 @@ export default function HangmanScreen() {
   const handleBackToModeSelect = () => {
     // Reset all game state
     resetGame();
+    setDailyResultsClosed(false);
     setGameMode('menu');
     setSelectedCategory(null);
     setPlayingDaily(false);
@@ -783,7 +788,13 @@ export default function HangmanScreen() {
   ).current;
 
   // Handle closing daily popup
+  const closeDailyResultsOntoBoard = () => {
+    setShowDailyPopup(false);
+    setDailyResultsClosed(true);
+  };
+
   const handleCloseDailyPopup = () => {
+    setDailyResultsClosed(false);
     setShowDailyPopup(false);
     setPlayingDaily(false);
     setDailyGameEnded(false);
@@ -957,11 +968,21 @@ export default function HangmanScreen() {
             incorrectCount={incorrectGuesses.length}
             maxAttempts={maxAttempts}
             onBackToMenu={handleCloseDailyPopup}
-            onClose={() => setShowDailyPopup(false)}
+            onClose={closeDailyResultsOntoBoard}
+            onViewPuzzle={closeDailyResultsOntoBoard}
             achievements={pendingAchievements}
             onDismissAchievement={handleAchievementDismiss}
           />
         )}
+
+        <ResultsPill
+          visible={
+            playingDaily
+              ? dailyResultsClosed && !showDailyPopup
+              : (isWon || isLost) && resultCardReady && resultCardClosed
+          }
+          onPress={() => (playingDaily ? setShowDailyPopup(true) : setResultCardClosed(false))}
+        />
       </SafeAreaView>
     );
   }

@@ -85,6 +85,7 @@ export const GameStatus: React.FC<GameStatusProps> = ({
         pills={pills}
         signature={<HangmanSignature word={word} solved={isWon} incorrectGuesses={incorrectGuesses} maxAttempts={maxAttempts} />}
         onMainMenu={onBackToMenu}
+        onViewPuzzle={onClose}
         onPlayAgain={onPlayAgain}
         onShare={handleShare}
         shareLabel="Share Result"

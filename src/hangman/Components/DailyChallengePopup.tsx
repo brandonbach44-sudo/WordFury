@@ -18,6 +18,9 @@ type Props = {
   maxAttempts: number;
   onBackToMenu: () => void;
   onClose: () => void;
+  /** View Puzzle; only where closing lands on the finished board (not the
+   * menu's View Results, which closes back to the menu). */
+  onViewPuzzle?: () => void;
   // Achievement toast to render inside this Modal — see AchievementPopup.
   achievements?: AchievementLike[];
   onDismissAchievement?: () => void;
@@ -34,6 +37,7 @@ export const DailyChallengePopup: React.FC<Props> = ({
   maxAttempts,
   onBackToMenu,
   onClose,
+  onViewPuzzle,
   achievements = [],
   onDismissAchievement,
 }) => {
@@ -88,6 +92,7 @@ export const DailyChallengePopup: React.FC<Props> = ({
         signature={<HangmanSignature word={word} solved={won} incorrectGuesses={incorrectCount} maxAttempts={maxAttempts} />}
         countdown={{ label: 'Next daily in', value: countdown }}
         onMainMenu={onBackToMenu}
+        onViewPuzzle={onViewPuzzle}
         onShare={handleShare}
         shareLabel="Share Result"
       />
