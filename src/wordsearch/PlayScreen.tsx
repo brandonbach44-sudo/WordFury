@@ -230,6 +230,11 @@ const PlayScreen: React.FC<PlayScreenProps> = ({
   );
   const [lifetimeStats, setLifetimeStats] = useState<WordSearchStats | null>(null);
   const [pendingAchievements, setPendingAchievements] = useState<WSAchievement[]>([]);
+  // A finished game with new achievements shows their toast first and opens
+  // the results when it is dismissed (tapped or timed out). The toast is not
+  // a native modal, so it can't show over the results; opening both at once
+  // hid it under them. Same as Anagrams, Word Ladder and Map Fury.
+  const resultsAfterToastRef = useRef<ResultData | null>(null);
   const [roundsThisSession, setRoundsThisSession] = useState(0);
 
   // A View Results re-open must show nothing but the themed background under
@@ -672,9 +677,7 @@ const PlayScreen: React.FC<PlayScreenProps> = ({
       .filter(Boolean) as WSAchievement[];
 
     loadWordSearchStats().then(setLifetimeStats);
-    if (newAchievements.length > 0) setPendingAchievements(newAchievements);
-
-    setResultData({
+    const finished = {
       score: finalScore,
       foundWords: state.foundWords.length,
       totalWords: puzzleData.words.length,
@@ -683,7 +686,13 @@ const PlayScreen: React.FC<PlayScreenProps> = ({
       multiplier,
       timeBonus,
       newAchievements,
-    });
+    };
+    if (newAchievements.length > 0) {
+      resultsAfterToastRef.current = finished;
+      setPendingAchievements(newAchievements);
+    } else {
+      setResultData(finished);
+    }
   };
 
   // Register triggerFinish in ref so the timer interval can call it
@@ -912,7 +921,13 @@ const PlayScreen: React.FC<PlayScreenProps> = ({
       {/* ── Achievement popup ── */}
       <AchievementPopup
         achievements={pendingAchievements}
-        onDismiss={() => setPendingAchievements([])}
+        onDismiss={() => {
+          setPendingAchievements([]);
+          if (resultsAfterToastRef.current) {
+            setResultData(resultsAfterToastRef.current);
+            resultsAfterToastRef.current = null;
+          }
+        }}
         backgroundColor={background.cardColor}
         textColor={background.textColor}
       />
@@ -942,8 +957,6 @@ const PlayScreen: React.FC<PlayScreenProps> = ({
             // one transition, nothing left to flash.
             router.dismissTo('/wordsearch');
           }}
-          achievements={pendingAchievements}
-          onDismissAchievement={() => setPendingAchievements([])}
           puzzleGrid={puzzleData.grid}
           puzzleWords={puzzleData.words}
           foundWordTexts={gameState.foundWords.map(w => w.word)}

@@ -15,7 +15,6 @@ import { Share, StyleSheet, Text, View, useWindowDimensions } from 'react-native
 
 import { useTheme } from '../../shared/ThemeContext';
 import { useSemanticColors } from '../../shared/semanticColors';
-import { AchievementPopup, AchievementLike } from '../../shared/AchievementPopup';
 import { ResultsScreen, type ChipSpec, type LifetimeSpec, type PillTriple } from '../../shared/ResultsScreen';
 import { DIRECTION_VECTORS, type PlacedWord } from '../utils/generator';
 import { DailyRankMark } from '../../shared/leaderboards/ui';
@@ -51,11 +50,6 @@ type Props = {
   onClose: () => void;
   onPlayAgain: () => void;
   onGoHome: () => void;
-  // Achievement toast rendered inside this Modal — see AchievementPopup:
-  // native Modals always paint above plain views, so a toast mounted only
-  // at the parent screen level would be hidden behind this overlay.
-  achievements?: AchievementLike[];
-  onDismissAchievement?: () => void;
   // Puzzle answer key — grid + every placed word, plus which of those the
   // player actually found. Used for the "Show Answer Key" reveal below.
   // Optional so older call sites (if any) don't break.
@@ -94,8 +88,6 @@ const WordSearchResultOverlay: React.FC<Props> = ({
   onClose,
   onPlayAgain,
   onGoHome,
-  achievements = [],
-  onDismissAchievement,
   puzzleGrid,
   puzzleWords,
   foundWordTexts,
@@ -342,12 +334,6 @@ const WordSearchResultOverlay: React.FC<Props> = ({
       ) : (
         <ResultsScreen {...commonProps} onPlayAgain={onPlayAgain} />
       )}
-      <AchievementPopup
-        achievements={achievements}
-        onDismiss={onDismissAchievement ?? (() => {})}
-        backgroundColor={CARD}
-        textColor={TEXT}
-      />
     </>
   );
 };
