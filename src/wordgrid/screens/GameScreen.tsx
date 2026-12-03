@@ -20,6 +20,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useTheme } from '../../shared/ThemeContext';
 import { ResultsScreen, Card, WordTiles, type PillTriple, type LifetimeSpec } from '../../shared/ResultsScreen';
+import { ResultsPill } from '../../shared/ResultsPill';
 import { COLORS } from '../../shared/theme';
 import { maybeRequestReview } from '../../shared/reviewPrompt';
 import { syncDailyReminder, maybeFlagReminderOptIn } from '../../shared/dailyReminders';
@@ -256,6 +257,9 @@ export default function GameScreen() {
   const [foundWordSet, setFoundWordSet] = useState<Set<string>>(new Set());
   const [timeLeft, setTimeLeft] = useState(ROUND_DURATION);
   const [gameOver, setGameOver] = useState(false);
+  // The results were closed onto the finished board (View Puzzle or the X);
+  // the Results pill on the board brings them back. Cleared when a round ends.
+  const [resultsClosed, setResultsClosed] = useState(false);
   const [feedbacks, setFeedbacks] = useState<Feedback[]>([]);
   const feedbackKeyRef = useRef(0);
   const gridRef = useRef<GridWithGestureHandle>(null);
@@ -450,6 +454,7 @@ export default function GameScreen() {
   // Save stats + check achievements when game ends, then go to results screen
   useEffect(() => {
     if (!gameOver) return;
+    setResultsClosed(false);
     (async () => {
       // Award the longest-word bonus now that the round is over, to every
       // word tied for the longest length found (fixes live scoring giving
@@ -740,7 +745,14 @@ export default function GameScreen() {
     const shownCount = dailyResultsView ? dailyResultsView.wordsCount : foundWords.length;
     // A Daily finished before its words were saved: score and count only.
     const wordsUnknown = !!dailyResultsView && dailyResultsView.foundWords === null;
-    const closeResults = dailyResultsView ? closeDailyResults : handleBackToMenu;
+    // The round that just ended closes onto its finished board (locked, since
+    // gameOver stays set). Today's Daily reopened from the menu has no board
+    // in memory, so it closes back to the menu as before.
+    const viewPuzzle = () => {
+      setResultsClosed(true);
+      setScreen('game');
+    };
+    const closeResults = dailyResultsView ? closeDailyResults : viewPuzzle;
     const bestLen = shownWords.length > 0
       ? shownWords.reduce((max, w) => w.word.length > max ? w.word.length : max, 0)
       : 0;
@@ -815,7 +827,8 @@ export default function GameScreen() {
       signature,
       toggle: wordListContent ? { label: 'Words Found', content: wordListContent } : undefined,
       lifetime,
-      onMainMenu: closeResults,
+      onMainMenu: dailyResultsView ? closeDailyResults : handleBackToMenu,
+      onViewPuzzle: dailyResultsView ? undefined : viewPuzzle,
       onShare: handleShareResult,
       shareLabel: 'Share Result',
     };
@@ -938,6 +951,8 @@ export default function GameScreen() {
             </View>
           </View>
         </Pressable>
+
+        <ResultsPill visible={gameOver && resultsClosed} onPress={() => setScreen('results')} />
       </SafeAreaView>
     );
   }
