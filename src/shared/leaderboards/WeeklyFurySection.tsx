@@ -31,7 +31,7 @@ import { Segmented } from './Segmented';
 import { promptGameCenterSignIn, SIGN_IN_PROMPT } from './TodayLeaderboardCard';
 import { MEDAL_COLORS, PlaceMarker, RankMark, rankMarkFor } from './ui';
 import { useLeaderboard } from './useLeaderboard';
-
+import { topThenYou, WEEKLY_BOARD_TOP } from './visibleRows';
 
 // Before a week opens, on Your Fury and the home card.
 export const WEEKLY_NOT_OPEN = 'Weekly Fury opens Monday';
@@ -77,8 +77,9 @@ export const WeeklyFurySection: React.FC = () => {
   const dailies = breakdown ? breakdown.dailiesDone.reduce((a, b) => a + b, 0) : 0;
   const heroText = fmt(breakdown?.total ?? 0);
   const local = board?.local ?? null;
-  const rows = board?.rows ?? [];
-  const localShown = !!local && rows.some((r) => r.playerId === local.playerId);
+  // The weekly board shows the top 5 and then your own row, nothing in
+  // between (top 5 here; the per-game daily boards show the top 3).
+  const { top: rows, you } = topThenYou(board?.rows ?? [], local, WEEKLY_BOARD_TOP);
   const count = board?.totalPlayerCount ?? null;
   const signedIn = gc.status === 'signedIn';
 
@@ -102,10 +103,10 @@ export const WeeklyFurySection: React.FC = () => {
           {rows.map((row, i) => (
             <WeeklyRowView key={row.playerId} row={row} monday={monday} first={i === 0} />
           ))}
-          {local && !localShown && (
+          {you && (
             <>
               {rows.length > 0 && <GapRow />}
-              <WeeklyRowView row={local} monday={monday} first />
+              <WeeklyRowView row={you} monday={monday} first />
             </>
           )}
         </View>

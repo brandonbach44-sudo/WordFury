@@ -13,7 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { withOpacity } from '../../src/shared/ResultsScreen';
 import { useTheme } from '../../src/shared/ThemeContext';
-import { BoardRowView, GapRow, MessageRow } from '../../src/shared/leaderboards/BoardRows';
+import { BoardRowView, MessageRow } from '../../src/shared/leaderboards/BoardRows';
 import { BOARDS, isGameId, type GameId } from '../../src/shared/leaderboards/boards';
 import { FRIENDS_DENIED_HELP, useFriendsAccess } from '../../src/shared/leaderboards/friends';
 import { enableGameCenter } from '../../src/shared/leaderboards/gameCenter';
@@ -21,6 +21,7 @@ import { Podium } from '../../src/shared/leaderboards/Podium';
 import { Segmented } from '../../src/shared/leaderboards/Segmented';
 import { promptGameCenterSignIn, SIGN_IN_PROMPT } from '../../src/shared/leaderboards/TodayLeaderboardCard';
 import { useLeaderboard } from '../../src/shared/leaderboards/useLeaderboard';
+import { DAILY_BOARD_TOP, topThenYou } from '../../src/shared/leaderboards/visibleRows';
 
 type Day = 'today' | 'yesterday';
 type Scope = 'global' | 'friends';
@@ -60,8 +61,10 @@ export default function GameLeaderboardScreen() {
 
   const rows = board?.rows ?? [];
   const local = board?.local ?? null;
-  const listRows = rows.slice(3);
-  const localShown = !!local && rows.some((r) => r.playerId === local.playerId);
+  // The board shows the top 3 (the podium) and then your own row, nothing in
+  // between. GameKit returns your entry whatever your rank, so it shows even
+  // below the 25 rows fetched.
+  const { top: podiumRows, you } = topThenYou(rows, local, DAILY_BOARD_TOP);
   const count = board?.totalPlayerCount ?? null;
 
   let content: React.ReactNode;
@@ -137,18 +140,10 @@ export default function GameLeaderboardScreen() {
   } else {
     content = (
       <>
-        <Podium gameId={gameId} rows={rows} />
-        {(listRows.length > 0 || (local && !localShown)) && (
+        <Podium gameId={gameId} rows={podiumRows} />
+        {you && (
           <View style={[styles.card, styles.list, cardColors(background)]}>
-            {listRows.map((row, i) => (
-              <BoardRowView key={row.playerId} gameId={gameId} row={row} first={i === 0} />
-            ))}
-            {local && !localShown && (
-              <>
-                {listRows.length > 0 && <GapRow />}
-                <BoardRowView gameId={gameId} row={local} first />
-              </>
-            )}
+            <BoardRowView gameId={gameId} row={you} first />
           </View>
         )}
         {count !== null && (
