@@ -4,6 +4,7 @@
 // (src/anagrams/data/categories.ts) instead of the general word pool.
 
 import { router, useLocalSearchParams } from 'expo-router';
+import { useLeaveToMenu } from '../../src/shared/leaveToMenu';
 import React, { useState } from 'react';
 import { generateCategoryAnagrams } from '../../src/anagrams/utils/generator';
 import { ANAGRAMS_CATEGORIES, AnagramsCategoryId } from '../../src/anagrams/data/categories';
@@ -18,6 +19,7 @@ function resolveCategoryId(raw: string | string[] | undefined): AnagramsCategory
 }
 
 export default function AnagramsCategoryGameScreen() {
+  const leaveToMenu = useLeaveToMenu('/anagrams/categories');
   const params = useLocalSearchParams<{ category?: string }>();
   const categoryId = resolveCategoryId(params.category);
 
@@ -31,6 +33,7 @@ export default function AnagramsCategoryGameScreen() {
       mode="practice"
       categoryId={categoryId}
       onGoHome={() => router.back()}
+      onResultsMainMenu={leaveToMenu}
       onPlayAgain={() => {
         setPuzzle(generateCategoryAnagrams(categoryId));
         setKey((k) => k + 1);

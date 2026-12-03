@@ -79,6 +79,8 @@ type Props = {
   initialProgress?: DailyProgressState | null;
   initialPracticeProgress?: PracticeProgressState | null; // practice-only resume
   onGoHome: () => void;
+  /** Main Menu on the results: leaves with no transition (useLeaveToMenu). */
+  onResultsMainMenu: () => void;
   onPlayAgain?: () => void;
 };
 
@@ -97,6 +99,7 @@ const AnagramsPlayScreen: React.FC<Props> = ({
   initialProgress,
   initialPracticeProgress,
   onGoHome,
+  onResultsMainMenu,
   onPlayAgain,
 }) => {
   const { background } = useTheme();
@@ -902,7 +905,7 @@ const AnagramsPlayScreen: React.FC<Props> = ({
           setShowResult(false);
           onPlayAgain?.();
         }}
-        onGoHome={onGoHome}
+        onGoHome={onResultsMainMenu}
       />
     </SafeAreaView>
   );

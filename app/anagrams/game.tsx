@@ -2,6 +2,7 @@
 // Autosaves progress so returning mid-run resumes from where the player left off.
 
 import { router } from 'expo-router';
+import { useLeaveToMenu } from '../../src/shared/leaveToMenu';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { useTheme } from '../../src/shared/ThemeContext';
@@ -11,6 +12,7 @@ import AnagramsPlayScreen from '../../src/anagrams/screens/AnagramsPlayScreen';
 import { loadPracticeProgress, clearPracticeProgress, type PracticeProgressState } from '../../src/anagrams/utils/anagramsStorage';
 
 export default function AnagramsGameScreen() {
+  const leaveToMenu = useLeaveToMenu('/anagrams');
   const { background } = useTheme();
   const [key, setKey] = useState(0);
   const [puzzle, setPuzzle] = useState<AnagramPuzzle | null>(null);
@@ -59,6 +61,7 @@ export default function AnagramsGameScreen() {
       mode="practice"
       initialPracticeProgress={savedProgress}
       onGoHome={() => router.back()}
+      onResultsMainMenu={leaveToMenu}
       onPlayAgain={handlePlayAgain}
     />
   );

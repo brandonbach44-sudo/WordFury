@@ -1,6 +1,7 @@
 // app/anagrams/daily.tsx
 
 import { router } from 'expo-router';
+import { useLeaveToMenu } from '../../src/shared/leaveToMenu';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { useTheme } from '../../src/shared/ThemeContext';
@@ -16,6 +17,7 @@ import {
 import AnagramsPlayScreen from '../../src/anagrams/screens/AnagramsPlayScreen';
 
 export default function AnagramsDailyScreen() {
+  const leaveToMenu = useLeaveToMenu('/anagrams');
   const { background } = useTheme();
   const [lock, setLock] = useState<DailyLockState | null>(null);
   const [progress, setProgress] = useState<DailyProgressState | null>(null);
@@ -64,6 +66,7 @@ export default function AnagramsDailyScreen() {
       lockedResult={lock}
       initialProgress={progress}
       onGoHome={() => router.back()}
+      onResultsMainMenu={leaveToMenu}
     />
   );
 }
