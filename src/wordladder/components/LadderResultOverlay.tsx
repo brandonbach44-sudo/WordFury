@@ -6,7 +6,6 @@ import React from 'react';
 import { Share, StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '../../shared/ThemeContext';
-import { AchievementPopup, AchievementLike } from '../../shared/AchievementPopup';
 import { getGolfTerm } from '../utils/golfTerms';
 import { DailyRankMark } from '../../shared/leaderboards/ui';
 import { ResultsScreen, Card, type PillTriple, type LifetimeSpec } from '../../shared/ResultsScreen';
@@ -40,12 +39,6 @@ type Props = {
   onClose: () => void;
   onPlayAgain: () => void;
   onGoHome: () => void;
-  // Achievement toast to render inside this Modal (see AchievementPopup —
-  // native Modals always render above plain views, so a toast mounted only
-  // at the parent screen level would be hidden behind this overlay whenever
-  // both are visible at once, e.g. finishing the puzzle unlocks something).
-  achievements?: AchievementLike[];
-  onDismissAchievement?: () => void;
 };
 
 function buildTiles(word: string, length: number): string[] {
@@ -98,8 +91,6 @@ const LadderResultOverlay: React.FC<Props> = ({
   onClose,
   onPlayAgain,
   onGoHome,
-  achievements = [],
-  onDismissAchievement,
 }) => {
   const { background } = useTheme();
 
@@ -115,7 +106,6 @@ const LadderResultOverlay: React.FC<Props> = ({
     }
   };
   const TEXT = background.textColor ?? '#111827';
-  const CARD = background.cardColor ?? '#ffffff';
   const BORDER = background.borderColor ?? '#e5e7eb';
 
   const isDaily = mode === 'daily';
@@ -236,12 +226,6 @@ const LadderResultOverlay: React.FC<Props> = ({
       ) : (
         <ResultsScreen {...commonProps} onPlayAgain={onPlayAgain} />
       )}
-      <AchievementPopup
-        achievements={achievements}
-        onDismiss={onDismissAchievement ?? (() => {})}
-        backgroundColor={CARD}
-        textColor={TEXT}
-      />
     </>
   );
 };

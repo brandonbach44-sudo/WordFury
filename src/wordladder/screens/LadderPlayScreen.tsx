@@ -131,6 +131,11 @@ const LadderPlayScreen: React.FC<Props> = ({
   } | null>(null);
 
   const [pendingAchievements, setPendingAchievements] = useState<Achievement[]>([]);
+  // A finished ladder with new achievements shows their toast first and
+  // opens the results when it is dismissed (tapped or timed out). The toast
+  // is not a native modal, so it can't show over the results; opening both
+  // at once hid it under them. Same as Anagrams and Map Fury.
+  const resultsAfterToastRef = useRef(false);
 
   // Offset the start time backward by however much play time already
   // happened in a previous session, so the timer keeps counting up
@@ -311,10 +316,14 @@ const LadderPlayScreen: React.FC<Props> = ({
       hintsUsed: finalHints,
     };
     const newlyUnlocked = await checkLadderAchievements(result, stats);
-    if (newlyUnlocked.length > 0) setPendingAchievements((prev) => [...prev, ...newlyUnlocked]);
 
     setFinalStreaks({ current: streakCurrent, best: streakBest });
-    setShowResult(true);
+    if (newlyUnlocked.length > 0) {
+      resultsAfterToastRef.current = true;
+      setPendingAchievements((prev) => [...prev, ...newlyUnlocked]);
+    } else {
+      setShowResult(true);
+    }
   }
 
   const handleKeyPress = (key: string) => {
@@ -473,7 +482,7 @@ const LadderPlayScreen: React.FC<Props> = ({
     lines.push('', 'wordfury.app');
 
     return lines.join('\n');
-  }, [mode, displayChain, displaySteps, puzzle.par, isWin, shareTimeSeconds, shareHints, finalStreaks]);
+  }, [mode, displayChain, displaySteps, puzzle.par, isWin, outcome, shareTimeSeconds, shareHints, finalStreaks]);
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: background.backgroundColor }]}>
@@ -482,7 +491,13 @@ const LadderPlayScreen: React.FC<Props> = ({
       {/* Achievement Popup */}
       <AchievementPopup
         achievements={pendingAchievements}
-        onDismiss={() => setPendingAchievements([])}
+        onDismiss={() => {
+          setPendingAchievements([]);
+          if (resultsAfterToastRef.current) {
+            resultsAfterToastRef.current = false;
+            setShowResult(true);
+          }
+        }}
         backgroundColor={background.cardColor}
         textColor={background.textColor}
       />
@@ -725,8 +740,6 @@ const LadderPlayScreen: React.FC<Props> = ({
           onPlayAgain?.();
         }}
         onGoHome={onGoHome}
-        achievements={pendingAchievements}
-        onDismissAchievement={() => setPendingAchievements([])}
       />
     </SafeAreaView>
   );
