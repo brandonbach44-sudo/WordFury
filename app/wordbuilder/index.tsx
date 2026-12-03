@@ -40,6 +40,7 @@ import { TodayLeaderboardCard } from '../../src/shared/leaderboards/TodayLeaderb
 // Theme
 import { useTheme } from '../../src/shared/ThemeContext';
 import { ResultsScreen, Card, Pill } from '../../src/shared/ResultsScreen';
+import { ResultsPill } from '../../src/shared/ResultsPill';
 import Svg, { Circle } from 'react-native-svg';
 import { COLORS } from '../../src/shared/theme';
 import { maybeRequestReview } from '../../src/shared/reviewPrompt';
@@ -390,6 +391,12 @@ export default function WordBuilder() {
   const [message, setMessage] = useState('Tap letters to build words!');
   const [timeLeft, setTimeLeft] = useState(0);
   const [gameOver, setGameOver] = useState(false);
+  // The results were closed onto the finished board (View Puzzle or the X);
+  // the board stays locked and the Results pill brings the results back.
+  const [resultsClosed, setResultsClosed] = useState(false);
+  useEffect(() => {
+    if (gameOver) setResultsClosed(false);
+  }, [gameOver]);
   // Quick Play's (Blitz/Standard) results screen shows this instead of a
   // daily streak, which doesn't apply outside the Daily.
   const [roundsThisSession, setRoundsThisSession] = useState(0);
@@ -1104,7 +1111,7 @@ export default function WordBuilder() {
   };
 
   // ==================== GAME OVER SCREEN ====================
-  if (gameOver) {
+  if (gameOver && !resultsClosed) {
     const isDaily = gameMode === 'daily';
     const stats = getPossibleWordsStats(possibleWords);
     const modeLabel = !isDaily ? (gameMode === 'blitz' ? 'Blitz \u00b7 30s' : 'Standard \u00b7 60s') : undefined;
@@ -1150,7 +1157,8 @@ export default function WordBuilder() {
     const commonProps = {
       visible: true as const,
       gameName: 'WORDSMITH',
-      onClose: backToMenu,
+      onClose: () => setResultsClosed(true),
+      onViewPuzzle: () => setResultsClosed(true),
       title: isDaily ? "Daily Complete!" : "Time's Up!",
       subtitle: `${stats.totalFound} of ${stats.totalPossible} words \u00b7 ${score} points`,
       badge: modeLabel ? [modeLabel] : undefined,
@@ -1261,6 +1269,8 @@ export default function WordBuilder() {
             ))}
           </View>
         </View>
+
+        <ResultsPill visible={gameOver && resultsClosed} onPress={() => setResultsClosed(false)} />
       </SafeAreaView>
     );
   }
