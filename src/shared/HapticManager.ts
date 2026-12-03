@@ -276,6 +276,8 @@ class HapticManagerClass {
     /** Pinch hit the zoom-in or zoom-out limit (once per hit). */
     zoomLimit: () => this.light(),
     gameFinished: () => this.success(),
+    /** The game-over page's buttons (Results, Play again, Done, share). */
+    button: () => this.light(),
   };
 
   // ==================== WORDSMITH (unchanged) ====================

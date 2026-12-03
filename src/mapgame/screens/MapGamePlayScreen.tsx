@@ -8,12 +8,12 @@
 // (plan 6.4, 6.5 item 1). After round 5 a summary shows (the full results screen
 // comes in Phase 2).
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { LayoutChangeEvent, Pressable, StyleSheet, Text, View } from 'react-native';
+import { LayoutChangeEvent, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { router } from 'expo-router';
-import { ChevronLeft } from 'lucide-react-native';
+import { ChevronLeft, Share as ShareIcon } from 'lucide-react-native';
 import Animated, {
   FadeIn,
   useAnimatedStyle,
@@ -42,6 +42,7 @@ import {
   roundPoints,
 } from '../utils/scoring';
 import { RoundResult } from '../utils/storage';
+import { buildShareText } from '../utils/share';
 import type { FinishOutcome } from '../utils/finish';
 import type { Achievement } from '../utils/achievements';
 import { MapGameResults } from '../components/MapGameResults';
@@ -485,6 +486,7 @@ export function MapGamePlayScreen({
       {phase === 'done' && (
         <Summary
           mode={mode}
+          dateISO={dateISO}
           cities={cities}
           results={results}
           total={total}
@@ -530,10 +532,12 @@ export function MapGamePlayScreen({
  * Game over: the map game's own results page. The globe, which can still be
  * spun, twisted and zoomed, is framed above this panel with every guess
  * joined to its city (6.5 item 5); the rounds (tap one to spin the globe to
- * it); and a Results button for the Word Fury results.
+ * it); and a row of equal-width buttons (Results, Play again in Quick Play,
+ * Done) with a square share button on the right (plan 12 item 1).
  */
 function Summary({
   mode,
+  dateISO,
   cities,
   results,
   total,
@@ -545,6 +549,8 @@ function Summary({
   moreAchievements,
 }: {
   mode: 'daily' | 'practice';
+  /** The daily's date, for the share text. */
+  dateISO?: string;
   cities: City[];
   results: RoundResult[];
   total: number;
@@ -556,6 +562,22 @@ function Summary({
   /** Unlocked by this game beyond the popups (plan 11.2): one line, opening the achievements. */
   moreAchievements: number;
 }) {
+  // Every button in the row gets the same light tap.
+  const tap = (action?: () => void) => () => {
+    HapticManager.mapGame.button();
+    action?.();
+  };
+  // The same text the Word Fury results screen shares (MapGameResults).
+  const share = async () => {
+    try {
+      await Share.share({
+        message: buildShareText(results.map((r) => r.points), total, mode === 'daily' ? dateISO : undefined),
+      });
+    } catch {
+      // The share sheet was dismissed or unavailable.
+    }
+  };
+
   return (
     <Animated.View entering={FadeIn.duration(300)} style={[styles.summary, { paddingBottom: bottomInset + 16 }]}>
       <Text style={styles.summaryTitle}>{mode === 'daily' ? "Today's map" : 'Game over'}</Text>
@@ -591,21 +613,35 @@ function Summary({
       )}
       {mode === 'daily' && <Text style={styles.summaryNote}>New cities at midnight.</Text>}
       <View style={styles.summaryButtons}>
-        <Pressable style={styles.button} onPress={onShowResults}>
-          <Text style={styles.buttonText}>Results</Text>
+        <Pressable style={[styles.button, styles.buttonFlex]} onPress={tap(onShowResults)} accessibilityRole="button">
+          <Text style={styles.buttonText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>Results</Text>
         </Pressable>
         {mode === 'practice' && onPlayAgain && (
-          <Pressable style={[styles.button, styles.buttonStrong]} onPress={onPlayAgain}>
-            <Text style={[styles.buttonText, styles.buttonTextStrong]}>Play again</Text>
+          <Pressable
+            style={[styles.button, styles.buttonFlex, styles.buttonStrong]}
+            onPress={tap(onPlayAgain)}
+            accessibilityRole="button"
+          >
+            <Text style={[styles.buttonText, styles.buttonTextStrong]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>Play again</Text>
           </Pressable>
         )}
-        <Pressable style={styles.button} onPress={onExit}>
-          <Text style={styles.buttonText}>Done</Text>
+        <Pressable style={[styles.button, styles.buttonFlex]} onPress={tap(onExit)} accessibilityRole="button">
+          <Text style={styles.buttonText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>Done</Text>
+        </Pressable>
+        <Pressable
+          style={[styles.button, styles.buttonSquare]}
+          onPress={tap(share)}
+          accessibilityRole="button"
+          accessibilityLabel="Share result"
+        >
+          <ShareIcon size={20} color="#ffffff" />
         </Pressable>
       </View>
     </Animated.View>
   );
 }
+
+const BUTTON_HEIGHT = 44;
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#04060c' },
@@ -725,15 +761,21 @@ const styles = StyleSheet.create({
   summaryPts: { color: '#ffffff', fontSize: 15, fontWeight: '800', width: 40, textAlign: 'right', fontVariant: ['tabular-nums'] },
   summaryNote: { color: '#b8c4d9', fontSize: 13, textAlign: 'center', marginTop: 10 },
   moreAchievements: { color: '#ffd23f', fontSize: 14, fontWeight: '800', textAlign: 'center', marginTop: 10 },
-  summaryButtons: { flexDirection: 'row', gap: 10, justifyContent: 'center', marginTop: 14 },
+  summaryButtons: { flexDirection: 'row', gap: 10, marginTop: 14 },
+  // One fixed height so the text buttons and the square share button match.
   button: {
-    paddingHorizontal: 22,
-    paddingVertical: 11,
+    height: BUTTON_HEIGHT,
+    paddingHorizontal: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
     borderRadius: 14,
     backgroundColor: 'rgba(255,255,255,0.12)',
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: 'rgba(255,255,255,0.3)',
   },
+  // The text buttons split the row equally; the share button stays square.
+  buttonFlex: { flex: 1 },
+  buttonSquare: { width: BUTTON_HEIGHT, paddingHorizontal: 0 },
   buttonStrong: { backgroundColor: '#ffd23f', borderColor: '#ffd23f' },
   buttonText: { color: '#ffffff', fontSize: 16, fontWeight: '700' },
   buttonTextStrong: { color: '#1a1a1a' },
