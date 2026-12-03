@@ -115,6 +115,9 @@ const AnagramsPlayScreen: React.FC<Props> = ({
   const [roundResults, setRoundResults] = useState<RoundResult[]>(startingRoundResults);
   const [runStatus, setRunStatus] = useState<RunStatus>(alreadyLocked ? 'complete' : 'playing');
   const [showResult, setShowResult] = useState(alreadyLocked);
+  // Set once the results are closed onto the recap (View Puzzle or the X);
+  // from then on the Results pill brings them back.
+  const [resultsClosed, setResultsClosed] = useState(false);
   const [finalStreaks, setFinalStreaks] = useState<{ current: number | null; best: number | null }>({
     current: null,
     best: null,
@@ -877,7 +880,7 @@ const AnagramsPlayScreen: React.FC<Props> = ({
       )}
 
       <ResultsPill
-        visible={(runStatus === 'complete' || alreadyLocked) && !showResult}
+        visible={resultsClosed && !showResult}
         onPress={() => setShowResult(true)}
       />
 
@@ -897,6 +900,7 @@ const AnagramsPlayScreen: React.FC<Props> = ({
           // Just dismiss the overlay — the Round Recap above stays visible
           // instead of bouncing the player back to the menu.
           setShowResult(false);
+          setResultsClosed(true);
         }}
         onPlayAgain={() => {
           setShowResult(false);
