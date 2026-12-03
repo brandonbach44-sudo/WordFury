@@ -315,6 +315,7 @@ const WordSearchResultOverlay: React.FC<Props> = ({
     toggle: answerKeyContent ? { label: 'Answer Key', content: answerKeyContent } : undefined,
     lifetime,
     onMainMenu: onGoHome,
+    onViewPuzzle: onClose,
     onShare: handleShare,
     shareLabel: 'Share Result',
   };

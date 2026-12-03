@@ -2,6 +2,7 @@
 
 import { router } from 'expo-router';
 import { useLeaveToMenu } from '../shared/leaveToMenu';
+import { ResultsPill } from '../shared/ResultsPill';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Animated,
@@ -230,6 +231,9 @@ const PlayScreen: React.FC<PlayScreenProps> = ({
         }
       : null
   );
+  // The results the player closed onto the finished board (View Puzzle or
+  // the X), kept so the Results pill can bring them back.
+  const [closedResult, setClosedResult] = useState<ResultData | null>(null);
   const [lifetimeStats, setLifetimeStats] = useState<WordSearchStats | null>(null);
   const [pendingAchievements, setPendingAchievements] = useState<WSAchievement[]>([]);
   // A finished game with new achievements shows their toast first and opens
@@ -947,6 +951,7 @@ const PlayScreen: React.FC<PlayScreenProps> = ({
           roundsThisSession={roundsThisSession}
           nextDailySecondsRemaining={dailyCountdownSeconds}
           onClose={() => {
+            setClosedResult(resultData);
             setResultData(null);
             setBoardRevealed(true);
           }}
@@ -959,6 +964,8 @@ const PlayScreen: React.FC<PlayScreenProps> = ({
           foundWordTexts={gameState.foundWords.map(w => w.word)}
         />
       )}
+
+      <ResultsPill visible={!!closedResult && !resultData} onPress={() => setResultData(closedResult)} />
     </SafeAreaView>
   );
 };
