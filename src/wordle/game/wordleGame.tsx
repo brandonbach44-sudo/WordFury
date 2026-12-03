@@ -40,6 +40,7 @@ import {
 import { useTheme } from "../../shared/ThemeContext";
 import { getSemanticColors } from "../../shared/semanticColors";
 import { recordRejectedWord } from "../../shared/wordReports";
+import { lockEvaluationRows, showBoardAfterViewResult } from "../utils/dailyResultView";
 import { HapticManager } from "../../shared/HapticManager";
 
 import WordleResultOverlay from "../components/wordleResultoverlay";
@@ -752,6 +753,9 @@ export default function WordleGame() {
               typeof loadedLock.shareText === "string"
                 ? loadedLock.shareText
                 : undefined,
+            // Kept for View Result's closest-guess line.
+            guesses: Array.isArray(loadedLock.guesses) ? loadedLock.guesses : undefined,
+            evaluations: Array.isArray(loadedLock.evaluations) ? loadedLock.evaluations : undefined,
           });
           lockedToday = loadedLock.dateISO === getTodayISODate();
           todayLock = loadedLock;
@@ -905,14 +909,16 @@ export default function WordleGame() {
   const closeResult = useCallback(() => {
     setShowResult(false);
     // Opened from the menu without ever switching to the game screen (see
-    // openDailyResultFromMenu) -- reveal the completed board only now that
-    // the overlay is closing, not before, so it never flashes behind the
-    // overlay's opening slide.
-    if (overlayOrigin === "menu_view") {
+    // openDailyResultFromMenu). Reveal the board only if the one in memory is
+    // today's finished Daily, and only now that the overlay is closing, so it
+    // never flashes behind the overlay's opening slide. After a Quick Play
+    // (or an app restart onto a saved one) the player stays on the menu and
+    // that game is left untouched.
+    if (overlayOrigin === "menu_view" && showBoardAfterViewResult(gameMode, status)) {
       setScreen("game");
     }
     setOverlayOrigin("game_end");
-  }, [overlayOrigin]);
+  }, [overlayOrigin, gameMode, status]);
 
   const goToMenu = useCallback((tab: MenuTab = "play") => {
     setMenuTab(tab);
@@ -1075,13 +1081,12 @@ export default function WordleGame() {
   const openDailyResultFromMenu = useCallback(() => {
     if (!isDailyCompletedToday) return;
 
-    // Stay on the menu screen underneath -- switching to "game" here would
-    // mount the completed board a frame before the overlay finishes sliding
-    // up over it. closeResult() switches to "game" once the overlay closes,
-    // so the player still lands on their completed board rather than
-    // bouncing back to the menu.
-    setGameMode("daily");
-
+    // Stay on the menu screen underneath: switching to "game" here would
+    // mount the board a frame before the overlay finishes sliding up over
+    // it. Everything shown comes from today's saved lock; the live game
+    // (gameMode, board, a Quick Play in progress) is not touched. It used to
+    // switch gameMode to daily here, which relabeled a Quick Play board as
+    // the Daily and locked its keyboard.
     setOverlayOrigin("menu_view");
     setOverlayMode("daily");
     setOverlayStatus(dailyLock?.result ?? "lost");
@@ -1091,6 +1096,8 @@ export default function WordleGame() {
       typeof dailyLock?.timeSeconds === "number" ? dailyLock.timeSeconds : null
     );
     setOverlayShareText(dailyLock?.shareText ?? "");
+    // The closest-guess line on a lost Daily reads these.
+    setOverlayEvaluationRows(lockEvaluationRows(dailyLock?.evaluations));
     setShowResult(true);
   }, [dailyLock, isDailyCompletedToday]);
 
