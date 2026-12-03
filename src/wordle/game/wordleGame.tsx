@@ -44,6 +44,7 @@ import { lockEvaluationRows, showBoardAfterViewResult } from "../utils/dailyResu
 import { HapticManager } from "../../shared/HapticManager";
 
 import WordleResultOverlay from "../components/wordleResultoverlay";
+import { ResultsPill } from "../../shared/ResultsPill";
 import { WordleKey } from "../components/WordleKey";
 import { AchievementPopup } from "../../shared/AchievementPopup";
 import { FallingLetters } from "../../shared/FallingLetters";
@@ -580,6 +581,10 @@ export default function WordleGame() {
 
   // Result overlay state (can be opened either from game end or from Play menu "View Result")
   const [showResult, setShowResult] = useState(false);
+  // Set when the results close onto the finished board (View Puzzle or the
+  // X); the Results pill then brings them back. Cleared by a new game and
+  // by going to the menu, so the pill only follows a close.
+  const [resultsClosed, setResultsClosed] = useState(false);
   const [overlayOrigin, setOverlayOrigin] = useState<OverlayOrigin>("game_end");
   const [overlayMode, setOverlayMode] = useState<GameMode>("daily");
   const [overlayStatus, setOverlayStatus] = useState<"won" | "lost">("lost");
@@ -925,10 +930,17 @@ export default function WordleGame() {
     if (overlayOrigin === "menu_view" && showBoardAfterViewResult(gameMode, status)) {
       setScreen("game");
     }
+    setResultsClosed(true);
     setOverlayOrigin("game_end");
   }, [overlayOrigin, gameMode, status]);
 
+  // View Puzzle only where closing lands on the finished board. View Result
+  // from the menu without today's Daily in memory closes back to the menu,
+  // so it gets no View Puzzle button.
+  const canViewPuzzle = overlayOrigin !== "menu_view" || showBoardAfterViewResult(gameMode, status);
+
   const goToMenu = useCallback((tab: MenuTab = "play") => {
+    setResultsClosed(false);
     setMenuTab(tab);
     setScreen("menu");
   }, []);
@@ -1012,6 +1024,7 @@ export default function WordleGame() {
   const resetGameState = useCallback(
     (targetMode: GameMode) => {
       setGameMode(targetMode);
+      setResultsClosed(false);
 
       setGuesses([]);
       setEvaluations([]);
@@ -2402,8 +2415,10 @@ export default function WordleGame() {
           }}
           onPlayAgain={() => {
             if (overlayMode === "practice") {
-              resetGameState("practice");
+              // closeResult first: resetGameState then clears its
+              // resultsClosed, so the new game starts with no Results pill.
               closeResult();
+              resetGameState("practice");
               setScreen("game");
             }
           }}
@@ -2413,13 +2428,20 @@ export default function WordleGame() {
           }}
           onGoPractice={() => {
             closeResult();
+            setResultsClosed(false);
             startGame("practice");
           }}
           nextDailySecondsRemaining={overlayMode === "daily" && isDailyCompletedToday ? nextDailySeconds : null}
           shareText={overlayShareText}
           evaluationRows={overlayEvaluationRows}
+          onViewPuzzle={canViewPuzzle ? closeResult : undefined}
         />
       </View>
+
+      <ResultsPill
+        visible={screen === "game" && status !== "playing" && resultsClosed && !showResult}
+        onPress={() => setShowResult(true)}
+      />
 
       {/* ── DEFAULT VARIANT SELECTOR POPUP (mirrors Word Builder exactly) ── */}
       {selectedSkinForPopup === 'classic' && (

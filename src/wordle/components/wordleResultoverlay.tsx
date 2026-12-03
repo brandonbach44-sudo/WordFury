@@ -28,6 +28,8 @@ type Props = {
   onPlayAgain: () => void;
   onGoHome: () => void;
   onGoPractice: () => void;
+  /** View Puzzle; left out when closing would not land on the board. */
+  onViewPuzzle?: () => void;
   nextDailySecondsRemaining?: number | null;
   shareText?: string;
   evaluationRows?: CellState[][];
@@ -111,6 +113,7 @@ const WordleResultOverlay = ({
   onPlayAgain,
   onGoHome,
   onGoPractice,
+  onViewPuzzle,
   nextDailySecondsRemaining,
   shareText,
   evaluationRows,
@@ -251,6 +254,7 @@ const WordleResultOverlay = ({
     lifetime,
     extra: distribution,
     onMainMenu: onGoHome,
+    onViewPuzzle,
     onShare: hasThisGameData ? handleShare : undefined,
     shareLabel: "Share Result",
   };
