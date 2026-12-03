@@ -64,6 +64,10 @@ type BaseNewProps = {
   playAgainLabel?: string;
   onShare?: () => void;
   shareLabel?: string;
+  /** Adds a full-width "View Puzzle" button under the others. It does what
+   * the X does: closes the results onto the finished puzzle, where the
+   * game shows a ResultsPill to bring them back. */
+  onViewPuzzle?: () => void;
 };
 
 export type NewResultsScreenProps = BaseNewProps & CountdownOrPlayAgain;
@@ -291,6 +295,7 @@ const ResultsScreenV2: React.FC<NewResultsScreenProps> = ({
   playAgainLabel = 'Play Again',
   onShare,
   shareLabel = 'Share Result',
+  onViewPuzzle,
 }) => {
   const { background } = useTheme();
   const insets = useSafeAreaInsets();
@@ -482,6 +487,21 @@ const ResultsScreenV2: React.FC<NewResultsScreenProps> = ({
                 </Text>
               </Pressable>
             )}
+            {!!onViewPuzzle && (
+              <Pressable
+                style={({ pressed }) => [
+                  v2Styles.button,
+                  v2Styles.fullWidthButton,
+                  { borderColor: BORDER, backgroundColor: CARD, opacity: pressed ? 0.75 : 1 },
+                ]}
+                onPress={onViewPuzzle}
+                accessibilityRole="button"
+              >
+                <Text style={[v2Styles.buttonText, { color: TEXT }]} numberOfLines={1}>
+                  View Puzzle
+                </Text>
+              </Pressable>
+            )}
           </View>
         </View>
       </View>
@@ -569,6 +589,8 @@ const v2Styles = StyleSheet.create({
   // button's height, collapsing it to its padding with a clipped label.
   shareButton: { flex: 0, alignSelf: 'stretch', backgroundColor: '#22c55e', borderColor: '#22c55e', padding: 12 },
   shareRow: { marginTop: 10 },
+  // Same reason as shareButton: a column child, so no flex: 1.
+  fullWidthButton: { flex: 0, alignSelf: 'stretch', marginTop: 10 },
   shareButtonText: { color: '#ffffff' },
 });
 
