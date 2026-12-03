@@ -124,7 +124,7 @@ const GAMES = [
     icon: 'shuffle-outline' as const,
   },
   {
-    name: 'Map Game',
+    name: 'Map Fury',
     description: 'Spin the globe and pin the city',
     route: '/mapgame',
     accentColor: GAME_ACCENTS.mapgame,
@@ -314,7 +314,7 @@ export default function Home() {
     }, [enqueueDialog])
   );
 
-  // The one-time "new game" pop-up for the Map Game (plan 7.5): once per
+  // The one-time "new game" pop-up for Map Fury (plan 7.5): once per
   // device, to players who played before this build, never to a new install.
   // It waits its turn in the dialog queue like the other home pop-ups. The
   // decision is saved the moment it is queued, so it can never show twice.

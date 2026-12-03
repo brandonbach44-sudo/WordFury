@@ -292,7 +292,7 @@ export const BOARDS: { [G in GameId]: BoardDef<G> } = {
   hexhive,
   anagrams: scoreBoard('anagrams', 'wf.daily.anagrams', 'Anagrams', REAL_ATTEMPT.anagramsMinScore),
   // Brandon creates wf.daily.mapgame in App Store Connect before release.
-  mapgame: scoreBoard('mapgame', 'wf.daily.mapgame', 'Map Game', REAL_ATTEMPT.mapgameMinScore),
+  mapgame: scoreBoard('mapgame', 'wf.daily.mapgame', 'Map Fury', REAL_ATTEMPT.mapgameMinScore),
 };
 
 export function boardFor(gameId: GameId): BoardDef<GameId> {

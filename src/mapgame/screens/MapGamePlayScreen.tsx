@@ -422,7 +422,7 @@ export function MapGamePlayScreen({
         <Pressable hitSlop={12} onPress={onExit} style={styles.backButton} accessibilityLabel="Back">
           <ChevronLeft color="#ffffff" size={26} />
         </Pressable>
-        <Text style={styles.title}>{mode === 'daily' ? 'Daily Map Game' : 'Quick Play'}</Text>
+        <Text style={styles.title}>{mode === 'daily' ? 'Daily Map Fury' : 'Quick Play'}</Text>
         <View style={styles.backButton} />
       </View>
 

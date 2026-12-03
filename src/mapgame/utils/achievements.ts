@@ -56,7 +56,7 @@ const A = (
 
 export const MAPGAME_ACHIEVEMENTS: readonly Achievement[] = [
   // Getting started
-  A('mg_first_daily', 'First Flight', 'Finish your first Map Game daily', 'milestone', 1),
+  A('mg_first_daily', 'First Flight', 'Finish your first Map Fury daily', 'milestone', 1),
   A('mg_first_quick', 'Warm-Up Lap', 'Finish your first Quick Play game', 'milestone', 1),
   A('mg_first_perfect', 'Bullseye', 'Score a perfect pin (within 25 km)', 'milestone', 2),
   // Big games

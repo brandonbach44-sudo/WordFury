@@ -44,7 +44,7 @@ export const PLAYED_BEFORE_KEYS: readonly string[] = [
 ];
 
 export const ANNOUNCEMENT = {
-  title: 'New game: Map Game',
+  title: 'New game: Map Fury',
   message: 'Spin the globe and pin the city. Five cities a day, and the closer your pin, the bigger your score.',
   confirmText: 'Play now',
   cancelText: 'Later',

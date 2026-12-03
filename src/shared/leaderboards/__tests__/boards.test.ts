@@ -22,7 +22,7 @@ describe('board ids', () => {
   });
 });
 
-describe('Map Game', () => {
+describe('Map Fury', () => {
   const b = BOARDS.mapgame;
   it('ranks by score out of 1,000', () => {
     expect(b.encode({ score: 812 })).toBe(812);

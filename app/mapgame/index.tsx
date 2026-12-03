@@ -1,6 +1,6 @@
 // app/mapgame/index.tsx
 //
-// Map Game menu (plan 7.3), laid out like the other games' menus: a Play /
+// Map Fury menu (plan 7.3), laid out like the other games' menus: a Play /
 // Stats switcher that swipes, the daily card (Play, Continue, or today's
 // result with share and the countdown), Today's leaderboard, Quick Play, How
 // to Play with "See example", then stats, the daily calendar and
@@ -276,7 +276,7 @@ export default function MapGameMenuScreen() {
           <Text style={[styles.backText, { color: background.secondaryText }]}>← Games</Text>
         </TouchableOpacity>
         <View style={styles.titleWrap} pointerEvents="box-none">
-          <Text style={[styles.title, { color: background.textColor }]}>Map Game</Text>
+          <Text style={[styles.title, { color: background.textColor }]}>Map Fury</Text>
         </View>
         <View style={styles.headerPlaceholder} />
       </View>
@@ -327,7 +327,7 @@ export default function MapGameMenuScreen() {
                 { backgroundColor: background.cardColor, borderColor: finishedToday ? ACCENT : background.borderColor },
               ]}
             >
-              <Text style={[styles.dailyTitle, { color: background.textColor }]}>Daily Map Game</Text>
+              <Text style={[styles.dailyTitle, { color: background.textColor }]}>Daily Map Fury</Text>
               <Text style={[styles.dailySubtitle, { color: background.secondaryText }]}>{formatDisplayDate()}</Text>
 
               {finishedToday && (
@@ -445,7 +445,7 @@ export default function MapGameMenuScreen() {
               <ActivityIndicator color={ACCENT} style={{ marginTop: 20 }} />
             ) : anyGames && stats && life ? (
               <>
-                <Text style={[styles.sectionTitle, { color: background.textColor }]}>Daily Map Game</Text>
+                <Text style={[styles.sectionTitle, { color: background.textColor }]}>Daily Map Fury</Text>
                 <BoxRow
                   background={background}
                   items={[
@@ -514,7 +514,7 @@ export default function MapGameMenuScreen() {
               </>
             ) : (
               <Text style={[styles.emptyText, { color: background.secondaryText }]}>
-                No stats yet. Play a Map Game to get started!
+                No stats yet. Play Map Fury to get started!
               </Text>
             )}
 

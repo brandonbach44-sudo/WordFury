@@ -47,7 +47,7 @@ import {
 // build version like it did before (screen said 0.1.0, app.json said 1.0.0).
 const APP_VERSION = Constants.expoConfig?.version ?? '1.0.0';
 
-/** Attribution the Map Game's data requires (GeoNames is CC BY 4.0). */
+/** Attribution Map Fury's data requires (GeoNames is CC BY 4.0). */
 const MAP_GAME_CREDITS =
   'City data from GeoNames (geonames.org), CC BY 4.0. Earth imagery: NASA Earth Observatory. Country shapes: Natural Earth.';
 
@@ -57,9 +57,9 @@ const WHATS_NEW = [
     version: '1.2.0',
     date: 'December 2026',
     changes: [
-      'New game: Map Game. Spin the globe and pin the city, five cities a day',
-      'Map Game Quick Play, daily leaderboard, Fury points, streaks and achievements',
-      'A Perfect Day now includes the Map Game, once you have played it or after its first week',
+      'New game: Map Fury. Spin the globe and pin the city, five cities a day',
+      'Map Fury Quick Play, daily leaderboard, Fury points, streaks and achievements',
+      'A Perfect Day now includes Map Fury, once you have played it or after its first week',
     ],
   },
   {
@@ -555,7 +555,7 @@ export const SettingsScreen: React.FC = () => {
             <ChevronRight size={20} color={background.secondaryText} />
           </TouchableOpacity>
 
-          {/* Required attributions for the Map Game's data (plan 7.6). */}
+          {/* Required attributions for Map Fury's data (plan 7.6). */}
           <View
             style={[
               styles.linkRow,

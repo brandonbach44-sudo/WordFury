@@ -56,7 +56,7 @@ export const GAME_LABELS: Record<GameId, string> = {
   wordladder: 'Word Ladder',
   hexhive: 'Hex Hive',
   anagrams: 'Anagrams',
-  mapgame: 'Map Game',
+  mapgame: 'Map Fury',
 };
 
 export const ALL_GAME_IDS: GameId[] = Object.keys(GAME_LABELS) as GameId[];

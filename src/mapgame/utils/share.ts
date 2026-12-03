@@ -18,11 +18,11 @@ export function shortDate(dateISO: string): string {
 }
 
 /**
- * "Word Fury Map Game, Dec 1" / squares / "812 / 1000" for the daily;
+ * "Map Fury, Dec 1" / squares / "812 / 1000" for the daily;
  * Quick Play has no date.
  */
 export function buildShareText(roundPoints: number[], total: number, dateISO?: string): string {
-  const title = dateISO ? `Word Fury Map Game, ${shortDate(dateISO)}` : 'Word Fury Map Game, Quick Play';
+  const title = dateISO ? `Map Fury, ${shortDate(dateISO)}` : 'Map Fury, Quick Play';
   return `${title}\n${roundPoints.map(roundSquare).join('')}\n${total} / ${MAX_GAME_SCORE}`;
 }
 

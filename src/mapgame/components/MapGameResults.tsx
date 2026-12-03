@@ -105,7 +105,7 @@ export function MapGameResults(props: Props) {
 
   const common = {
     visible,
-    gameName: 'MAP GAME',
+    gameName: 'MAP FURY',
     onClose: props.onClose,
     title: isDaily ? "Today's map" : 'Game over',
     subtitle: isDaily ? formatDisplayDate() : undefined,
