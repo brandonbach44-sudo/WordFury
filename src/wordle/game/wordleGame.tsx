@@ -2456,11 +2456,14 @@ export default function WordleGame() {
                 {KEYBOARD_ROWS.map((row, rowIndex) => renderKeyboardRow(row, rowIndex))}
               </View>
 
+              {/* Hidden (space kept) on a finished board, where the Results
+                  pill sits in its place. */}
               <Pressable
                 onPress={submitGuess}
+                disabled={status !== "playing"}
                 style={({ pressed }) => [
                   styles.enterButton,
-                  { borderColor: BORDER, backgroundColor: CARD, opacity: pressed ? 0.75 : 1 },
+                  { borderColor: BORDER, backgroundColor: CARD, opacity: status !== "playing" ? 0 : pressed ? 0.75 : 1 },
                 ]}
               >
                 <Text style={[styles.enterText, { color: TEXT }]}>ENTER</Text>
