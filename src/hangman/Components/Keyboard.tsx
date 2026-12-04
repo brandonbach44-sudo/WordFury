@@ -170,8 +170,9 @@ export const Keyboard: React.FC<KeyboardProps> = ({
         })}
       </View>
 
-      {/* Enter Button */}
-      <View style={styles.enterContainer}>
+      {/* Enter Button. Hidden (space kept) on a finished board, where the
+          Results pill sits in its place. */}
+      <View style={[styles.enterContainer, disabled && { opacity: 0 }]} pointerEvents={disabled ? 'none' : 'auto'}>
         <Pressable
           onPress={onEnter}
           disabled={disabled || !selectedLetter}
