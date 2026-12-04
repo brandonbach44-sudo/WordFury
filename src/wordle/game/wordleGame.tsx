@@ -40,7 +40,7 @@ import {
 import { useTheme } from "../../shared/ThemeContext";
 import { getSemanticColors } from "../../shared/semanticColors";
 import { recordRejectedWord } from "../../shared/wordReports";
-import { lockEvaluationRows, showBoardAfterViewResult } from "../utils/dailyResultView";
+import { lockEvaluationRows, savedDailyBoard, showBoardAfterViewResult, type SavedDailyBoard } from "../utils/dailyResultView";
 import { HapticManager } from "../../shared/HapticManager";
 
 import WordleResultOverlay from "../components/wordleResultoverlay";
@@ -585,6 +585,10 @@ export default function WordleGame() {
   // X); the Results pill then brings them back. Cleared by a new game and
   // by going to the menu, so the pill only follows a close.
   const [resultsClosed, setResultsClosed] = useState(false);
+  // Today's finished Daily rebuilt from its saved lock, shown read-only when
+  // View Result from the menu closes and the board in memory is not that
+  // Daily (after an app restart, or a Quick Play since). Never the live game.
+  const [savedBoard, setSavedBoard] = useState<SavedDailyBoard | null>(null);
   const [overlayOrigin, setOverlayOrigin] = useState<OverlayOrigin>("game_end");
   const [overlayMode, setOverlayMode] = useState<GameMode>("daily");
   const [overlayStatus, setOverlayStatus] = useState<"won" | "lost">("lost");
@@ -927,20 +931,29 @@ export default function WordleGame() {
     // never flashes behind the overlay's opening slide. After a Quick Play
     // (or an app restart onto a saved one) the player stays on the menu and
     // that game is left untouched.
-    if (overlayOrigin === "menu_view" && showBoardAfterViewResult(gameMode, status)) {
-      setScreen("game");
+    if (overlayOrigin === "menu_view") {
+      if (showBoardAfterViewResult(gameMode, status)) {
+        setScreen("game");
+      } else {
+        // Not in memory: show the saved one, read-only, over the menu.
+        setSavedBoard(savedDailyBoard(dailyLock));
+      }
     }
     setResultsClosed(true);
     setOverlayOrigin("game_end");
-  }, [overlayOrigin, gameMode, status]);
+  }, [overlayOrigin, gameMode, status, dailyLock]);
 
-  // View Puzzle only where closing lands on the finished board. View Result
-  // from the menu without today's Daily in memory closes back to the menu,
-  // so it gets no View Puzzle button.
-  const canViewPuzzle = overlayOrigin !== "menu_view" || showBoardAfterViewResult(gameMode, status);
+  // View Puzzle wherever closing lands on a finished board: the live one, or
+  // the saved Daily. Only a Daily finished on an older build (no saved
+  // guesses) has neither, and closes back to the menu.
+  const canViewPuzzle =
+    overlayOrigin !== "menu_view" ||
+    showBoardAfterViewResult(gameMode, status) ||
+    savedDailyBoard(dailyLock) !== null;
 
   const goToMenu = useCallback((tab: MenuTab = "play") => {
     setResultsClosed(false);
+    setSavedBoard(null);
     setMenuTab(tab);
     setScreen("menu");
   }, []);
@@ -1594,6 +1607,65 @@ export default function WordleGame() {
     );
   };
 
+  // Today's finished Daily from its saved lock: static tiles, no keyboard,
+  // ← Back to the menu. The Results pill (rendered with the others) reopens
+  // the results.
+  const renderSavedBoard = (board: SavedDailyBoard) => (
+    <View style={styles.gameTopArea}>
+      <View style={styles.gameHeader}>
+        <Pressable onPress={() => goToMenu("play")} hitSlop={8}>
+          <Text style={[styles.gameBackText, { color: SUBTEXT }]}>← Back</Text>
+        </Pressable>
+        <Text style={[styles.modeTitle, { color: SUBTEXT }]}>Daily Challenge</Text>
+        <View style={styles.gameHeaderSpacer} />
+      </View>
+      <View style={{ height: 30 }} />
+      <View style={styles.grid}>
+        {Array.from({ length: ROWS }).map((_, rowIndex) => (
+          <View key={`saved-row-${rowIndex}`} style={styles.row}>
+            {Array.from({ length: COLS }).map((__, colIndex) => {
+              const letter = board.guesses[rowIndex]?.[colIndex] ?? "";
+              const state = board.rows[rowIndex]?.[colIndex] ?? "empty";
+              let bg = letter ? CARD : "transparent";
+              let border = BORDER;
+              let color = TEXT;
+              if (state === "correct") {
+                bg = COLOR_CORRECT;
+                border = COLOR_CORRECT_BORDER;
+                color = "#f9fafb";
+              } else if (state === "present") {
+                bg = COLOR_PRESENT;
+                border = COLOR_PRESENT_BORDER;
+                color = COLOR_PRESENT_TEXT;
+              } else if (state === "absent") {
+                bg = "#9ca3af";
+                border = "#6b7280";
+                color = "#111827";
+              }
+              return (
+                <View
+                  key={`saved-${rowIndex}-${colIndex}`}
+                  style={[styles.tileContainer, { width: TILE_SIZE, height: TILE_SIZE, marginHorizontal: TILE_GAP / 2 }]}
+                >
+                  <View style={[styles.tileFace, { borderRadius: TILE_RADIUS, backgroundColor: bg, borderColor: border }]}>
+                    <Text style={[styles.tileText, { color }]}>{letter.toUpperCase()}</Text>
+                  </View>
+                </View>
+              );
+            })}
+          </View>
+        ))}
+      </View>
+      <View style={styles.statusArea}>
+        <Text style={[styles.statusText, { color: SUBTEXT }]}>
+          {board.won
+            ? `You solved it in ${board.guesses.length} guess${board.guesses.length === 1 ? "" : "es"}.`
+            : "Out of guesses."}
+        </Text>
+      </View>
+    </View>
+  );
+
   const renderKeyboardRow = (row: string[], rowIndex: number) => {
     const weights = row.map((k) => (k === "BACK" ? 1.6 : 1));
     const totalWeight = weights.reduce((a, b) => a + b, 0);
@@ -1811,7 +1883,9 @@ export default function WordleGame() {
       />
       <View style={[styles.container, { backgroundColor: BG }]}>
         {/* MENU (Play / Stats) */}
-        {screen === "menu" ? (
+        {savedBoard ? (
+          renderSavedBoard(savedBoard)
+        ) : screen === "menu" ? (
           <>
             <FallingLetters />
             {/* Header (matches other games) */}
@@ -2439,7 +2513,7 @@ export default function WordleGame() {
       </View>
 
       <ResultsPill
-        visible={screen === "game" && status !== "playing" && resultsClosed && !showResult}
+        visible={(!!savedBoard || (screen === "game" && status !== "playing")) && resultsClosed && !showResult}
         onPress={() => setShowResult(true)}
       />
 
