@@ -432,7 +432,14 @@ export default function WordBuilder() {
     score: number;
     foundCount: number;
     possibleWords: PossibleWord[] | null;
+    /** Today's letters (null when never cached) and the words found, for
+     * View Puzzle's read-only saved-Daily screen. */
+    letters: string[] | null;
+    words: string[];
   } | null>(null);
+  // View Puzzle from View Results: today's finished Daily rebuilt from the
+  // stored result and cached letters, read-only and apart from the live game.
+  const [viewingSavedDaily, setViewingSavedDaily] = useState(false);
   const [equippedTier, setEquippedTier] = useState<TierName>('default');
   const [equippedVariant, setEquippedVariant] = useState<number>(1);
 
@@ -1001,6 +1008,8 @@ export default function WordBuilder() {
       score: todayResult.score,
       foundCount: todayResult.words.length,
       possibleWords,
+      letters: cachedLetters ? cachedLetters.letters : null,
+      words: todayResult.words,
     });
     setShowDailyResultModal(true);
   };
@@ -1110,6 +1119,82 @@ export default function WordBuilder() {
     );
   };
 
+  // View Results from the menu (see the comment where it renders). A function
+  // so the saved-Daily screen can render it too.
+  // Closing View Results lands on the saved Daily when its letters are known;
+  // without them (older build, storage cleared) it closes to the menu.
+  function viewSavedDaily() {
+    setShowDailyResultModal(false);
+    if (dailyResultsView?.letters) setViewingSavedDaily(true);
+  }
+
+  function renderDailyResultsModal() {
+    if (!showDailyResultModal || !dailyResultsView) return null;
+    const foundCount = dailyResultsView.foundCount;
+    // null when today's letters were never cached (older build, or
+    // storage cleared) -- show what is actually known (found count,
+    // score) rather than a possible/completion figure recomputed from
+    // nothing, which would read as 0 of 0.
+    const viewStats = dailyResultsView.possibleWords
+      ? getPossibleWordsStats(dailyResultsView.possibleWords)
+      : null;
+    const viewFoundEntries = dailyResultsView.possibleWords?.filter((w) => w.found) ?? [];
+    const viewLongest = viewFoundEntries.length > 0
+      ? viewFoundEntries.reduce((longest, w) => (w.word.length > longest.word.length ? w : longest), viewFoundEntries[0])
+      : null;
+    const viewWordListContent = dailyResultsView.possibleWords && dailyResultsView.possibleWords.length > 0 ? (
+      <View>
+        {dailyResultsView.possibleWords.map((item) => (
+          <View key={item.word} style={styles.wordListRow}>
+            <Text
+              style={[
+                styles.wordListWord,
+                { color: item.found ? background.accentColor : background.secondaryText },
+              ]}
+            >
+              {item.word}
+            </Text>
+            <Text style={[styles.wordListPoints, { color: background.secondaryText }]}>
+              {item.score} pts
+            </Text>
+          </View>
+        ))}
+      </View>
+    ) : null;
+
+    return (
+      <ResultsScreen
+        visible
+        gameName="WORDSMITH"
+        onClose={viewSavedDaily}
+        title="Daily Complete!"
+        subtitle={viewStats
+          ? `${viewStats.totalFound} of ${viewStats.totalPossible} words · ${dailyResultsView.score} points`
+          : `${foundCount} word${foundCount === 1 ? '' : 's'} · ${dailyResultsView.score} points`}
+        hero={{ label: 'Score', value: dailyResultsView.score.toLocaleString() }}
+        heroCorner={<DailyRankMark gameId="wordsmith" visible />}
+        signature={renderWordsmithRing({
+          found: viewStats ? viewStats.totalFound : foundCount,
+          possible: viewStats ? viewStats.totalPossible : null,
+          longestWord: viewLongest?.word ?? null,
+          fourthStat: { label: 'Streak', value: `${dailyChallenge?.dailyStreak ?? 0}` },
+        })}
+        toggle={viewWordListContent ? { label: 'Possible Words', content: viewWordListContent } : undefined}
+        countdown={{ label: 'Next daily in', value: countdownToNextDaily }}
+        // Opened from the Wordsmith menu, so Main Menu closes back to it,
+        // like Main Menu on the end-of-game results. Leaving for the Games
+        // grid here showed the Wordsmith menu on the way out.
+        onMainMenu={() => {
+          setShowDailyResultModal(false);
+          setViewingSavedDaily(false);
+        }}
+        onViewPuzzle={dailyResultsView.letters ? viewSavedDaily : undefined}
+        onShare={shareDailyFromMenu}
+        shareLabel="Share Result"
+      />
+    );
+  }
+
   // ==================== GAME OVER SCREEN ====================
   if (gameOver && !resultsClosed) {
     const isDaily = gameMode === 'daily';
@@ -1180,6 +1265,63 @@ export default function WordBuilder() {
       <ResultsScreen {...commonProps} heroCorner={<DailyRankMark gameId="wordsmith" visible />} />
     ) : (
       <ResultsScreen {...commonProps} onPlayAgain={() => startPracticeGame(gameMode as 'blitz' | 'standard', letterCount)} />
+    );
+  }
+
+  // ==================== SAVED DAILY (View Puzzle) ====================
+  if (gameMode === 'menu' && viewingSavedDaily && dailyResultsView?.letters) {
+    const savedLetters = dailyResultsView.letters;
+    const n = savedLetters.length;
+    const savedTileSize = n <= 6 ? Math.floor((width - 90) / 3) : Math.floor((width - 70) / 4);
+    const firstRow = n <= 6 ? 3 : 4;
+    const savedRows = [
+      Array.from({ length: firstRow }, (_, i) => i),
+      Array.from({ length: n - firstRow }, (_, i) => i + firstRow),
+    ];
+    return (
+      <SafeAreaView style={[styles.gameplayContainer, dynamicStyles.container]}>
+        <StatusBar barStyle={background.statusBar === 'light' ? 'light-content' : 'dark-content'} />
+        <View style={styles.header}>
+          <TouchableOpacity onPress={() => setViewingSavedDaily(false)}>
+            <Text style={[styles.backButton, dynamicStyles.textSecondary]}>← Back</Text>
+          </TouchableOpacity>
+          <Text style={[styles.timer, dynamicStyles.text]}>Daily</Text>
+          <Text style={[styles.scoreText, { color: background.accentColor }]}>{dailyResultsView.score} pts</Text>
+        </View>
+        <View style={{ flex: 1 }} />
+        <View style={styles.letterGrid}>
+          {savedRows.map((row, rowIndex) => (
+            <View key={rowIndex} style={styles.letterRow}>
+              {row.map((index) => (
+                <GameTile
+                  key={index}
+                  letter={savedLetters[index]}
+                  index={index}
+                  isSelected={false}
+                  selectionOrder={null}
+                  onPress={() => {}}
+                  tileSize={savedTileSize}
+                  tierName={equippedTier}
+                  variant={equippedVariant}
+                  appBg={background.backgroundColor}
+                />
+              ))}
+            </View>
+          ))}
+        </View>
+        <View style={styles.foundWordsSection}>
+          <Text style={[styles.foundWordsTitle, dynamicStyles.textSecondary]}>Found: {dailyResultsView.words.length}</Text>
+          <View style={styles.foundWordsWrap}>
+            {dailyResultsView.words.map((word) => (
+              <View key={word} style={[styles.foundWordBadgeSmall, { borderColor: background.accentColor }]}>
+                <Text style={[styles.foundWordTextSmall, { color: background.accentColor }]}>{word.toUpperCase()}</Text>
+              </View>
+            ))}
+          </View>
+        </View>
+        <ResultsPill visible={!showDailyResultModal} onPress={() => setShowDailyResultModal(true)} />
+        {renderDailyResultsModal()}
+      </SafeAreaView>
     );
   }
 
@@ -1775,67 +1917,7 @@ export default function WordBuilder() {
           complete. Routed through the same shared ResultsScreen every other
           game uses, driven by openDailyResultsModal's fresh storage read
           (dailyResultsView), never by live round state. */}
-      {showDailyResultModal && dailyResultsView && (() => {
-        const foundCount = dailyResultsView.foundCount;
-        // null when today's letters were never cached (older build, or
-        // storage cleared) -- show what is actually known (found count,
-        // score) rather than a possible/completion figure recomputed from
-        // nothing, which would read as 0 of 0.
-        const viewStats = dailyResultsView.possibleWords
-          ? getPossibleWordsStats(dailyResultsView.possibleWords)
-          : null;
-        const viewFoundEntries = dailyResultsView.possibleWords?.filter((w) => w.found) ?? [];
-        const viewLongest = viewFoundEntries.length > 0
-          ? viewFoundEntries.reduce((longest, w) => (w.word.length > longest.word.length ? w : longest), viewFoundEntries[0])
-          : null;
-        const viewWordListContent = dailyResultsView.possibleWords && dailyResultsView.possibleWords.length > 0 ? (
-          <View>
-            {dailyResultsView.possibleWords.map((item) => (
-              <View key={item.word} style={styles.wordListRow}>
-                <Text
-                  style={[
-                    styles.wordListWord,
-                    { color: item.found ? background.accentColor : background.secondaryText },
-                  ]}
-                >
-                  {item.word}
-                </Text>
-                <Text style={[styles.wordListPoints, { color: background.secondaryText }]}>
-                  {item.score} pts
-                </Text>
-              </View>
-            ))}
-          </View>
-        ) : null;
-
-        return (
-          <ResultsScreen
-            visible
-            gameName="WORDSMITH"
-            onClose={() => setShowDailyResultModal(false)}
-            title="Daily Complete!"
-            subtitle={viewStats
-              ? `${viewStats.totalFound} of ${viewStats.totalPossible} words · ${dailyResultsView.score} points`
-              : `${foundCount} word${foundCount === 1 ? '' : 's'} · ${dailyResultsView.score} points`}
-            hero={{ label: 'Score', value: dailyResultsView.score.toLocaleString() }}
-            heroCorner={<DailyRankMark gameId="wordsmith" visible />}
-            signature={renderWordsmithRing({
-              found: viewStats ? viewStats.totalFound : foundCount,
-              possible: viewStats ? viewStats.totalPossible : null,
-              longestWord: viewLongest?.word ?? null,
-              fourthStat: { label: 'Streak', value: `${dailyChallenge?.dailyStreak ?? 0}` },
-            })}
-            toggle={viewWordListContent ? { label: 'Possible Words', content: viewWordListContent } : undefined}
-            countdown={{ label: 'Next daily in', value: countdownToNextDaily }}
-            // Opened from the Wordsmith menu, so Main Menu closes back to it,
-            // like Main Menu on the end-of-game results. Leaving for the Games
-            // grid here showed the Wordsmith menu on the way out.
-            onMainMenu={() => setShowDailyResultModal(false)}
-            onShare={shareDailyFromMenu}
-            shareLabel="Share Result"
-          />
-        );
-      })()}
+      {renderDailyResultsModal()}
     </SafeAreaView>
   );
 }
