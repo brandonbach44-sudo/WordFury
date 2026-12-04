@@ -154,6 +154,9 @@ export interface DailyChallengeStats {
   // Seconds the last Daily took, counted only while the app was open.
   // Breaks ties on the leaderboard between players with the same misses.
   lastElapsedSeconds: number;
+  // Every letter guessed in the last Daily, so View Puzzle can show the
+  // finished board later. Empty for a Daily finished before 1.2.0.
+  lastGuessedLetters: string[];
 }
 
 const STORAGE_KEY = 'hangman_daily_challenge_stats';
@@ -167,6 +170,7 @@ const defaultStats: DailyChallengeStats = {
   gamesPlayed: 0,
   dailyWins: 0,
   lastElapsedSeconds: 0,
+  lastGuessedLetters: [],
 };
 
 export async function loadDailyStats(): Promise<DailyChallengeStats> {
@@ -189,6 +193,7 @@ export async function saveDailyResult(
   word: string,
   incorrectCount: number = 0,
   elapsedSeconds: number = 0,
+  guessedLetters: string[] = [],
 ): Promise<{ stats: DailyChallengeStats; wrote: boolean }> {
   const stats = await loadDailyStats();
   const today = getTodayDateString();
@@ -208,6 +213,7 @@ export async function saveDailyResult(
     gamesPlayed: stats.gamesPlayed + 1,
     dailyWins: (stats.dailyWins || 0) + (result === 'won' ? 1 : 0),
     lastElapsedSeconds: Math.max(0, Math.round(elapsedSeconds)),
+    lastGuessedLetters: guessedLetters,
   };
   await saveDailyStats(newStats);
   return { stats: newStats, wrote: true };
@@ -376,4 +382,20 @@ export async function saveHangmanDailyHistoryEntry(entry: HangmanDailyHistoryEnt
     const history = await loadHangmanDailyHistory();
     await AsyncStorage.setItem(HANGMAN_DAILY_HISTORY_KEY, JSON.stringify({ ...history, [entry.dateISO]: entry }));
   } catch (e) { console.warn('saveHangmanDailyHistoryEntry error', e); }
+}
+
+/**
+ * The finished Daily's word as View Puzzle shows it: guessed letters (and
+ * spaces and punctuation) shown, the rest blank. A Daily finished before the
+ * guessed letters were saved shows the whole word when it was won; when it
+ * was lost the board's own reveal fills in the missing letters.
+ */
+export function savedDailyDisplayWord(word: string, guessed: string[], won: boolean): string[] {
+  const g = guessed.map((l) => l.toLowerCase());
+  return word.split('').map((char) => {
+    if (char === ' ') return ' ';
+    if (!/[a-zA-Z]/.test(char)) return char;
+    if (won && g.length === 0) return char;
+    return g.includes(char.toLowerCase()) ? char : '_';
+  });
 }

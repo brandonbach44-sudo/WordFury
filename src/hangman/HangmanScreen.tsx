@@ -39,6 +39,7 @@ import {
   getTodayDateString,
   loadDailyStats,
   saveDailyResult,
+  savedDailyDisplayWord,
   pickDailyCategory,
   pickDailyWordFromCategory,
   loadDailyProgress,
@@ -301,6 +302,9 @@ export default function HangmanScreen() {
   // The daily's results were closed onto the finished board (View Puzzle or
   // the X); the Results pill brings them back. Cleared on leaving.
   const [dailyResultsClosed, setDailyResultsClosed] = useState(false);
+  // View Puzzle from the menu's View Results: today's finished Daily rebuilt
+  // from its saved stats, read-only and apart from the live game.
+  const [viewingSavedDaily, setViewingSavedDaily] = useState(false);
   // A Quick Play game's result card waits for its achievement check: with
   // new achievements their toast shows first and the card opens when it is
   // dismissed (tapped or timed out). The card is a native modal and the
@@ -450,7 +454,10 @@ export default function HangmanScreen() {
         const result = isWon ? 'won' : 'lost';
         const elapsedSeconds = dailyClock.stop();
         liveDailyProgressRef.current = null;
-        const saved = await saveDailyResult(result, dailyWord, incorrectGuesses.length, elapsedSeconds);
+        const saved = await saveDailyResult(result, dailyWord, incorrectGuesses.length, elapsedSeconds, [
+          ...correctGuesses,
+          ...incorrectGuesses,
+        ]);
         if (saved.wrote) {
           submitDaily('hangman', {
             won: result === 'won',
@@ -1031,6 +1038,89 @@ export default function HangmanScreen() {
     );
   }
 
+  // Today's finished Daily, from the menu's View Results. Closing it (View
+  // Puzzle or the X) lands on the saved board when there is one.
+  const savedDailyAvailable =
+    !!dailyStats && dailyStats.lastPlayedDate === getTodayDateString() && !!dailyStats.lastDailyWord;
+  const viewSavedDaily = () => {
+    setShowDailyPopup(false);
+    if (savedDailyAvailable) setViewingSavedDaily(true);
+  };
+  function renderMenuDailyPopup() {
+    if (!showDailyPopup || !dailyStats || playingDaily) return null;
+    return (
+      <DailyChallengePopup
+        visible={true}
+        won={dailyStats.lastDailyResult === 'won'}
+        word={dailyStats.lastDailyWord || ''}
+        category={'Daily Challenge'}
+        streak={dailyStats.streak || 0}
+        bestStreak={dailyStats.bestStreak || 0}
+        incorrectCount={dailyStats.lastIncorrectCount ?? 0}
+        maxAttempts={6}
+        onBackToMenu={() => {
+          setShowDailyPopup(false);
+          setViewingSavedDaily(false);
+        }}
+        onClose={viewSavedDaily}
+        onViewPuzzle={savedDailyAvailable ? viewSavedDaily : undefined}
+      />
+    );
+  }
+
+  // Saved Daily: the word, figure and keyboard as the Daily ended. Locked;
+  // ← Back to the menu, the Results pill back to the results.
+  if (viewingSavedDaily && savedDailyAvailable && dailyStats) {
+    const savedWord = dailyStats.lastDailyWord;
+    const savedWon = dailyStats.lastDailyResult === 'won';
+    const guessed = (dailyStats.lastGuessedLetters ?? []).map((l) => l.toLowerCase());
+    const inWord = (l: string) => savedWord.toLowerCase().includes(l.toLowerCase());
+    return (
+      <SafeAreaView style={[styles.container, { backgroundColor: background.backgroundColor }]}>
+        <StatusBar barStyle={background.statusBar === 'light' ? 'light-content' : 'dark-content'} />
+        <View style={styles.header}>
+          <TouchableOpacity style={styles.backButton} onPress={() => setViewingSavedDaily(false)}>
+            <Text style={[styles.backButtonText, { color: background.secondaryText }]}>← Back</Text>
+          </TouchableOpacity>
+          <Text style={[styles.title, { color: background.textColor }]}>Hangman</Text>
+          <View style={styles.headerPlaceholder} />
+        </View>
+        <View style={styles.figureContainer}>
+          <HangmanFigure
+            incorrectGuesses={dailyStats.lastIncorrectCount ?? 0}
+            maxAttempts={6}
+            isWon={savedWon}
+            isLost={!savedWon}
+            figureSkin="classic"
+            gallowsSkin="default"
+          />
+        </View>
+        <WordDisplay
+          displayWord={savedDailyDisplayWord(savedWord, guessed, savedWon)}
+          isWon={savedWon}
+          isLost={!savedWon}
+          actualWord={savedWord}
+        />
+        {guessed.length > 0 && (
+          <View style={styles.keyboardContainer}>
+            <Keyboard
+              selectedLetter={null}
+              onKeyPress={() => {}}
+              onEnter={() => {}}
+              onBack={() => {}}
+              isLetterGuessed={(l) => guessed.includes(l.toLowerCase())}
+              isLetterCorrect={(l) => guessed.includes(l.toLowerCase()) && inWord(l)}
+              isLetterIncorrect={(l) => guessed.includes(l.toLowerCase()) && !inWord(l)}
+              disabled
+            />
+          </View>
+        )}
+        <ResultsPill visible={!showDailyPopup} onPress={() => setShowDailyPopup(true)} />
+        {renderMenuDailyPopup()}
+      </SafeAreaView>
+    );
+  }
+
   // Main Menu
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: background.backgroundColor }]} edges={['top', 'left', 'right']}>
@@ -1466,20 +1556,7 @@ export default function HangmanScreen() {
       </View>
 
       {/* Daily Results Popup (when viewing from menu after already played) */}
-      {showDailyPopup && dailyStats && !playingDaily && (
-        <DailyChallengePopup
-          visible={true}
-          won={dailyStats.lastDailyResult === 'won'}
-          word={dailyStats.lastDailyWord || ''}
-          category={'Daily Challenge'}
-          streak={dailyStats.streak || 0}
-          bestStreak={dailyStats.bestStreak || 0}
-          incorrectCount={dailyStats.lastIncorrectCount ?? 0}
-          maxAttempts={6}
-          onBackToMenu={() => setShowDailyPopup(false)}
-          onClose={() => setShowDailyPopup(false)}
-        />
-      )}
+      {renderMenuDailyPopup()}
     </SafeAreaView>
   );
 }
