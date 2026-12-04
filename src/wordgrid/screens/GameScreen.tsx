@@ -78,7 +78,9 @@ import {
 
 const { width } = Dimensions.get('window');
 
-type Screen = 'menu' | 'game' | 'results';
+// savedDaily: today's finished Daily rebuilt from saved data (View Puzzle
+// after the menu's View Results), read-only and apart from the live game.
+type Screen = 'menu' | 'game' | 'results' | 'savedDaily';
 type GameMode = 'quick' | 'daily';
 type MenuTab = 'play' | 'stats';
 
@@ -260,6 +262,8 @@ export default function GameScreen() {
   // The results were closed onto the finished board (View Puzzle or the X);
   // the Results pill on the board brings them back. Cleared when a round ends.
   const [resultsClosed, setResultsClosed] = useState(false);
+  // Today's Daily grid for the savedDaily screen (seeded by the date).
+  const savedDailyGrid = useMemo(() => (screen === 'savedDaily' ? generateDailyGrid() : []), [screen]);
   const [feedbacks, setFeedbacks] = useState<Feedback[]>([]);
   const feedbackKeyRef = useRef(0);
   const gridRef = useRef<GridWithGestureHandle>(null);
@@ -746,13 +750,17 @@ export default function GameScreen() {
     // A Daily finished before its words were saved: score and count only.
     const wordsUnknown = !!dailyResultsView && dailyResultsView.foundWords === null;
     // The round that just ended closes onto its finished board (locked, since
-    // gameOver stays set). Today's Daily reopened from the menu has no board
-    // in memory, so it closes back to the menu as before.
+    // gameOver stays set). Today's Daily reopened from the menu closes onto
+    // that Daily rebuilt from saved data (savedDaily), never the live game.
     const viewPuzzle = () => {
+      if (dailyResultsView) {
+        setScreen('savedDaily');
+        return;
+      }
       setResultsClosed(true);
       setScreen('game');
     };
-    const closeResults = dailyResultsView ? closeDailyResults : viewPuzzle;
+    const closeResults = viewPuzzle;
     const bestLen = shownWords.length > 0
       ? shownWords.reduce((max, w) => w.word.length > max ? w.word.length : max, 0)
       : 0;
@@ -828,7 +836,7 @@ export default function GameScreen() {
       toggle: wordListContent ? { label: 'Words Found', content: wordListContent } : undefined,
       lifetime,
       onMainMenu: dailyResultsView ? closeDailyResults : handleBackToMenu,
-      onViewPuzzle: dailyResultsView ? undefined : viewPuzzle,
+      onViewPuzzle: viewPuzzle,
       onShare: handleShareResult,
       shareLabel: 'Share Result',
     };
@@ -841,6 +849,46 @@ export default function GameScreen() {
       />
     ) : (
       <ResultsScreen {...commonProps} onPlayAgain={handlePlayAgain} />
+    );
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // SAVED DAILY: today's finished Daily, read-only. The grid is the day's
+  // (generateDailyGrid is seeded by the date) and the words are the ones
+  // saved when it finished. Back goes to the menu; the pill reopens results.
+  // ─────────────────────────────────────────────────────────────────────────
+  if (screen === 'savedDaily' && dailyResultsView) {
+    const savedWords = dailyResultsView.foundWords;
+    return (
+      <SafeAreaView style={[styles.container, { backgroundColor: bg.backgroundColor }]}>
+        <StatusBar barStyle={bg.statusBar === 'dark' ? 'dark-content' : 'light-content'} />
+        <View style={styles.gameHeader}>
+          <TouchableOpacity onPress={closeDailyResults} activeOpacity={0.6} hitSlop={10}>
+            <Text style={[styles.backText, { color: bg.secondaryText }]}>← Back</Text>
+          </TouchableOpacity>
+          <Text style={[styles.timerText, { color: bg.textColor }]}>Daily</Text>
+          <Text style={[styles.scoreText, { color: background.accentColor }]}>{dailyResultsView.score} pts</Text>
+        </View>
+        <View style={{ flex: 1 }} />
+        <View style={styles.gridWrapper}>
+          <GridWithGesture grid={savedDailyGrid} onPathComplete={() => {}} disabled />
+        </View>
+        <View style={styles.foundWordsSection}>
+          <Text style={[styles.foundWordsTitle, { color: bg.secondaryText }]}>
+            Found: {dailyResultsView.wordsCount}
+          </Text>
+          {!!savedWords && (
+            <View style={styles.foundWordsWrap}>
+              {savedWords.slice(0, 24).map((item) => (
+                <View key={item.word} style={[styles.foundWordBadge, { borderColor: background.accentColor }]}>
+                  <Text style={[styles.foundWordText, { color: background.accentColor }]}>{item.word.toUpperCase()}</Text>
+                </View>
+              ))}
+            </View>
+          )}
+        </View>
+        <ResultsPill visible onPress={() => setScreen('results')} />
+      </SafeAreaView>
     );
   }
 
