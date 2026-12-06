@@ -28,7 +28,7 @@ export class GameRound {
     return this.grid;
   }
 
-  submitPath(path: Position[], options?: { isStreak?: boolean; isAllTile?: boolean; isLongestWord?: boolean }) {
+  submitPath(path: Position[], options?: { isStreak?: boolean; isAllTile?: boolean }) {
     const { word, valid } = validatePath(this.grid, path);
     if (valid) {
       const points = calculateWordScore(word, options);
