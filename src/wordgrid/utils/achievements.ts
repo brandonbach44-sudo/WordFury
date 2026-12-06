@@ -21,15 +21,14 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'games_500', category: 'games_played', name: 'Grid Master',      description: 'Play 500 games' },
 
   // Single-game score milestones
-  { id: 'score_500', category: 'score_milestone', name: 'Warming Up',   description: 'Score 500+ in one game' },
-  { id: 'score_1000', category: 'score_milestone', name: 'On Fire',      description: 'Score 1,000+ in one game' },
-  // The ids above 1,000 keep their original numbers so existing unlocks
-  // carry over; the thresholds were lowered to what a 60 second round can
-  // actually reach (see SCORE_THRESHOLDS).
-  { id: 'score_2000', category: 'score_milestone', name: 'Century Club', description: 'Score 1,500+ in one game' },
-  { id: 'score_4000', category: 'score_milestone', name: 'Rising Star',  description: 'Score 2,500+ in one game' },
-  { id: 'score_6000', category: 'score_milestone', name: 'Word King',    description: 'Score 3,500+ in one game' },
-  { id: 'score_10000', category: 'score_milestone', name: 'Diamond Mind', description: 'Score 5,000+ in one game' },
+  // The ids keep their original numbers so existing unlocks carry over; the
+  // thresholds follow the scoring (see SCORE_THRESHOLDS).
+  { id: 'score_500', category: 'score_milestone', name: 'Warming Up',   description: 'Score 1,000+ in one game' },
+  { id: 'score_1000', category: 'score_milestone', name: 'On Fire',      description: 'Score 2,000+ in one game' },
+  { id: 'score_2000', category: 'score_milestone', name: 'Century Club', description: 'Score 3,000+ in one game' },
+  { id: 'score_4000', category: 'score_milestone', name: 'Rising Star',  description: 'Score 5,000+ in one game' },
+  { id: 'score_6000', category: 'score_milestone', name: 'Word King',    description: 'Score 7,500+ in one game' },
+  { id: 'score_10000', category: 'score_milestone', name: 'Diamond Mind', description: 'Score 10,000+ in one game' },
 
   // Words per game milestones
   { id: 'wpg_5', category: 'words_per_game', name: 'Word Scout',   description: 'Find 5+ words in one game' },
@@ -58,14 +57,18 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'lifetime_1000000', category: 'lifetime_score',  name: 'Diamond',   description: 'Reach 1,000,000 lifetime score' },
 ];
 
-/** Single-game score thresholds. A strong round lands around 2,000 to 4,000. */
-const SCORE_THRESHOLDS: [number, string][] = [
-  [500, 'score_500'],
-  [1000, 'score_1000'],
-  [1500, 'score_2000'],
-  [2500, 'score_4000'],
-  [3500, 'score_6000'],
-  [5000, 'score_10000'],
+/**
+ * Single-game score thresholds, raised in 1.2.1 with the new scoring (longer
+ * words worth much more, Grid Buster, Hot Streak), which scores a round about
+ * 1.4 to 2.4 times what the old scoring did. Anything already unlocked stays.
+ */
+export const SCORE_THRESHOLDS: [number, string][] = [
+  [1000, 'score_500'],
+  [2000, 'score_1000'],
+  [3000, 'score_2000'],
+  [5000, 'score_4000'],
+  [7500, 'score_6000'],
+  [10000, 'score_10000'],
 ];
 
 // ── Storage ────────────────────────────────────────────────
@@ -177,9 +180,10 @@ export async function checkAchievements(
 
 /**
  * Grants any single-game score achievement the player's best game already
- * earns. The thresholds were lowered, so a player whose high score beat a new
- * threshold before the change gets it here, once: tryUnlock skips anything
- * already unlocked, so later calls return nothing and show no card.
+ * earns. The thresholds were lowered in 1.0.1, so a player whose high score
+ * beat a new threshold before that gets it here, once: tryUnlock skips
+ * anything already unlocked, so later calls return nothing and show no card.
+ * The 1.2.1 rise never takes anything away: it only grants.
  */
 export async function recheckScoreAchievements(highScore: number): Promise<Achievement[]> {
   const data = await load();
