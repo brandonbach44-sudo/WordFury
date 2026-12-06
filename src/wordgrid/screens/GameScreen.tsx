@@ -62,7 +62,7 @@ import {
   WORDGRID_DAILY_SECONDS,
 } from '../utils/dailyChallenge';
 import { validatePath, type Position } from '../utils/pathFinder';
-import { GRID_BUSTER_BONUS, scoreRoundWord } from '../utils/scoring';
+import { basePoints, GRID_BUSTER_BONUS, scoreRoundWord } from '../utils/scoring';
 import { formatMultiplier, NO_STREAK, STREAK_WINDOW_MS, type HotStreak } from '../utils/hotStreak';
 import { longestWordLength } from '../utils/gridSolver';
 import {
@@ -88,6 +88,9 @@ type GameMode = 'quick' | 'daily';
 type MenuTab = 'play' | 'stats';
 
 const ROUND_DURATION = WORDGRID_DAILY_SECONDS;
+
+// The point table on How to Play. Words stop at 8 letters in play.
+const POINTS_TABLE: [number, number][] = [3, 4, 5, 6, 7, 8].map((n) => [n, basePoints(n)]);
 
 type Feedback = { points: number; success: boolean; alreadyFound?: boolean; bonus?: string; key: number };
 
@@ -1168,15 +1171,37 @@ export default function GameScreen() {
               <Text style={[styles.rulesTitle, { color: bg.textColor }]}>How to Play</Text>
               {[
                 'Swipe across adjacent letters to form a word',
-                'Letters must connect — horizontally, vertically, or diagonally',
+                'Letters must connect horizontally, vertically, or diagonally',
                 'Each letter can only be used once per word',
                 'Words must be 3 or more letters long',
-                'Score big with long words and rare letters (Q, Z, J, X)',
               ].map((rule, i) => (
                 <View key={i} style={styles.ruleItem}>
                   <Text style={[styles.ruleNumber, { color: background.accentColor }]}>{i + 1}</Text>
                   <Text style={[styles.ruleText, { color: bg.secondaryText }]}>{rule}</Text>
                 </View>
+              ))}
+
+              <Text style={[styles.rulesSubtitle, { color: bg.textColor }]}>Points</Text>
+              <Text style={[styles.ruleText, { color: bg.secondaryText }]}>
+                Longer words are worth much more, so one long word beats a handful of short ones.
+              </Text>
+              <View style={styles.pointsTable}>
+                {POINTS_TABLE.map(([letters, points]) => (
+                  <View key={letters} style={[styles.pointsRow, { borderColor: bg.borderColor }]}>
+                    <Text style={[styles.pointsLetters, { color: bg.secondaryText }]}>{letters} letters</Text>
+                    <Text style={[styles.pointsValue, { color: bg.textColor }]}>{points.toLocaleString()}</Text>
+                  </View>
+                ))}
+              </View>
+              {[
+                ['Rare letters', 'Each Q, Z, J or X in a word adds 100.'],
+                ['Grid Buster', `Find a word as long as the longest word hidden in the grid for +${GRID_BUSTER_BONUS}. Once per round.`],
+                ['Hot Streak', 'Find words of 4 or more letters within 4 seconds of each other and each one is worth more: x1.1, then x1.2, up to x1.5. Wait longer than 4 seconds and it starts again at x1.0. 3-letter words do not count toward it, and do not end it either.'],
+              ].map(([name, text]) => (
+                <Text key={name} style={[styles.ruleText, styles.bonusRule, { color: bg.secondaryText }]}>
+                  <Text style={{ color: bg.textColor, fontWeight: '800' }}>{name}: </Text>
+                  {text}
+                </Text>
               ))}
             </View>
 
@@ -1368,6 +1393,17 @@ const styles = StyleSheet.create({
   ruleItem: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 12 },
   ruleNumber: { fontSize: 18, fontWeight: 'bold', width: 28 },
   ruleText: { fontSize: 14, flex: 1, lineHeight: 20 },
+  rulesSubtitle: { fontSize: 16, fontWeight: 'bold', marginTop: 8, marginBottom: 6 },
+  pointsTable: { marginVertical: 10 },
+  pointsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingVertical: 5,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  pointsLetters: { fontSize: 14 },
+  pointsValue: { fontSize: 14, fontWeight: '700' },
+  bonusRule: { marginTop: 8 },
 
   // ── Stats tab ──
   statsContainer: {
