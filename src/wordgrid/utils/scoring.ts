@@ -1,4 +1,5 @@
 // src/wordgrid/utils/scoring.ts
+import { advanceHotStreak, streakMultiplier, type HotStreak } from './hotStreak';
 
 // Rare letters earn a bonus each time they appear in a word.
 const RARE_LETTERS = new Set(['Q', 'Z', 'J', 'X']);
@@ -40,16 +41,45 @@ function rareLetterBonus(word: string): number {
   return bonus;
 }
 
-// Main scoring function
+// Main scoring function. The Hot Streak multiplier applies to the whole word
+// (length, rare letters, all-tile) and the result is rounded to the nearest 10.
 export function calculateWordScore(
   word: string,
   options?: {
-    isStreak?: boolean;  // 3 words in 8 seconds
-    isAllTile?: boolean; // word uses all tiles in grid
+    isAllTile?: boolean;   // word uses all tiles in grid
+    streakSteps?: number;  // Hot Streak tenths: 3 means x1.3
   }
 ): number {
   let score = basePoints(word.length) + rareLetterBonus(word);
-  if (options?.isStreak) score += 250;
   if (options?.isAllTile) score += ALL_TILE_BONUS;
+  const steps = options?.streakSteps ?? 0;
+  if (steps > 0) score = Math.round((score * streakMultiplier(steps)) / 10) * 10;
   return score;
+}
+
+/**
+ * Scores a valid word found during a round: points (with the Hot Streak),
+ * whether it earns Grid Buster, and the streak to carry to the next word.
+ * The round score goes up by points + gridBusterBonus.
+ */
+export function scoreRoundWord(
+  word: string,
+  round: {
+    isAllTile?: boolean;
+    longestInGrid: number;
+    gridBusterAwarded: boolean;
+    streak: HotStreak;
+    now: number;
+  }
+): { points: number; gridBuster: boolean; gridBusterBonus: number; streakSteps: number; streak: HotStreak } {
+  const { streak, steps } = advanceHotStreak(round.streak, word.length, round.now);
+  const points = calculateWordScore(word, { isAllTile: round.isAllTile, streakSteps: steps });
+  const gridBuster = earnsGridBuster(word.length, round.longestInGrid, round.gridBusterAwarded);
+  return {
+    points,
+    gridBuster,
+    gridBusterBonus: gridBuster ? GRID_BUSTER_BONUS : 0,
+    streakSteps: steps,
+    streak,
+  };
 }

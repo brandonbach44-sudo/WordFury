@@ -62,7 +62,8 @@ import {
   WORDGRID_DAILY_SECONDS,
 } from '../utils/dailyChallenge';
 import { validatePath, type Position } from '../utils/pathFinder';
-import { calculateWordScore, earnsGridBuster, GRID_BUSTER_BONUS } from '../utils/scoring';
+import { GRID_BUSTER_BONUS, scoreRoundWord } from '../utils/scoring';
+import { formatMultiplier, NO_STREAK, STREAK_WINDOW_MS, type HotStreak } from '../utils/hotStreak';
 import { longestWordLength } from '../utils/gridSolver';
 import {
   loadWordGridStats,
@@ -262,6 +263,25 @@ export default function GameScreen() {
   // Worked out whenever the grid changes (new round, Daily, or a restored
   // round); never shown to the player.
   const gridLongest = useMemo(() => longestWordLength(grid), [grid]);
+  // Hot Streak. The ref drives scoring (it must be current between renders);
+  // streakSteps is what the header shows, and drops back to x1.0 once the
+  // 4-second window passes with no 4+ letter word.
+  const hotStreakRef = useRef<HotStreak>(NO_STREAK);
+  const [streakSteps, setStreakSteps] = useState(0);
+  const streakFadeRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const resetHotStreak = useCallback(() => {
+    hotStreakRef.current = NO_STREAK;
+    if (streakFadeRef.current) clearTimeout(streakFadeRef.current);
+    streakFadeRef.current = null;
+    setStreakSteps(0);
+  }, []);
+  // A new grid is a new round (Quick Play, Daily, Play Again, or restored).
+  useEffect(() => {
+    resetHotStreak();
+  }, [grid, resetHotStreak]);
+  useEffect(() => () => {
+    if (streakFadeRef.current) clearTimeout(streakFadeRef.current);
+  }, []);
   const [foundWordSet, setFoundWordSet] = useState<Set<string>>(new Set());
   const [timeLeft, setTimeLeft] = useState(ROUND_DURATION);
   const [gameOver, setGameOver] = useState(false);
@@ -428,13 +448,20 @@ export default function GameScreen() {
 
       if (valid && !foundWordSet.has(word)) {
         const isAllTile = path.length === 16;
-        const points = calculateWordScore(word, { isAllTile });
-        const gridBuster = earnsGridBuster(
-          word.length,
-          gridLongest,
-          foundWords.some((w) => w.gridBuster)
-        );
-        const bonus = gridBuster ? GRID_BUSTER_BONUS : 0;
+        const { points, gridBuster, gridBusterBonus: bonus, streakSteps: steps, streak } = scoreRoundWord(word, {
+          isAllTile,
+          longestInGrid: gridLongest,
+          gridBusterAwarded: foundWords.some((w) => w.gridBuster),
+          streak: hotStreakRef.current,
+          now: Date.now(),
+        });
+        if (streak !== hotStreakRef.current) {
+          // A 4+ letter word: show its multiplier, and fade it after the window.
+          hotStreakRef.current = streak;
+          setStreakSteps(steps);
+          if (streakFadeRef.current) clearTimeout(streakFadeRef.current);
+          streakFadeRef.current = setTimeout(() => setStreakSteps(0), STREAK_WINDOW_MS);
+        }
 
         setScore((prev) => prev + points + bonus);
         setFoundWords((prev) => [gridBuster ? { word, points, gridBuster } : { word, points }, ...prev]);
@@ -469,6 +496,7 @@ export default function GameScreen() {
   useEffect(() => {
     if (!gameOver) return;
     setResultsClosed(false);
+    resetHotStreak();
     (async () => {
       const finalScore = score;
       const finalFoundWords = foundWords;
@@ -925,7 +953,17 @@ export default function GameScreen() {
             <Text style={[styles.timerText, { color: timerColor }, timeLeft <= 10 && styles.timerWarning]}>
               {formatTime(timeLeft)}
             </Text>
-            <Text style={[styles.scoreText, { color: background.accentColor }]}>{score} pts</Text>
+            <View style={styles.scoreWrap}>
+              {/* Always laid out so the score does not jump when it appears. */}
+              <Text
+                style={[styles.streakText, { color: background.accentColor, opacity: streakSteps > 0 ? 1 : 0 }]}
+                accessibilityElementsHidden={streakSteps === 0}
+                accessibilityLabel={`Hot Streak ${formatMultiplier(streakSteps)}`}
+              >
+                {formatMultiplier(streakSteps)}
+              </Text>
+              <Text style={[styles.scoreText, { color: background.accentColor }]}>{score} pts</Text>
+            </View>
           </View>
 
           {/* Spacer pushes grid toward middle/bottom for thumb reach -- also
@@ -1405,6 +1443,15 @@ const styles = StyleSheet.create({
   scoreText: {
     fontSize: 18,
     fontWeight: '600',
+  },
+  scoreWrap: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+  },
+  streakText: {
+    fontSize: 13,
+    fontWeight: '800',
+    marginRight: 6,
   },
   gridWrapper: {
     alignItems: 'center',
