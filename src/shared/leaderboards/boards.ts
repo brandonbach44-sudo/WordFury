@@ -288,7 +288,12 @@ export const BOARDS: { [G in GameId]: BoardDef<G> } = {
   furdle,
   wordsmith: scoreBoard('wordsmith', 'wf.daily.wordsmith', 'Wordsmith', REAL_ATTEMPT.wordsmithMinScore),
   hangman,
-  wordgrid: scoreBoard('wordgrid', 'wf.daily.wordgrid', 'Word Grid', REAL_ATTEMPT.wordgridMinScore),
+  // A new board in 1.2.1: the new scoring is on a different scale, so it can't
+  // share a board with 1.2.0 scores. Everything (posting, the daily board,
+  // the home card, Fury placement, the recap) goes through this id. The old
+  // wf.daily.wordgrid is never read; a score 1.2.0 queued before the update
+  // still posts there, never here.
+  wordgrid: scoreBoard('wordgrid', 'wf.daily.wordgrid2', 'Word Grid', REAL_ATTEMPT.wordgridMinScore),
   wordsearch,
   wordladder,
   hexhive,

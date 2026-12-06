@@ -8,7 +8,7 @@ describe('board ids', () => {
       'wf.daily.furdle',
       'wf.daily.wordsmith',
       'wf.daily.hangman',
-      'wf.daily.wordgrid',
+      'wf.daily.wordgrid2',
       'wf.daily.wordsearch',
       'wf.daily.wordladder',
       'wf.daily.hexhive',
