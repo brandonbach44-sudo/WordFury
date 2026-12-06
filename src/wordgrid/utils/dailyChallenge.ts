@@ -171,7 +171,10 @@ export async function saveDailyWordGridResult(
 
 const DAILY_RESULT_WORDS_KEY = 'wordgrid_daily_result_words_v1';
 
-export type WordGridFoundWord = { word: string; points: number };
+// gridBuster marks the word that earned the Grid Buster bonus (a word as long
+// as the longest in the grid). Its points do not include the bonus; the round
+// score does.
+export type WordGridFoundWord = { word: string; points: number; gridBuster?: boolean };
 
 export interface WordGridDailyResultWords {
   dateISO: string;
@@ -234,7 +237,7 @@ const PROGRESS_KEY = 'wordgrid_daily_progress';
 
 export interface WordGridDailyProgress {
   dateISO: string; // YYYY-MM-DD — progress from a different day is stale/ignored
-  foundWords: { word: string; points: number }[];
+  foundWords: WordGridFoundWord[];
   score: number;
   // Epoch ms the round started. The daily clock keeps running while the app
   // is closed, so time left is always derived from this (src/shared/dailyClock).
@@ -288,7 +291,7 @@ const QUICKPLAY_PROGRESS_KEY = 'wordgrid_quickplay_progress';
 
 export interface WordGridQuickPlayProgress {
   grid: string[][];
-  foundWords: { word: string; points: number }[];
+  foundWords: WordGridFoundWord[];
   score: number;
   timeLeft: number;
 }

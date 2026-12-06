@@ -57,11 +57,13 @@ import {
   type DailyWordGridStats,
   type WordGridDailyResultsView,
   type WordGridDailyProgress,
+  type WordGridFoundWord,
   useCountdownToMidnight,
   WORDGRID_DAILY_SECONDS,
 } from '../utils/dailyChallenge';
 import { validatePath, type Position } from '../utils/pathFinder';
-import { calculateWordScore } from '../utils/scoring';
+import { calculateWordScore, earnsGridBuster, GRID_BUSTER_BONUS } from '../utils/scoring';
+import { longestWordLength } from '../utils/gridSolver';
 import {
   loadWordGridStats,
   updateStatsAfterGame,
@@ -86,7 +88,7 @@ type MenuTab = 'play' | 'stats';
 
 const ROUND_DURATION = WORDGRID_DAILY_SECONDS;
 
-type Feedback = { points: number; success: boolean; alreadyFound?: boolean; key: number };
+type Feedback = { points: number; success: boolean; alreadyFound?: boolean; bonus?: string; key: number };
 
 // ─── Stats Card (matches WordBuilder) ────────────────────────────────────────
 
@@ -255,7 +257,11 @@ export default function GameScreen() {
   // ── Game state ────────────────────────────────────────────────────────────
   const [grid, setGrid] = useState<string[][]>(() => generateGrid(4));
   const [score, setScore] = useState(0);
-  const [foundWords, setFoundWords] = useState<{ word: string; points: number }[]>([]);
+  const [foundWords, setFoundWords] = useState<WordGridFoundWord[]>([]);
+  // Length of the longest word hidden in this grid, for Grid Buster only.
+  // Worked out whenever the grid changes (new round, Daily, or a restored
+  // round); never shown to the player.
+  const gridLongest = useMemo(() => longestWordLength(grid), [grid]);
   const [foundWordSet, setFoundWordSet] = useState<Set<string>>(new Set());
   const [timeLeft, setTimeLeft] = useState(ROUND_DURATION);
   const [gameOver, setGameOver] = useState(false);
@@ -423,11 +429,20 @@ export default function GameScreen() {
       if (valid && !foundWordSet.has(word)) {
         const isAllTile = path.length === 16;
         const points = calculateWordScore(word, { isAllTile });
+        const gridBuster = earnsGridBuster(
+          word.length,
+          gridLongest,
+          foundWords.some((w) => w.gridBuster)
+        );
+        const bonus = gridBuster ? GRID_BUSTER_BONUS : 0;
 
-        setScore((prev) => prev + points);
-        setFoundWords((prev) => [{ word, points }, ...prev]);
+        setScore((prev) => prev + points + bonus);
+        setFoundWords((prev) => [gridBuster ? { word, points, gridBuster } : { word, points }, ...prev]);
         setFoundWordSet((prev) => new Set([...prev, word]));
-        setFeedbacks((prev) => [...prev, { points, success: true, key }]);
+        setFeedbacks((prev) => [
+          ...prev,
+          { points, success: true, key, bonus: gridBuster ? `Grid Buster +${GRID_BUSTER_BONUS}` : undefined },
+        ]);
         HapticManager.wordGrid.wordFound();
       } else {
         const alreadyFound = valid && foundWordSet.has(word);
@@ -443,7 +458,7 @@ export default function GameScreen() {
         HapticManager.wordGrid.invalidWord();
       }
     },
-    [grid, foundWords, foundWordSet]
+    [grid, gridLongest, foundWords, foundWordSet]
   );
 
   const removeFeedback = useCallback((key: number) => {
@@ -748,6 +763,7 @@ export default function GameScreen() {
       ? shownWords.reduce((best, w) => (w.points > best.points ? w : best), shownWords[0])
       : null;
     const isDaily = !!dailyResultsView || gameMode === 'daily';
+    const gridBusterWord = shownWords.find((w) => w.gridBuster) ?? null;
     const sortedWords = [...shownWords].sort((a, b) => b.points - a.points);
 
     const wordListContent = shownWords.length > 0 ? (
@@ -755,7 +771,9 @@ export default function GameScreen() {
         {sortedWords.map((item) => (
           <View key={item.word} style={styles.wordListRow}>
             <Text style={[styles.wordListWord, { color: bg.textColor }]}>{item.word}</Text>
-            <Text style={[styles.wordListPoints, { color: bg.secondaryText }]}>{item.points} pts</Text>
+            <Text style={[styles.wordListPoints, { color: bg.secondaryText }]}>
+              {item.points.toLocaleString()} pts{item.gridBuster ? ` + ${GRID_BUSTER_BONUS} Grid Buster` : ''}
+            </Text>
           </View>
         ))}
       </View>
@@ -779,7 +797,12 @@ export default function GameScreen() {
       <Card padding={16} style={styles.bestWordCard}>
         <Text style={[styles.bestWordLabel, { color: bg.secondaryText }]}>BEST WORD</Text>
         <WordTiles word={topWordEntry.word.toUpperCase()} solved />
-        <Text style={[styles.bestWordPoints, { color: bg.textColor }]}>{topWordEntry.points} pts</Text>
+        <Text style={[styles.bestWordPoints, { color: bg.textColor }]}>{topWordEntry.points.toLocaleString()} pts</Text>
+        {gridBusterWord ? (
+          <Text style={[styles.gridBusterLine, { color: bg.accentColor }]}>
+            GRID BUSTER +{GRID_BUSTER_BONUS} ({gridBusterWord.word.toUpperCase()})
+          </Text>
+        ) : null}
       </Card>
     ) : undefined;
 
@@ -956,6 +979,7 @@ export default function GameScreen() {
               <FeedbackOverlay
                 key={f.key}
                 points={f.points}
+                bonus={f.bonus}
                 success={f.success}
                 alreadyFound={f.alreadyFound}
                 onComplete={() => removeFeedback(f.key)}
@@ -1453,6 +1477,7 @@ const styles = StyleSheet.create({
   bestWordCard: { marginTop: 16, alignItems: 'center' },
   bestWordLabel: { fontSize: 10, fontWeight: '800', letterSpacing: 2.2, textTransform: 'uppercase', marginBottom: 8 },
   bestWordPoints: { fontSize: 14, fontWeight: '800', marginTop: 8 },
+  gridBusterLine: { fontSize: 13, fontWeight: '800', marginTop: 6, letterSpacing: 0.5 },
   // Results page — Wordle/Hangman card style
 
   // Words page

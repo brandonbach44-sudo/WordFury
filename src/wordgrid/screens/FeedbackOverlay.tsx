@@ -8,10 +8,12 @@ type FeedbackProps = {
   points: number;
   success: boolean;
   alreadyFound?: boolean;
+  // A second line under the points, e.g. "Grid Buster +500".
+  bonus?: string;
   onComplete: () => void;
 };
 
-export function FeedbackOverlay({ points, success, alreadyFound, onComplete }: FeedbackProps) {
+export function FeedbackOverlay({ points, success, alreadyFound, bonus, onComplete }: FeedbackProps) {
   // These three states were told apart by hue alone, in literal CSS colour
   // names ('green' / 'red' / 'orange') that no setting could reach. Valid vs
   // invalid is exactly the distinction green-red loses under the most common
@@ -52,8 +54,11 @@ export function FeedbackOverlay({ points, success, alreadyFound, onComplete }: F
           },
         ]}
       >
-        {success ? `+${points}` : alreadyFound ? 'Already found!' : 'Invalid!'}
+        {success ? `+${points.toLocaleString()}` : alreadyFound ? 'Already found!' : 'Invalid!'}
       </Text>
+      {success && bonus ? (
+        <Text style={[styles.bonus, { color: semantic.correct }]}>{bonus}</Text>
+      ) : null}
     </Animated.View>
   );
 }
@@ -63,9 +68,15 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 100,
     alignSelf: 'center',
+    alignItems: 'center',
   },
   text: {
     fontSize: 28,
     fontWeight: 'bold',
+  },
+  bonus: {
+    fontSize: 18,
+    fontWeight: '800',
+    marginTop: 2,
   },
 });

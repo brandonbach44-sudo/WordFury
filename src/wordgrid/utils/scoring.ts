@@ -6,6 +6,14 @@ export const RARE_LETTER_BONUS = 100;
 // A word that uses every tile on the grid.
 export const ALL_TILE_BONUS = 1000;
 
+// Grid Buster: once per round, for a word as long as the longest word hidden
+// in the grid (see gridSolver). Not per word and not per tie.
+export const GRID_BUSTER_BONUS = 500;
+
+export function earnsGridBuster(wordLength: number, longestInGrid: number, alreadyAwarded: boolean): boolean {
+  return !alreadyAwarded && longestInGrid > 0 && wordLength === longestInGrid;
+}
+
 // Points by word length. Each extra letter is worth more than the last, so
 // one long word beats several short ones.
 const BASE_POINTS: Record<number, number> = {
