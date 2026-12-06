@@ -16,7 +16,7 @@ export const FINISH_THROWAWAY = 20;
 export const REAL_ATTEMPT = {
   wordsearchMinFound: 5, // of 10 words
   hexhiveMinMasterFraction: 0.25, // the "Sharp" rank
-  wordgridMinScore: 250,
+  wordgridMinScore: 750, // raised from 250 with the 1.2.1 scoring
   wordsmithMinScore: 1000,
   anagramsMinScore: 500,
   mapgameMinScore: 250, // of 1,000 (Brandon, December 1, 2026)

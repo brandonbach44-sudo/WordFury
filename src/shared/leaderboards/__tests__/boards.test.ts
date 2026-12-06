@@ -158,8 +158,8 @@ describe('score boards', () => {
   it('submit the raw score and apply the thresholds', () => {
     expect(BOARDS.wordgrid.encode({ score: 2350 })).toBe(2350);
     expect(BOARDS.wordgrid.formatForDisplay(2350)).toBe('2,350');
-    expect(BOARDS.wordgrid.isRealAttempt(250)).toBe(true);
-    expect(BOARDS.wordgrid.isRealAttempt(249)).toBe(false);
+    expect(BOARDS.wordgrid.isRealAttempt(750)).toBe(true);
+    expect(BOARDS.wordgrid.isRealAttempt(749)).toBe(false);
     expect(BOARDS.wordsmith.isRealAttempt(1000)).toBe(true);
     expect(BOARDS.wordsmith.isRealAttempt(999)).toBe(false);
     expect(BOARDS.anagrams.isRealAttempt(500)).toBe(true);
