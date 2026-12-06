@@ -1,24 +1,33 @@
 // src/wordgrid/utils/scoring.ts
 
-// Define rare letters for bonus scoring
+// Rare letters earn a bonus each time they appear in a word.
 const RARE_LETTERS = new Set(['Q', 'Z', 'J', 'X']);
+export const RARE_LETTER_BONUS = 100;
+// A word that uses every tile on the grid.
+export const ALL_TILE_BONUS = 1000;
 
-// Base scoring curve by word length
-function baseScore(length: number): number {
-  if (length <= 4) return 1;
-  if (length <= 6) return 2;
-  if (length <= 8) return 4;
-  if (length <= 12) return 8;
-  return 12; // 13–15 letters
+// Points by word length. Each extra letter is worth more than the last, so
+// one long word beats several short ones.
+const BASE_POINTS: Record<number, number> = {
+  3: 100,
+  4: 200,
+  5: 400,
+  6: 700,
+  7: 1100,
+  8: 1500,
+};
+const POINTS_PER_LETTER_PAST_8 = 400;
+
+export function basePoints(length: number): number {
+  if (length < 3) return 0;
+  if (length > 8) return BASE_POINTS[8] + (length - 8) * POINTS_PER_LETTER_PAST_8;
+  return BASE_POINTS[length];
 }
 
-// Calculate rare letter bonus
 function rareLetterBonus(word: string): number {
   let bonus = 0;
   for (const char of word.toUpperCase()) {
-    if (RARE_LETTERS.has(char)) {
-      bonus += 2; // +2 points per rare letter
-    }
+    if (RARE_LETTERS.has(char)) bonus += RARE_LETTER_BONUS;
   }
   return bonus;
 }
@@ -27,26 +36,12 @@ function rareLetterBonus(word: string): number {
 export function calculateWordScore(
   word: string,
   options?: {
-    isStreak?: boolean;      // 3 words in 8 seconds
-    isAllTile?: boolean;     // word uses all tiles in grid
+    isStreak?: boolean;  // 3 words in 8 seconds
+    isAllTile?: boolean; // word uses all tiles in grid
   }
 ): number {
-  const length = word.length;
-  let score = baseScore(length);
-
-  // Rare letters
-  score += rareLetterBonus(word);
-
-  // Streak bonus
-  if (options?.isStreak) {
-    score += 5;
-  }
-
-  // All-tile bonus
-  if (options?.isAllTile) {
-    score += 20;
-  }
-
-  // Multiply to scale average scores higher
-  return score * 50;
+  let score = basePoints(word.length) + rareLetterBonus(word);
+  if (options?.isStreak) score += 250;
+  if (options?.isAllTile) score += ALL_TILE_BONUS;
+  return score;
 }
