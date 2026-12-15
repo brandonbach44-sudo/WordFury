@@ -842,7 +842,7 @@ export default function HangmanScreen() {
               {category}
             </Text>
           </View>
-          <View style={[styles.infoDivider, { backgroundColor: background.borderColor }]} />
+          <View style={[styles.infoDivider, { backgroundColor: background.isDark ? 'rgba(255, 255, 255, 0.15)' : background.borderColor }]} />
           <View style={styles.infoItem}>
             <Text style={[styles.infoLabel, { color: background.secondaryText }]}>
               Lives Left
@@ -931,7 +931,7 @@ export default function HangmanScreen() {
                   <Text style={[styles.modalBtnText, { color: background.secondaryText }]}>Cancel</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
-                  style={[styles.modalConfirmBtn, { backgroundColor: guessInput.trim() ? COLORS.accent : background.borderColor }]}
+                  style={[styles.modalConfirmBtn, { backgroundColor: guessInput.trim() ? COLORS.accent : background.isDark ? 'rgba(255, 255, 255, 0.15)' : background.borderColor }]}
                   onPress={() => {
                     if (guessInput.trim()) {
                       setShowGuessModal(false);
@@ -1493,13 +1493,13 @@ export default function HangmanScreen() {
               {lockedAchievements.length > 0 && unlockedAchievements.length > 0 && (
                 <View style={styles.lockedDivider}>
                   <View
-                    style={[styles.dividerLine, { backgroundColor: background.borderColor }]}
+                    style={[styles.dividerLine, { backgroundColor: background.isDark ? 'rgba(255, 255, 255, 0.15)' : background.borderColor }]}
                   />
                   <Text style={[styles.dividerText, { color: background.secondaryText }]}>
                     Locked
                   </Text>
                   <View
-                    style={[styles.dividerLine, { backgroundColor: background.borderColor }]}
+                    style={[styles.dividerLine, { backgroundColor: background.isDark ? 'rgba(255, 255, 255, 0.15)' : background.borderColor }]}
                   />
                 </View>
               )}
@@ -1534,7 +1534,7 @@ export default function HangmanScreen() {
                         {achievement.description}
                       </Text>
                       {progress > 0 && (
-                        <View style={styles.progressTrack}>
+                        <View style={[styles.progressTrack, background.isDark && { backgroundColor: 'rgba(255, 255, 255, 0.15)' }]}>
                           <View style={[styles.progressFill, { width: `${Math.round(progress * 100)}%` }]} />
                         </View>
                       )}
