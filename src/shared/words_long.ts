@@ -6059,6 +6059,7 @@ export const LONG_VALID_WORDS = new Set([
   'logistical',
   'logistics',
   'loincloth',
+  'lollipops',
   'loneliness',
   'longevity',
   'longingly',
