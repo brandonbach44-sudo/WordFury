@@ -151,15 +151,19 @@ const DailyStatPill = ({
   iconColor: string;
   highlight?: boolean;
   secondaryText: string;
-}) => (
-  <View style={[styles.dailyStatPill, highlight && styles.dailyStatPillHighlight]}>
-    <Text style={[styles.dailyStatPillLabel, { color: secondaryText }]}>{label}</Text>
-    <View style={styles.dailyStatPillValueRow}>
-      <Icon size={18} color={iconColor} />
-      <Text style={styles.dailyStatPillValue}>{value}</Text>
+}) => {
+  const { background } = useTheme();
+  const { isDark, textColor } = background;
+  return (
+    <View style={[styles.dailyStatPill, isDark && { backgroundColor: 'rgba(255, 255, 255, 0.08)' }, highlight && styles.dailyStatPillHighlight]}>
+      <Text style={[styles.dailyStatPillLabel, { color: isDark ? textColor : secondaryText }]}>{label}</Text>
+      <View style={styles.dailyStatPillValueRow}>
+        <Icon size={18} color={iconColor} />
+        <Text style={[styles.dailyStatPillValue, isDark && { color: textColor }]}>{value}</Text>
+      </View>
     </View>
-  </View>
-);
+  );
+};
 
 function StatsGrid({
   items,
@@ -203,6 +207,7 @@ function AchievementCard({
   cardColor: string;
   borderColor: string;
 }) {
+  const { isDark } = useTheme().background;
   const opacity = unlocked ? 1 : 0.5;
   const showProgress = !unlocked && progress !== undefined && progress > 0;
 
@@ -214,7 +219,7 @@ function AchievementCard({
       <Text style={[styles.achievementName, { color: textColor }]}>{achievement.name}</Text>
       <Text style={[styles.achievementDesc, { color: secondaryText }]}>{achievement.description}</Text>
       {showProgress && (
-        <View style={styles.progressTrack}>
+        <View style={[styles.progressTrack, isDark && { backgroundColor: 'rgba(255, 255, 255, 0.15)' }]}>
           <View style={[styles.progressFill, { width: `${Math.round(progress! * 100)}%` }]} />
         </View>
       )}
