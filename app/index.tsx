@@ -18,7 +18,7 @@ import { useTheme } from '../src/shared/ThemeContext';
 import { ConfirmModal } from '../src/shared/ConfirmModal';
 import { COLORS } from '../src/shared/theme';
 import { consumeReminderOptInPending, requestReminderPermission, gameIdForRoute } from '../src/shared/dailyReminders';
-import { COLORBLIND_GAME_ACCENTS, GAME_ACCENTS } from '../src/shared/gameColors';
+import { tileColorsForGame } from '../src/shared/gameColors';
 import { refreshDailyRitual, acceptSkipOffer, declineSkipOffer, type DailyRitualSummary } from '../src/shared/dailyRitual';
 import { HapticManager } from '../src/shared/HapticManager';
 import { ShieldCheck } from 'lucide-react-native';
@@ -37,66 +37,36 @@ const GAMES = [
     name: 'Wordsmith',
     description: 'Build words from random letters before time runs out',
     route: '/wordbuilder',
-    accentColor: GAME_ACCENTS.wordsmith,
-    bgColor: '#EEEDFE',
-    borderColor: '#AFA9EC',
-    textColor: '#3C3489',
-    descColor: '#534AB7',
     icon: 'hammer-outline' as const,
   },
   {
     name: 'Furdle',
     description: 'Guess the 5-letter word in 6 tries',
     route: '/wordle',
-    accentColor: GAME_ACCENTS.furdle,
-    bgColor: '#E1F5EE',
-    borderColor: '#5DCAA5',
-    textColor: '#085041',
-    descColor: '#0F6E56',
     icon: 'grid-outline' as const,
   },
   {
     name: 'Hangman',
     description: 'Guess the word before running out of attempts',
     route: '/hangman',
-    accentColor: GAME_ACCENTS.hangman,
-    bgColor: '#FAECE7',
-    borderColor: '#F0997B',
-    textColor: '#4A1B0C',
-    descColor: '#993C1D',
     icon: 'skull-outline' as const,
   },
   {
     name: 'Word Grid',
     description: 'Swipe to connect letters and find hidden words',
     route: '/wordgrid',
-    accentColor: GAME_ACCENTS.wordgrid,
-    bgColor: '#E6F1FB',
-    borderColor: '#85B7EB',
-    textColor: '#0C447C',
-    descColor: '#185FA5',
     icon: 'flash-outline' as const,
   },
   {
     name: 'Word Search',
     description: 'Find themed words hidden in a letter grid',
     route: '/wordsearch',
-    accentColor: GAME_ACCENTS.wordsearch,
-    bgColor: '#FAEEDA',
-    borderColor: '#EF9F27',
-    textColor: '#412402',
-    descColor: '#854F0B',
     icon: 'search-outline' as const,
   },
   {
     name: 'Word Ladder',
     description: 'Change one letter at a time to reach the target word',
     route: '/wordladder',
-    accentColor: GAME_ACCENTS.wordladder,
-    bgColor: '#EEF2E3',
-    borderColor: '#A9BC7C',
-    textColor: '#33401C',
-    descColor: '#556B2F',
     icon: 'ladder' as const,
     iconSet: 'material' as const,
   },
@@ -104,11 +74,6 @@ const GAMES = [
     name: 'Hex Hive',
     description: 'Find words hidden among the hexagon letters',
     route: '/hexhive',
-    accentColor: GAME_ACCENTS.hexhive,
-    bgColor: '#FBF1DA',
-    borderColor: '#E8C468',
-    textColor: '#4A3600',
-    descColor: '#8A6D0E',
     icon: 'hexagon-multiple-outline' as const,
     iconSet: 'material' as const,
   },
@@ -116,45 +81,17 @@ const GAMES = [
     name: 'Anagrams',
     description: 'Unscramble 5 words, easiest to hardest',
     route: '/anagrams',
-    accentColor: GAME_ACCENTS.anagrams,
-    bgColor: '#FBE7E4',
-    borderColor: '#E8938A',
-    textColor: '#5C1810',
-    descColor: '#96382B',
     icon: 'shuffle-outline' as const,
   },
   {
     name: 'Map Fury',
     description: 'Spin the globe and pin the city',
     route: '/mapgame',
-    accentColor: GAME_ACCENTS.mapgame,
-    bgColor: '#DFF3F5',
-    borderColor: '#7FC8D1',
-    textColor: '#0B3B41',
-    descColor: '#17646E',
     icon: 'earth' as const,
   },
 ];
 
-// Colorblind-safe replacement for the tile colors above, keyed by route so
-// it stays aligned with GAMES even if the array is reordered. Built from the
-// Okabe-Ito / Wong palette — the standard qualitative palette designed
-// specifically for this exact problem (up to 8 categories that all need to
-// stay visually distinct for every common form of color vision deficiency),
-// rather than reusing the original hand-picked brand hues which weren't
-// chosen with that constraint in mind.
-const COLORBLIND_GAME_COLORS: Record<string, { accentColor: string; bgColor: string; borderColor: string; textColor: string; descColor: string }> = {
-  '/wordbuilder': { accentColor: COLORBLIND_GAME_ACCENTS.wordsmith, bgColor: '#FBEAE0', borderColor: '#E8A87C', textColor: '#4A2000', descColor: '#7A3600' }, // vermillion
-  '/wordle':      { accentColor: COLORBLIND_GAME_ACCENTS.furdle, bgColor: '#DFF5EE', borderColor: '#66C9AA', textColor: '#00382A', descColor: '#00614A' }, // bluish green
-  '/hangman':     { accentColor: COLORBLIND_GAME_ACCENTS.hangman, bgColor: '#FAE9F1', borderColor: '#E3AECB', textColor: '#4A1F35', descColor: '#7A3A5C' }, // reddish purple
-  '/wordgrid':    { accentColor: COLORBLIND_GAME_ACCENTS.wordgrid, bgColor: '#DFF0FA', borderColor: '#6FB3DD', textColor: '#002E4A', descColor: '#004E7A' }, // blue
-  '/wordsearch':  { accentColor: COLORBLIND_GAME_ACCENTS.wordsearch, bgColor: '#FCF1DC', borderColor: '#F0CA70', textColor: '#4A3200', descColor: '#7A5300' }, // orange
-  '/wordladder':  { accentColor: COLORBLIND_GAME_ACCENTS.wordladder, bgColor: '#E7F5FC', borderColor: '#A7D9F2', textColor: '#0B3A52', descColor: '#135E82' }, // sky blue
-  '/hexhive':     { accentColor: COLORBLIND_GAME_ACCENTS.hexhive, bgColor: '#FBF7DC', borderColor: '#E8D670', textColor: '#4A4000', descColor: '#7A6900' }, // yellow
-  '/anagrams':    { accentColor: COLORBLIND_GAME_ACCENTS.anagrams, bgColor: '#EDEDED', borderColor: '#A8A8A8', textColor: '#1A1A1A', descColor: '#333333' }, // near-black (grayscale is always safe)
-  // All eight Okabe-Ito colors are taken, so a lighter neutral grey, kept apart from Anagrams' near-black.
-  '/mapgame':     { accentColor: COLORBLIND_GAME_ACCENTS.mapgame, bgColor: '#F4F4F4', borderColor: '#C4C4C4', textColor: '#2A2A2A', descColor: '#555555' }, // mid-grey
-};
+// Tile colours (light, dark, colour blind) live in src/shared/gameColors.ts.
 
 const COMING_SOON: string[] = ['Crossword'];
 
@@ -559,7 +496,9 @@ export default function Home() {
                 {GAMES.map((game) => {
                   const id = gameIdForRoute(game.route);
                   const done = id ? ritual.completion[id] : false;
-                  const colors = colorBlindMode ? COLORBLIND_GAME_COLORS[game.route] ?? game : game;
+                  const accent = id
+                    ? tileColorsForGame(id, { dark: background.isDark, colorBlind: colorBlindMode }).accent
+                    : background.borderColor;
                   // A new game in its grace period is optional today: an outline
                   // in its own colour, not a dim "still to do" segment.
                   const optional = !!id && ritual.optionalGameIds.includes(id) && !done;
@@ -569,9 +508,9 @@ export default function Home() {
                       style={[
                         styles.todaySegment,
                         optional
-                          ? { borderWidth: 1, borderColor: colors.accentColor, opacity: 0.7 }
+                          ? { borderWidth: 1, borderColor: accent, opacity: 0.7 }
                           : {
-                              backgroundColor: done ? colors.accentColor : background.borderColor,
+                              backgroundColor: done ? accent : background.borderColor,
                               opacity: done ? 1 : 0.35,
                             },
                       ]}
@@ -599,24 +538,28 @@ export default function Home() {
           <View style={styles.grid}>
             {GAMES.map((game, index) => {
               const isLastOdd = GAMES.length % 2 !== 0 && index === GAMES.length - 1;
-              const colors = colorBlindMode ? COLORBLIND_GAME_COLORS[game.route] ?? game : game;
               // Today's daily done? The Today card says HOW MANY are left; this
               // badge says WHICH ones, at the moment the player is choosing
               // where to tap. Deliberately a quiet badge rather than a grey-out
               // — a finished game must stay inviting, since practice modes and
               // stats are still in there.
               const gameId = gameIdForRoute(game.route);
-              const dailyDone = !!(ritual && gameId && ritual.completion[gameId]);
+              if (!gameId) return null;
+              const colors = tileColorsForGame(gameId, {
+                dark: background.isDark,
+                colorBlind: colorBlindMode,
+              });
+              const dailyDone = !!(ritual && ritual.completion[gameId]);
               // A new game still in its grace period wears a NEW badge instead.
-              const isNew = !dailyDone && !!(ritual && gameId && ritual.optionalGameIds.includes(gameId));
+              const isNew = !dailyDone && !!(ritual && ritual.optionalGameIds.includes(gameId));
               return (
                 <TouchableOpacity
                   key={game.name}
                   style={[
                     styles.tile,
                     {
-                      backgroundColor: colors.bgColor,
-                      borderColor: colors.borderColor,
+                      backgroundColor: colors.bg,
+                      borderColor: colors.border,
                       width: isLastOdd ? '100%' : '48.5%',
                     },
                   ]}
@@ -624,34 +567,34 @@ export default function Home() {
                   onPress={() => router.push(game.route as any)}
                 >
                   {/* Color accent bar */}
-                  <View style={[styles.accentBar, { backgroundColor: colors.accentColor }]} />
+                  <View style={[styles.accentBar, { backgroundColor: colors.accent }]} />
 
                   {dailyDone && (
-                    <View style={[styles.tileCheck, { backgroundColor: colors.accentColor }]}>
+                    <View style={[styles.tileCheck, { backgroundColor: colors.accent }]}>
                       <Ionicons name="checkmark" size={13} color="#fff" />
                     </View>
                   )}
                   {isNew && (
-                    <View style={[styles.tileNew, { backgroundColor: colors.accentColor }]}>
+                    <View style={[styles.tileNew, { backgroundColor: colors.accent }]}>
                       <Text style={styles.tileNewText}>NEW</Text>
                     </View>
                   )}
 
                   <View style={styles.tileBody}>
                     {/* Icon */}
-                    <View style={[styles.iconWrap, { backgroundColor: colors.accentColor + '22' }]}>
+                    <View style={[styles.iconWrap, { backgroundColor: colors.accent + '22' }]}>
                       {'iconSet' in game && game.iconSet === 'material' ? (
-                        <MaterialCommunityIcons name={game.icon as any} size={18} color={colors.accentColor} />
+                        <MaterialCommunityIcons name={game.icon as any} size={18} color={colors.accent} />
                       ) : (
-                        <Ionicons name={game.icon as any} size={18} color={colors.accentColor} />
+                        <Ionicons name={game.icon as any} size={18} color={colors.accent} />
                       )}
                     </View>
 
-                    <Text style={[styles.gameName, { color: colors.textColor }]}>
+                    <Text style={[styles.gameName, { color: colors.text }]}>
                       {game.name}
                     </Text>
                     <Text
-                      style={[styles.gameDesc, { color: colors.descColor }]}
+                      style={[styles.gameDesc, { color: colors.desc }]}
                       numberOfLines={2}
                     >
                       {game.description}
