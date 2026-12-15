@@ -11,6 +11,8 @@ import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 
 interface Props {
   width: number;
+  /** Key height, 56 by default; taller on big phones. */
+  keyHeight?: number;
   /** counts[d] is how many d's are on the board. */
   counts: number[];
   notesMode: boolean;
@@ -43,6 +45,7 @@ export function NumberPad(p: Props) {
           label={p.letterMode ? p.letters[d - 1] : String(d)}
           left={9 - p.counts[d]}
           width={keyW}
+          height={p.keyHeight ?? 56}
           notesMode={p.notesMode}
           disabled={p.disabled}
           textColor={p.textColor}
@@ -60,6 +63,7 @@ export function NumberPad(p: Props) {
 
 interface KeyProps {
   digit: number;
+  height: number;
   label: string;
   left: number;
   width: number;
@@ -100,7 +104,7 @@ const Key = memo(function Key(k: KeyProps) {
         delayLongPress={350}
         style={({ pressed }) => [
           styles.key,
-          { width: k.width, backgroundColor: k.keyColor, borderColor: k.borderColor },
+          { width: k.width, height: k.height, backgroundColor: k.keyColor, borderColor: k.borderColor },
           pressed && !blocked && { opacity: 0.6 },
         ]}
         accessibilityRole="button"
@@ -118,7 +122,6 @@ const Key = memo(function Key(k: KeyProps) {
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignSelf: 'center' },
   key: {
-    height: 56,
     borderRadius: 10,
     borderWidth: 1,
     alignItems: 'center',

@@ -77,11 +77,13 @@ interface GameIntroProps {
   visible: boolean;
   cards: IntroCard[];
   accentColor: string;
+  /** Text on the accent button; white unless the accent is light (Sudoku on dark themes). */
+  onAccentColor?: string;
   /** Called on finish OR skip; the caller marks it seen either way. */
   onClose: () => void;
 }
 
-export default function GameIntro({ visible, cards, accentColor, onClose }: GameIntroProps) {
+export default function GameIntro({ visible, cards, accentColor, onAccentColor, onClose }: GameIntroProps) {
   const { background } = useTheme();
   const [index, setIndex] = useState(0);
 
@@ -144,7 +146,7 @@ export default function GameIntro({ visible, cards, accentColor, onClose }: Game
                 { backgroundColor: accentColor, opacity: pressed ? 0.85 : 1 },
               ]}
             >
-              <Text style={styles.nextText}>{isLast ? "Let's play" : 'Next'}</Text>
+              <Text style={[styles.nextText, onAccentColor ? { color: onAccentColor } : null]}>{isLast ? "Let's play" : 'Next'}</Text>
             </Pressable>
           </View>
         </View>

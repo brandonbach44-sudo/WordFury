@@ -367,11 +367,12 @@ export default function SudokuMenuScreen() {
         visible={showIntro}
         onClose={closeIntro}
         accentColor={INK}
+        onAccentColor={ON_INK}
         cards={[
           {
             heading: 'Fill every row, column and box',
             body: 'Each row, column and 3x3 box gets the numbers 1 to 9, once each. Some are given; you find the rest.',
-            visual: <MiniRow digits="5 3 _ _ 7 _ _ _ _" text={text} border={background.borderColor} />,
+            visual: <MiniRow digits="5 3 _ _ 7 _ _ _ _" text={text} border={sub} />,
           },
           {
             heading: 'Tap a square, then a number',
@@ -384,7 +385,7 @@ export default function SudokuMenuScreen() {
           {
             heading: 'A hidden word in every grid',
             body: 'Solve it and the numbers turn to letters. The middle row spells the day’s hidden word.',
-            visual: <MiniRow digits="S U D O K U" text={text} border={background.borderColor} />,
+            visual: <MiniRow digits="S U D O K U" text={text} border={sub} />,
           },
         ]}
       />

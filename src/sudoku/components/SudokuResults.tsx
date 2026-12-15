@@ -26,6 +26,8 @@ interface Props {
   assists: number;
   word: string;
   spotted: boolean;
+  /** Auto candidates was used (tagged, plan 7.3). */
+  autoCandidates: boolean;
   /** Stats after this game; null while they load. */
   stats: SudokuStats | null;
   /** Best final time at this level before this game (for "New best"). */
@@ -70,14 +72,12 @@ export function SudokuResults(p: Props) {
     </Card>
   );
 
-  const chips: ChipSpec[] | undefined = isDaily
-    ? [
-        {
-          label: `+${finishPoints(solvedTime !== null && BOARDS.sudoku.isRealAttempt(BOARDS.sudoku.encode({ finalSeconds: solvedTime, assists: p.assists })))} Fury points`,
-          highlighted: true,
-        },
-      ]
-    : undefined;
+  const chips: ChipSpec[] = [];
+  if (isDaily) {
+    const real = solvedTime !== null && BOARDS.sudoku.isRealAttempt(BOARDS.sudoku.encode({ finalSeconds: solvedTime, assists: p.assists }));
+    chips.push({ label: `+${finishPoints(real)} Fury points`, highlighted: true });
+  }
+  if (p.autoCandidates) chips.push({ label: 'Auto candidates' });
 
   let lifetime: LifetimeSpec | undefined;
   if (p.stats) {
@@ -133,7 +133,7 @@ export function SudokuResults(p: Props) {
     },
     pills,
     signature,
-    chips,
+    chips: chips.length ? chips : undefined,
     lifetime,
     onMainMenu: p.onMainMenu,
     onShare,
