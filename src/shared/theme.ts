@@ -200,7 +200,10 @@ export const COLOR_BACKGROUNDS: BackgroundOption[] = [
     type: 'color',
     backgroundColor: '#1a1a2e',
     textColor: '#ffffff',
-    secondaryText: '#888888',
+    // Was #888888, which is 4.48:1 on the card: just under the 4.5:1 floor,
+    // and lower still on inset pills. #a0a0a0 clears 4.5:1 on the page, the
+    // card and a white-8% inset on the card.
+    secondaryText: '#a0a0a0',
     cardColor: '#16213e',
     borderColor: '#4ecca3',
     accentColor: '#4ecca3',
