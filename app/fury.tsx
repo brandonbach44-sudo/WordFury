@@ -57,6 +57,7 @@ import {
 } from '../src/shared/furyHistory';
 import { accentForGame } from '../src/shared/gameColors';
 import { useTheme } from '../src/shared/ThemeContext';
+import { outlineColor } from '../src/shared/ResultsScreen';
 import { WeeklyFurySection } from '../src/shared/leaderboards/WeeklyFurySection';
 
 const WEEKDAY_LABELS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
@@ -412,13 +413,13 @@ export default function FuryHistoryScreen() {
                     key={id}
                     style={[
                       styles.gameRow,
-                      idx > 0 && { borderTopWidth: 1, borderTopColor: background.borderColor + '55' },
+                      idx > 0 && { borderTopWidth: 1, borderTopColor: outlineColor(background, 0.33) },
                     ]}
                   >
                     <View
                       style={[
                         styles.gameDot,
-                        { backgroundColor: entry ? accent : background.borderColor + '66' },
+                        { backgroundColor: entry ? accent : outlineColor(background, 0.4) },
                       ]}
                     />
                     <Text

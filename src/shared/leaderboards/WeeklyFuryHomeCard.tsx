@@ -8,7 +8,7 @@ import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useRef } from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useTheme } from '../ThemeContext';
-import { withOpacity } from '../ResultsScreen';
+import { outlineColor } from '../ResultsScreen';
 import { WEEKLY_BOARD_ID } from './boards';
 import { GapRow, MessageRow } from './BoardRows';
 import { localDateISO, weekMondayISO } from './dates';
@@ -85,7 +85,7 @@ export const WeeklyFuryHomeCard: React.FC<{ style?: StyleProp<ViewStyle> }> = ({
     <View
       style={[
         styles.card,
-        { backgroundColor: background.cardColor, borderColor: withOpacity(background.borderColor, 0.45) },
+        { backgroundColor: background.cardColor, borderColor: outlineColor(background, 0.45) },
         style,
       ]}
     >

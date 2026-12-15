@@ -10,7 +10,7 @@
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../ThemeContext';
-import { withOpacity } from '../ResultsScreen';
+import { outlineColor } from '../ResultsScreen';
 import { boardFor, type GameId } from './boards';
 import { localDateISO } from './dates';
 import { useGameCenterState } from './gameCenter';
@@ -22,6 +22,15 @@ export const MEDAL_COLORS: Record<1 | 2 | 3, string> = {
   2: '#9aa3ad',
   3: '#b5703f',
 };
+
+/**
+ * Text on a medal. White is under 3:1 on gold and silver, so dark themes use
+ * near-black ink, which is 4.7:1 or more on all three. Light themes keep
+ * white, unchanged.
+ */
+export function medalTextColor(isDark: boolean): string {
+  return isDark ? '#111111' : '#ffffff';
+}
 
 export function medalColor(place: number): string | null {
   return place === 1 || place === 2 || place === 3 ? MEDAL_COLORS[place] : null;
@@ -50,14 +59,14 @@ export const RankMark: React.FC<{ spec: RankMarkSpec }> = ({ spec }) => {
         style={[styles.mark, styles.medal, { backgroundColor: MEDAL_COLORS[spec.place] }]}
         accessibilityLabel={`Place ${spec.place}`}
       >
-        <Text style={styles.medalText}>{spec.place}</Text>
+        <Text style={[styles.medalText, { color: medalTextColor(background.isDark) }]}>{spec.place}</Text>
       </View>
     );
   }
   if (spec.kind === 'held') {
     return (
       <View
-        style={[styles.mark, styles.plaque, styles.held, { borderColor: withOpacity(background.borderColor, 0.45) }]}
+        style={[styles.mark, styles.plaque, styles.held, { borderColor: outlineColor(background, 0.45) }]}
         accessibilityLabel="Score waiting to post"
       >
         <Text style={[styles.heldText, { color: background.secondaryText }]}>-</Text>
@@ -90,12 +99,12 @@ export const PlaceMarker: React.FC<{ place: number }> = ({ place }) => {
   if (medal) {
     return (
       <View style={[styles.pos, styles.posMedal, { backgroundColor: medal }]}>
-        <Text style={styles.posMedalText}>{place}</Text>
+        <Text style={[styles.posMedalText, { color: medalTextColor(background.isDark) }]}>{place}</Text>
       </View>
     );
   }
   return (
-    <View style={[styles.pos, { borderColor: withOpacity(background.borderColor, 0.45), borderWidth: 1.5 }]}>
+    <View style={[styles.pos, { borderColor: outlineColor(background, 0.45), borderWidth: 1.5 }]}>
       <Text
         style={[styles.posText, { color: background.textColor }]}
         numberOfLines={1}

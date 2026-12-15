@@ -87,6 +87,21 @@ export function withOpacity(hex: string, opacity: number): string {
   return `rgba(${r}, ${g}, ${b}, ${opacity})`;
 }
 
+/**
+ * Lowest opacity at which the dark theme's teal border colour still has 3:1
+ * contrast on the dark page and card colours (3.8:1 at 0.6; 0.45 was 2.7:1).
+ */
+export const DARK_OUTLINE_MIN_OPACITY = 0.6;
+
+/**
+ * The theme border colour for an outline or divider at a given opacity. On
+ * dark themes the opacity is raised to DARK_OUTLINE_MIN_OPACITY so the line
+ * meets 3:1 (WCAG 1.4.11); light themes are unchanged.
+ */
+export function outlineColor(background: { borderColor: string; isDark: boolean }, opacity: number): string {
+  return withOpacity(background.borderColor, background.isDark ? Math.max(opacity, DARK_OUTLINE_MIN_OPACITY) : opacity);
+}
+
 // ---------------------------------------------------------------------------
 // Primitives. Signature blocks for the migrated games are built from these.
 // ---------------------------------------------------------------------------
@@ -105,7 +120,7 @@ export const Card: React.FC<CardProps> = ({ padding = 14, style, children }) => 
         primitiveStyles.card,
         {
           backgroundColor: background.cardColor,
-          borderColor: withOpacity(background.borderColor, 0.45),
+          borderColor: outlineColor(background, 0.45),
           padding,
         },
         style,
@@ -122,7 +137,7 @@ export const Pill: React.FC<PillSpec> = ({ label, value }) => {
     <View
       style={[
         primitiveStyles.pill,
-        { backgroundColor: background.cardColor, borderColor: withOpacity(background.borderColor, 0.45) },
+        { backgroundColor: background.cardColor, borderColor: outlineColor(background, 0.45) },
       ]}
     >
       <Text style={[primitiveStyles.pillLabel, { color: background.secondaryText }]} numberOfLines={1}>
@@ -152,7 +167,7 @@ export const GhostPill: React.FC<PillSpec> = ({ label, value }) => {
         // faint white wash instead, a step up from the page like the cards.
         {
           backgroundColor: background.isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(255, 255, 255, 0.45)',
-          borderColor: withOpacity(background.borderColor, 0.28),
+          borderColor: outlineColor(background, 0.28),
         },
       ]}
     >
@@ -179,7 +194,7 @@ export const Chip: React.FC<ChipSpec> = ({ label, highlighted }) => {
         primitiveStyles.chip,
         highlighted
           ? { backgroundColor: background.accentColor, borderColor: background.accentColor }
-          : { backgroundColor: 'transparent', borderColor: withOpacity(background.borderColor, 0.45) },
+          : { backgroundColor: 'transparent', borderColor: outlineColor(background, 0.45) },
       ]}
     >
       <Text

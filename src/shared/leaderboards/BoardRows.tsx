@@ -7,7 +7,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../ThemeContext';
-import { withOpacity } from '../ResultsScreen';
+import { withOpacity, outlineColor } from '../ResultsScreen';
 import { boardFor, type GameId } from './boards';
 import type { BoardRow } from './entries';
 import { PlaceMarker } from './ui';
@@ -29,7 +29,7 @@ export const BoardRowView: React.FC<{
     <View
       style={[
         styles.row,
-        !first && { borderTopWidth: 1, borderTopColor: withOpacity(background.borderColor, 0.28) },
+        !first && { borderTopWidth: 1, borderTopColor: outlineColor(background, 0.28) },
         row.isLocal && [styles.you, { backgroundColor: withOpacity(background.accentColor, 0.1) }],
       ]}
     >
@@ -66,7 +66,7 @@ export const MessageRow: React.FC<{ text: string; detail?: string; first?: boole
     <View
       style={[
         styles.row,
-        !first && { borderTopWidth: 1, borderTopColor: withOpacity(background.borderColor, 0.28) },
+        !first && { borderTopWidth: 1, borderTopColor: outlineColor(background, 0.28) },
         highlight && [styles.you, { backgroundColor: withOpacity(background.accentColor, 0.1) }],
       ]}
     >

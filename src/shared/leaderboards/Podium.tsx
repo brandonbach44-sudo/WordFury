@@ -4,11 +4,11 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../ThemeContext';
-import { withOpacity } from '../ResultsScreen';
+import { withOpacity, outlineColor } from '../ResultsScreen';
 import { boardFor, type GameId } from './boards';
 import { splitResult } from './BoardRows';
 import type { BoardRow } from './entries';
-import { MEDAL_COLORS } from './ui';
+import { MEDAL_COLORS, medalTextColor } from './ui';
 
 const BLOCK_HEIGHT: Record<1 | 2 | 3, number> = { 1: 84, 2: 62, 3: 46 };
 
@@ -46,13 +46,13 @@ export const Podium: React.FC<{ gameId: GameId; rows: BoardRow[] }> = ({ gameId,
                   row.isLocal && { borderWidth: 3, borderBottomWidth: 0, borderColor: withOpacity(background.accentColor, 0.55) },
                 ]}
               >
-                <Text style={styles.blockText}>{row.place}</Text>
+                <Text style={[styles.blockText, { color: medalTextColor(background.isDark) }]}>{row.place}</Text>
               </View>
             </View>
           );
         })}
       </View>
-      <View style={[styles.base, { backgroundColor: withOpacity(background.borderColor, 0.45) }]} />
+      <View style={[styles.base, { backgroundColor: outlineColor(background, 0.45) }]} />
     </View>
   );
 };

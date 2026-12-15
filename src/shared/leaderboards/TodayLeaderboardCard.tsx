@@ -8,7 +8,7 @@ import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useRef } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useTheme } from '../ThemeContext';
-import { withOpacity } from '../ResultsScreen';
+import { outlineColor } from '../ResultsScreen';
 import { BOARDS, type GameId } from './boards';
 import { BoardRowView, GapRow, MessageRow } from './BoardRows';
 import { requestGameCenterSignIn, SIGN_IN_SETTINGS_HINT } from './gameCenter';
@@ -97,7 +97,7 @@ export const TodayLeaderboardCard: React.FC<{ gameId: GameId; style?: StyleProp<
     <View
       style={[
         styles.card,
-        { backgroundColor: background.cardColor, borderColor: withOpacity(background.borderColor, 0.45) },
+        { backgroundColor: background.cardColor, borderColor: outlineColor(background, 0.45) },
         style,
       ]}
     >

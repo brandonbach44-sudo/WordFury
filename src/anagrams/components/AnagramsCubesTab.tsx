@@ -282,7 +282,7 @@ export const AnagramsCubesTab: React.FC = () => {
                   </Text>
                   {!isUnlocked && (
                     <View style={styles.lockOverlay}>
-                      <Lock size={18} color="#6b7280" />
+                      <Lock size={18} color={background.isDark ? '#ffffff' : '#6b7280'} />
                     </View>
                   )}
                   {isCurrentlyEquipped && (

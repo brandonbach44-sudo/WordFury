@@ -9,14 +9,14 @@
 
 import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { withOpacity } from '../ResultsScreen';
+import { outlineColor } from '../ResultsScreen';
 import { useTheme } from '../ThemeContext';
 import { GAME_IDS } from './boards';
 import { MessageRow } from './BoardRows';
 import { addDaysISO } from './dates';
 import { FINISH_REAL, FINISH_THROWAWAY, PERCENT_TIERS, PODIUM_BONUS, PODIUM_MIN_PLAYERS } from './furyPoints';
 import type { WeekBreakdown } from './ledger';
-import { MEDAL_COLORS } from './ui';
+import { MEDAL_COLORS, medalTextColor } from './ui';
 
 export type Week = 'this' | 'last';
 export const WEEK_OPTIONS = [
@@ -28,8 +28,8 @@ export const fmtFury = (n: number) => Math.round(n).toLocaleString('en-US');
 const fmt = fmtFury;
 const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
-export function furyCardColors(background: { cardColor: string; borderColor: string }) {
-  return { backgroundColor: background.cardColor, borderColor: withOpacity(background.borderColor, 0.45) };
+export function furyCardColors(background: { cardColor: string; borderColor: string; isDark: boolean }) {
+  return { backgroundColor: background.cardColor, borderColor: outlineColor(background, 0.45) };
 }
 const cardColors = furyCardColors;
 
@@ -49,7 +49,7 @@ export const HowPointsWork: React.FC = () => {
           style={[
             styles.howLine,
             { color: background.textColor },
-            i > 0 && { borderTopWidth: 1, borderTopColor: withOpacity(background.borderColor, 0.28) },
+            i > 0 && { borderTopWidth: 1, borderTopColor: outlineColor(background, 0.28) },
           ]}
         >
           {l}
@@ -136,14 +136,14 @@ export const WeekBreakdownCard: React.FC<{
         {lines.map((l, i) => (
           <View
             key={l.key}
-            style={[styles.bdrow, i > 0 && { borderTopWidth: 1, borderTopColor: withOpacity(background.borderColor, 0.28) }]}
+            style={[styles.bdrow, i > 0 && { borderTopWidth: 1, borderTopColor: outlineColor(background, 0.28) }]}
           >
             <Text style={[styles.bdDay, { color: background.textColor }]}>{l.day}</Text>
             <Text style={[styles.bdText, { color: background.secondaryText }]}>{l.text}</Text>
             <Text style={[styles.bdTotal, { color: background.textColor }]}>{fmt(l.total)}</Text>
           </View>
         ))}
-        <View style={[styles.bdrow, { borderTopWidth: 2, borderTopColor: withOpacity(background.borderColor, 0.45) }]}>
+        <View style={[styles.bdrow, { borderTopWidth: 2, borderTopColor: outlineColor(background, 0.45) }]}>
           <Text style={[styles.bdDay, { color: background.textColor }]}>Week</Text>
           <Text style={[styles.bdText, { color: background.secondaryText }]}>
             {fmt(breakdown.finishTotal)} finishing
@@ -198,10 +198,10 @@ export const TierCard: React.FC = () => {
               styles.tier,
               c.medal
                 ? { backgroundColor: MEDAL_COLORS[c.medal], borderColor: MEDAL_COLORS[c.medal] }
-                : { backgroundColor: background.cardColor, borderColor: withOpacity(background.borderColor, 0.45) },
+                : { backgroundColor: background.cardColor, borderColor: outlineColor(background, 0.45) },
             ]}
           >
-            <Text style={[styles.tierText, { color: c.medal ? '#ffffff' : background.textColor }]}>{c.label}</Text>
+            <Text style={[styles.tierText, { color: c.medal ? medalTextColor(background.isDark) : background.textColor }]}>{c.label}</Text>
           </View>
         ))}
       </View>

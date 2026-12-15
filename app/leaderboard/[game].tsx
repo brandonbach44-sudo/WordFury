@@ -11,7 +11,7 @@ import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { withOpacity } from '../../src/shared/ResultsScreen';
+import { outlineColor } from '../../src/shared/ResultsScreen';
 import { useTheme } from '../../src/shared/ThemeContext';
 import { BoardRowView, MessageRow } from '../../src/shared/leaderboards/BoardRows';
 import { BOARDS, isGameId, type GameId } from '../../src/shared/leaderboards/boards';
@@ -164,7 +164,7 @@ export default function GameLeaderboardScreen() {
     <View style={[styles.root, { backgroundColor: background.backgroundColor }]}>
       <SafeAreaView style={styles.root} edges={['top']}>
         <StatusBar barStyle={background.statusBar === 'dark' ? 'dark-content' : 'light-content'} />
-        <View style={[styles.header, { borderBottomColor: withOpacity(background.borderColor, 0.28) }]}>
+        <View style={[styles.header, { borderBottomColor: outlineColor(background, 0.28) }]}>
           <Pressable
             onPress={() => router.back()}
             hitSlop={16}
@@ -189,8 +189,8 @@ export default function GameLeaderboardScreen() {
   );
 }
 
-function cardColors(background: { cardColor: string; borderColor: string }) {
-  return { backgroundColor: background.cardColor, borderColor: withOpacity(background.borderColor, 0.45) };
+function cardColors(background: { cardColor: string; borderColor: string; isDark: boolean }) {
+  return { backgroundColor: background.cardColor, borderColor: outlineColor(background, 0.45) };
 }
 
 const styles = StyleSheet.create({

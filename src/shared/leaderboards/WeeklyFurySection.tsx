@@ -17,7 +17,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ALL_GAME_IDS } from '../dailyReminders';
 import { accentForGame } from '../gameColors';
 import { heroFontSize } from '../heroFontSize';
-import { withOpacity } from '../ResultsScreen';
+import { withOpacity, outlineColor } from '../ResultsScreen';
 import { useTheme } from '../ThemeContext';
 import { WEEKLY_BOARD_ID } from './boards';
 import { GapRow, MessageRow } from './BoardRows';
@@ -198,7 +198,7 @@ export const WeeklyRowView: React.FC<{ row: BoardRow; monday: string; first?: bo
     <View
       style={[
         styles.wkrow,
-        !first && { borderTopWidth: 1, borderTopColor: withOpacity(background.borderColor, 0.28) },
+        !first && { borderTopWidth: 1, borderTopColor: outlineColor(background, 0.28) },
         row.isLocal && [styles.you, { backgroundColor: withOpacity(background.accentColor, 0.1) }],
       ]}
     >
