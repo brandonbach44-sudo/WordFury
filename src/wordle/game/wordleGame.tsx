@@ -489,6 +489,7 @@ const AchievementCard = ({
   cardColor: string;
   borderColor: string;
 }) => {
+  const { background } = useTheme();
   const opacity = achievement.unlocked ? 1 : 0.5;
   const showProgress =
     !achievement.unlocked &&
@@ -512,7 +513,7 @@ const AchievementCard = ({
         {achievement.description}
       </Text>
       {showProgress && (
-        <View style={styles.progressTrack}>
+        <View style={[styles.progressTrack, background.isDark && { backgroundColor: "rgba(255, 255, 255, 0.15)" }]}>
           <View
             style={[
               styles.progressFill,
@@ -535,6 +536,8 @@ export default function WordleGame() {
   const CARD = background.cardColor ?? "#ffffff";
   const BORDER = background.borderColor ?? "#e5e7eb";
   const IS_DARK = background.isDark ?? false;
+  // borderColor is bright teal on dark, too loud for hairline dividers
+  const DIVIDER = IS_DARK ? "rgba(255, 255, 255, 0.15)" : BORDER;
 
 
   // Values now come from src/shared/semanticColors.ts, which was seeded from
@@ -1980,14 +1983,14 @@ export default function WordleGame() {
                   {/* Streak pills */}
                   <View style={styles.wbStatPillRow}>
                     <View style={[styles.wbStatPill, styles.wbStatPillHighlight]}>
-                      <Text style={[styles.wbStatPillLabel, { color: SUBTEXT }]}>Current streak</Text>
+                      <Text style={[styles.wbStatPillLabel, { color: IS_DARK ? TEXT : SUBTEXT }]}>Current streak</Text>
                       <View style={styles.wbStatPillValueRow}>
                         <Flame size={18} color="#e85d04" />
                         <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[styles.wbStatPillValue, { color: TEXT }]}>{stats.daily.currentStreak}</Text>
                       </View>
                     </View>
-                    <View style={[styles.wbStatPill, { backgroundColor: "#f3e7d7" }]}>
-                      <Text style={[styles.wbStatPillLabel, { color: SUBTEXT }]}>Best streak</Text>
+                    <View style={[styles.wbStatPill, { backgroundColor: IS_DARK ? "rgba(255, 255, 255, 0.08)" : "#f3e7d7" }]}>
+                      <Text style={[styles.wbStatPillLabel, { color: IS_DARK ? TEXT : SUBTEXT }]}>Best streak</Text>
                       <View style={styles.wbStatPillValueRow}>
                         <Trophy size={18} color="#d4a017" />
                         <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[styles.wbStatPillValue, { color: TEXT }]}>{stats.daily.bestStreak}</Text>
@@ -2059,7 +2062,7 @@ export default function WordleGame() {
 
                   {/* Countdown */}
                   {isDailyCompletedToday && nextDailySeconds != null && (
-                    <View style={[styles.wbDailyCountdown, { borderTopColor: BORDER }]}>
+                    <View style={[styles.wbDailyCountdown, { borderTopColor: DIVIDER }]}>
                       <Text style={[styles.wbDailyCountdownLabel, { color: SUBTEXT }]}>Next challenge in</Text>
                       <Text style={[styles.wbDailyCountdownTime, { color: TEXT }]}>{formatCountdown(nextDailySeconds)}</Text>
                     </View>
@@ -2092,7 +2095,7 @@ export default function WordleGame() {
                       <Text style={[styles.toggleSub,{color:SUBTEXT}]}>Revealed letters must be used in future guesses</Text>
                       <Text style={[styles.toggleSub,{color:SUBTEXT}]}>(Only applies to Quick Play)</Text>
                     </View>
-                    <View style={[styles.toggleTrack,{backgroundColor:prefs.hardMode?COLOR_CORRECT:BORDER}]}>
+                    <View style={[styles.toggleTrack,{backgroundColor:prefs.hardMode?COLOR_CORRECT:DIVIDER}]}>
                       <View style={[styles.toggleThumb,{left:prefs.hardMode?18:2}]}/>
                     </View>
                   </Pressable>
@@ -2147,10 +2150,10 @@ export default function WordleGame() {
                     border = 'transparent'; letterColor = skinCfg.letterColor;
                   }
 
-                  if (isOutline) { bg = '#ffffff'; }
+                  if (isOutline) { bg = IS_DARK ? BG : '#ffffff'; }
 
                   return (
-                    <View style={[styles.bigPreviewContainer, { borderBottomColor: BORDER }]}>
+                    <View style={[styles.bigPreviewContainer, { borderBottomColor: DIVIDER }]}>
                       <View style={[styles.bigPreviewKey, { borderRadius: br, borderColor: border, borderWidth: isOutline ? 2 : 1.5, overflow: 'hidden' }]}>
                         {isMetal && !isOutline && skinCfg.gradient ? (
                           <LinearGradient
@@ -2201,7 +2204,7 @@ export default function WordleGame() {
                 {/* ── KEY SKIN ── */}
 
                 {/* Streak header — exact WB pattern */}
-                <View style={[styles.skinScoreContainer, { borderBottomColor: BORDER }]}>
+                <View style={[styles.skinScoreContainer, { borderBottomColor: DIVIDER }]}>
                   <Text style={[styles.skinScoreLabel, { color: SUBTEXT }]}>Best Daily Streak</Text>
                   <Text style={styles.skinScoreValue}>{stats.daily.bestStreak} days</Text>
                 </View>
@@ -2385,9 +2388,9 @@ export default function WordleGame() {
                 {/* Divider */}
                 {achievements.filter(a => a.unlocked).length > 0 && achievements.filter(a => !a.unlocked).length > 0 && (
                   <View style={styles.lockedDivider}>
-                    <View style={[styles.dividerLine, { backgroundColor: BORDER }]} />
+                    <View style={[styles.dividerLine, { backgroundColor: DIVIDER }]} />
                     <Text style={[styles.dividerText, { color: SUBTEXT }]}>Locked</Text>
-                    <View style={[styles.dividerLine, { backgroundColor: BORDER }]} />
+                    <View style={[styles.dividerLine, { backgroundColor: DIVIDER }]} />
                   </View>
                 )}
 
@@ -2534,7 +2537,7 @@ export default function WordleGame() {
             </View>
 
             {/* Content row: large preview left */}
-            <View style={[styles.variantContent, { borderBottomColor: BORDER }]}>
+            <View style={[styles.variantContent, { borderBottomColor: DIVIDER }]}>
               <View style={styles.previewSection}>
                 <View style={[
                   styles.variantPreviewKey,
@@ -2565,6 +2568,7 @@ export default function WordleGame() {
                       styles.variantCard,
                       { backgroundColor: IS_DARK ? '#1f2937' : '#f5f0f0' },
                       isSelected && styles.variantCardSelected,
+                      isSelected && IS_DARK && { borderColor: TEXT },
                       isEquipped && { backgroundColor: COLOR_CORRECT + '22' },
                     ]}
                     onPress={() => setPopupVariant(v)}
@@ -2595,7 +2599,7 @@ export default function WordleGame() {
               const alreadyEquipped = prefs.keySkin === 'classic' && (prefs.keyDefaultVariant ?? 1) === popupVariant;
               return (
                 <Pressable
-                  style={[styles.equipButton, { backgroundColor: COLOR_CORRECT }, alreadyEquipped && styles.equipButtonDisabled]}
+                  style={[styles.equipButton, { backgroundColor: COLOR_CORRECT }, alreadyEquipped && styles.equipButtonDisabled, alreadyEquipped && IS_DARK && { backgroundColor: "rgba(255, 255, 255, 0.15)" }]}
                   disabled={alreadyEquipped}
                   onPress={() => {
                     const updated = { ...prefs, keySkin: 'classic', keyDefaultVariant: popupVariant };

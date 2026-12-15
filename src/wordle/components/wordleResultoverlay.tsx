@@ -64,6 +64,8 @@ const GuessDistributionChart = ({
   textColor: string;
   secondaryText: string;
 }) => {
+  const { background } = useTheme();
+  const isDark = background.isDark;
   const maxCount = Math.max(1, ...[1, 2, 3, 4, 5, 6].map((n) => distribution[n] ?? 0));
   return (
     <View style={styles.distWrap}>
@@ -80,8 +82,9 @@ const GuessDistributionChart = ({
                   styles.distBarFill,
                   {
                     flex: pct,
-                    backgroundColor: isHighlighted ? "#22c55e" : secondaryText,
-                    opacity: isHighlighted ? 1 : 0.55,
+                    // Faded grey bar left the white count too dim on dark
+                    backgroundColor: isHighlighted ? "#22c55e" : isDark ? "rgba(255, 255, 255, 0.15)" : secondaryText,
+                    opacity: isHighlighted || isDark ? 1 : 0.55,
                   },
                 ]}
               >
