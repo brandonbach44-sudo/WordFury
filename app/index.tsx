@@ -18,7 +18,7 @@ import { useTheme } from '../src/shared/ThemeContext';
 import { ConfirmModal } from '../src/shared/ConfirmModal';
 import { COLORS } from '../src/shared/theme';
 import { consumeReminderOptInPending, requestReminderPermission, gameIdForRoute } from '../src/shared/dailyReminders';
-import { tileColorsForGame } from '../src/shared/gameColors';
+import { SUDOKU_INK, tileColorsForGame, todayAccentForGame } from '../src/shared/gameColors';
 import { refreshDailyRitual, acceptSkipOffer, declineSkipOffer, type DailyRitualSummary } from '../src/shared/dailyRitual';
 import { HapticManager } from '../src/shared/HapticManager';
 import { ShieldCheck } from 'lucide-react-native';
@@ -31,6 +31,7 @@ import { loadWeeklyPlace } from '../src/shared/leaderboards/standing';
 import { WeeklyFuryHomeCard } from '../src/shared/leaderboards/WeeklyFuryHomeCard';
 import Constants from 'expo-constants';
 import { ANNOUNCEMENT, takeMapGameAnnouncement } from '../src/mapgame/utils/announce';
+import { SUDOKU_ANNOUNCEMENT, takeSudokuAnnouncement } from '../src/sudoku/utils/announce';
 
 const GAMES = [
   {
@@ -88,6 +89,13 @@ const GAMES = [
     description: 'Spin the globe and pin the city',
     route: '/mapgame',
     icon: 'earth' as const,
+  },
+  {
+    name: 'Sudoku',
+    description: 'Fill the grid with 1 to 9 and find the hidden word',
+    route: '/sudoku',
+    icon: 'numeric-9-box-outline' as const,
+    iconSet: 'material' as const,
   },
 ];
 
@@ -251,7 +259,7 @@ export default function Home() {
     }, [enqueueDialog])
   );
 
-  // The one-time "new game" pop-up for Map Fury (plan 7.5): once per
+  // The one-time "new game" pop-ups for Map Fury and Sudoku: once per
   // device, to players who played before this build, never to a new install.
   // It waits its turn in the dialog queue like the other home pop-ups. The
   // decision is saved the moment it is queued, so it can never show twice.
@@ -260,14 +268,27 @@ export default function Home() {
   useFocusEffect(
     useCallback(() => {
       if (showSplash) return;
-      takeMapGameAnnouncement(Constants.expoConfig?.version ?? '').then((show) => {
-        if (!show) return;
-        enqueueDialog({
-          key: 'mapgameAnnounce',
-          ...ANNOUNCEMENT,
-          onConfirm: () => router.push('/mapgame'),
+      const version = Constants.expoConfig?.version ?? '';
+      // Sudoku's waits for the map game's, which records the install
+      // version Sudoku's reads to skip new installs.
+      takeMapGameAnnouncement(version)
+        .then((show) => {
+          if (!show) return;
+          enqueueDialog({
+            key: 'mapgameAnnounce',
+            ...ANNOUNCEMENT,
+            onConfirm: () => router.push('/mapgame'),
+          });
+        })
+        .then(() => takeSudokuAnnouncement(version))
+        .then((show) => {
+          if (!show) return;
+          enqueueDialog({
+            key: 'sudokuAnnounce',
+            ...SUDOKU_ANNOUNCEMENT,
+            onConfirm: () => router.push('/sudoku'),
+          });
         });
-      });
     }, [enqueueDialog, showSplash])
   );
 
@@ -497,8 +518,14 @@ export default function Home() {
                   const id = gameIdForRoute(game.route);
                   const done = id ? ritual.completion[id] : false;
                   const accent = id
-                    ? tileColorsForGame(id, { dark: background.isDark, colorBlind: colorBlindMode }).accent
+                    ? todayAccentForGame(id, { dark: background.isDark, colorBlind: colorBlindMode })
                     : background.borderColor;
+                  // Sudoku's ink segment gets a hairline in the other ink in
+                  // colour blind mode, so it reads apart from Anagrams' grey.
+                  const inkOutline =
+                    id === 'sudoku' && colorBlindMode && done
+                      ? { borderWidth: 1, borderColor: background.isDark ? SUDOKU_INK.light : SUDOKU_INK.dark }
+                      : null;
                   // A new game in its grace period is optional today: an outline
                   // in its own colour, not a dim "still to do" segment.
                   const optional = !!id && ritual.optionalGameIds.includes(id) && !done;
@@ -513,6 +540,7 @@ export default function Home() {
                               backgroundColor: done ? accent : background.borderColor,
                               opacity: done ? 1 : 0.35,
                             },
+                        inkOutline,
                       ]}
                     />
                   );
@@ -571,12 +599,12 @@ export default function Home() {
 
                   {dailyDone && (
                     <View style={[styles.tileCheck, { backgroundColor: colors.accent }]}>
-                      <Ionicons name="checkmark" size={13} color="#fff" />
+                      <Ionicons name="checkmark" size={13} color={colors.onAccent ?? '#fff'} />
                     </View>
                   )}
                   {isNew && (
                     <View style={[styles.tileNew, { backgroundColor: colors.accent }]}>
-                      <Text style={styles.tileNewText}>NEW</Text>
+                      <Text style={[styles.tileNewText, colors.onAccent ? { color: colors.onAccent } : null]}>NEW</Text>
                     </View>
                   )}
 
