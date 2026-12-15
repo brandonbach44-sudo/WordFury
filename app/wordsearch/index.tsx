@@ -64,15 +64,19 @@ const DailyStatPill = ({
   iconColor: string;
   highlight?: boolean;
   secondaryText: string;
-}) => (
-  <View style={[styles.dailyStatPill, highlight && styles.dailyStatPillHighlight]}>
-    <Text style={[styles.dailyStatPillLabel, { color: secondaryText }]}>{label}</Text>
-    <View style={styles.dailyStatPillValueRow}>
-      <Icon size={18} color={iconColor} />
-      <Text style={styles.dailyStatPillValue}>{value}</Text>
+}) => {
+  const { background } = useTheme();
+  const { isDark, textColor } = background;
+  return (
+    <View style={[styles.dailyStatPill, isDark && { backgroundColor: 'rgba(255, 255, 255, 0.08)' }, highlight && styles.dailyStatPillHighlight]}>
+      <Text style={[styles.dailyStatPillLabel, { color: isDark ? textColor : secondaryText }]}>{label}</Text>
+      <View style={styles.dailyStatPillValueRow}>
+        <Icon size={18} color={iconColor} />
+        <Text style={[styles.dailyStatPillValue, isDark && { color: textColor }]}>{value}</Text>
+      </View>
     </View>
-  </View>
-);
+  );
+};
 
 // ── Main screen ─────────────────────────────────────────────────────────────
 const WordSearchEntryScreen: React.FC = () => {
@@ -320,7 +324,7 @@ const WordSearchEntryScreen: React.FC = () => {
 
               {/* Countdown — played */}
               {dailyPlayed && (
-                <View style={[styles.dailyCountdownContainer, { borderTopColor: 'rgba(0,0,0,0.1)' }]}>
+                <View style={[styles.dailyCountdownContainer, { borderTopColor: background.isDark ? 'rgba(255, 255, 255, 0.15)' : 'rgba(0,0,0,0.1)' }]}>
                   <Text style={[styles.dailyCountdownLabel, { color: background.secondaryText }]}>Next challenge in</Text>
                   <Text style={[styles.dailyCountdownTime, { color: background.textColor }]}>{countdown}</Text>
                 </View>
