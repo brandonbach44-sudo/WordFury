@@ -56,6 +56,8 @@ interface WordleKeyProps {
   absentBg: string;
   absentBorder: string;
   defaultVariant?: number; // 1–6
+  /** Key height; 52 unless the screen is short (Furdle's compact layout). */
+  height?: number;
 }
 
 export const WordleKey: React.FC<WordleKeyProps> = ({
@@ -78,6 +80,7 @@ export const WordleKey: React.FC<WordleKeyProps> = ({
   absentBg,
   absentBorder,
   defaultVariant = 1,
+  height = 52,
 }) => {
   const skinConfig = KEY_SKINS[skin];
   const isRevealed = keyState !== 'empty';
@@ -125,6 +128,7 @@ export const WordleKey: React.FC<WordleKeyProps> = ({
         onPress={onPress}
         style={({ pressed }) => [
           styles.key,
+          { height },
           {
             width,
             marginHorizontal,
@@ -153,6 +157,7 @@ export const WordleKey: React.FC<WordleKeyProps> = ({
         onPress={onPress}
         style={({ pressed }) => [
           styles.key,
+          { height },
           {
             width,
             marginHorizontal,
@@ -176,6 +181,7 @@ export const WordleKey: React.FC<WordleKeyProps> = ({
         onPress={onPress}
         style={({ pressed }) => [
           styles.key,
+          { height },
           {
             width,
             marginHorizontal,
@@ -205,6 +211,7 @@ export const WordleKey: React.FC<WordleKeyProps> = ({
         onPress={onPress}
         style={({ pressed }) => [
           styles.key,
+          { height },
           {
             width,
             marginHorizontal,
@@ -233,6 +240,7 @@ export const WordleKey: React.FC<WordleKeyProps> = ({
         onPress={onPress}
         style={({ pressed }) => [
           styles.key,
+          { height },
           {
             width,
             marginHorizontal,
@@ -254,6 +262,7 @@ export const WordleKey: React.FC<WordleKeyProps> = ({
       onPress={onPress}
       style={({ pressed }) => [
         styles.key,
+        { height },
         {
           width,
           marginHorizontal,

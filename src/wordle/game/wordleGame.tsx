@@ -95,17 +95,28 @@ const HORIZONTAL_PADDING = 16;
 // on-screen keyboard is the same size; Furdle's used to run narrower.
 const KEYBOARD_HORIZONTAL_PADDING = 6;
 const KEY_GAP = 6;
-const KEY_MIN_HEIGHT = 54;
 const KEY_ROW_MARGIN_V = 3;
+
+// Short screens (iPhone SE, 375x667): the full-size keyboard and spacing
+// leave too little height for six rows of tiles, and the sixth row ran
+// under the keyboard. Compact mode trims the keys, the message and status
+// lines and the ENTER button, so all six rows and the keyboard fit.
+const COMPACT = SCREEN_HEIGHT < 700;
+const KEY_MIN_HEIGHT = COMPACT ? 46 : 54;
+/** WordleKey's own height (its default is 52). */
+const KEY_HEIGHT = COMPACT ? 44 : 52;
 
 // Tiles tuning (responsive to width + height)
 const TILE_GAP = 6;
 const TILE_MAX = 64;
-const TILE_MIN = 48;
+const TILE_MIN = COMPACT ? 40 : 48;
 
-// Estimate space needed for non-grid UI + keyboard/enter.
-const EST_TOP_UI = 230;
-const EST_BOTTOM_UI = 240;
+// Estimate space needed for non-grid UI + keyboard/enter. Compact is
+// measured: status bar 20, header 28, message 36, grid margin 8, status
+// 26, keyboard 3 x 50 plus padding 10, ENTER 41, bottom margin 4, plus
+// slack, so the tiles come out about 49 points on an SE.
+const EST_TOP_UI = COMPACT ? 122 : 230;
+const EST_BOTTOM_UI = COMPACT ? 218 : 240;
 const AVAILABLE_FOR_GRID = Math.max(0, SCREEN_HEIGHT - EST_TOP_UI - EST_BOTTOM_UI);
 
 const TILE_SIZE_BY_WIDTH = Math.floor(
@@ -1711,6 +1722,7 @@ export default function WordleGame() {
               absentBg="#9ca3af"
               absentBorder="#6b7280"
               defaultVariant={prefs.keyDefaultVariant ?? 1}
+              height={KEY_HEIGHT}
             />
           );
         })}
@@ -3084,11 +3096,11 @@ const styles = StyleSheet.create({
   },
 
   messageBar: {
-    marginTop: 10,
-    marginBottom: 6,
+    marginTop: COMPACT ? 4 : 10,
+    marginBottom: COMPACT ? 2 : 6,
     alignItems: "center",
     justifyContent: "center",
-    minHeight: 34,
+    minHeight: COMPACT ? 30 : 34,
   },
   messagePill: {
     paddingHorizontal: 12,
@@ -3125,10 +3137,10 @@ const styles = StyleSheet.create({
   },
 
   statusArea: {
-    minHeight: 46,
+    minHeight: COMPACT ? 24 : 46,
     justifyContent: "center",
     alignItems: "center",
-    marginTop: 4,
+    marginTop: COMPACT ? 2 : 4,
   },
   statusText: {
     fontSize: 14,
@@ -3145,7 +3157,7 @@ const styles = StyleSheet.create({
     // gameTopArea's flex:1 leftover space sits just above this block, so
     // this margin comes out of that gap rather than compressing the puzzle
     // grid above it.
-    marginBottom: 14,
+    marginBottom: COMPACT ? 4 : 14,
     flexShrink: 0,
   },
 
@@ -3172,11 +3184,11 @@ const styles = StyleSheet.create({
   },
 
   enterButton: {
-    marginTop: 8,
+    marginTop: COMPACT ? 4 : 8,
     alignSelf: "center",
     borderWidth: 2,
     paddingHorizontal: 30,
-    paddingVertical: 10,
+    paddingVertical: COMPACT ? 8 : 10,
     borderRadius: 999,
   },
   enterText: {
