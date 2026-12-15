@@ -301,10 +301,14 @@ export default function FuryHistoryScreen() {
                         style={[
                           styles.cellText,
                           {
+                            // Light days are a faint orange wash: brown on light
+                            // themes, theme text on dark ones.
                             color: filled
                               ? count >= 4
                                 ? '#ffffff'
-                                : '#5c3d15'
+                                : background.isDark
+                                  ? background.textColor
+                                  : '#5c3d15'
                               : background.secondaryText,
                             opacity: isFuture ? 0.45 : 1,
                           },

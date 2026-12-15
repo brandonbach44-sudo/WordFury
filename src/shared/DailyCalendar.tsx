@@ -7,6 +7,7 @@
 import React, { useMemo, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { ChevronLeft, ChevronRight } from 'lucide-react-native';
+import { useTheme } from './ThemeContext';
 
 export type CalendarEntry = {
   result: 'won' | 'lost' | 'played'; // played = participated but no clear win/loss
@@ -43,6 +44,7 @@ function toISODate(d: Date): string {
 export default function DailyCalendar({
   history, accentColor, textColor, secondaryTextColor, cardColor, borderColor,
 }: DailyCalendarProps) {
+  const { background } = useTheme();
   const now = new Date();
   const [viewMonth, setViewMonth] = useState(() => new Date(now.getFullYear(), now.getMonth(), 1));
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
@@ -85,7 +87,11 @@ export default function DailyCalendar({
           style={styles.navBtn}
           disabled={isCurrentMonth}
         >
-          <ChevronRight size={20} color={isCurrentMonth ? borderColor : textColor} />
+          {/* On dark the border colour is a bright teal, which made the disabled arrow look tappable. */}
+          <ChevronRight
+            size={20}
+            color={isCurrentMonth ? (background.isDark ? 'rgba(255, 255, 255, 0.25)' : borderColor) : textColor}
+          />
         </TouchableOpacity>
       </View>
 
