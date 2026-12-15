@@ -49,6 +49,7 @@ import {
   loadFuryHistory,
   neededClearedOn,
   perfectDayCountFor,
+  type RequiredFrom,
   summariseFuryHistory,
   wasRecording,
   type FuryFirstRecorded,
@@ -89,7 +90,7 @@ export default function FuryHistoryScreen() {
   // When each game started keeping a history, so a blank row can say "not
   // recorded" instead of looking like a day the player skipped.
   const [firstRecorded, setFirstRecorded] = useState<FuryFirstRecorded>({});
-  const [mapRequiredFrom, setMapRequiredFrom] = useState<string | null>(null);
+  const [requiredFrom, setRequiredFrom] = useState<RequiredFrom>({});
   const [ritual, setRitual] = useState<{
     streak: number;
     bestStreak: number;
@@ -114,7 +115,7 @@ export default function FuryHistoryScreen() {
         if (cancelled) return;
         setHistory(h.history);
         setFirstRecorded(h.firstRecorded);
-        setMapRequiredFrom(h.mapGameRequiredFrom);
+        setRequiredFrom(h.requiredFrom);
         setRitual(r);
       })();
       return () => {
@@ -125,7 +126,7 @@ export default function FuryHistoryScreen() {
 
   // All eight histories load once on focus; paging months filters what is
   // already in memory rather than hitting AsyncStorage eight more times.
-  const totals = useMemo(() => summariseFuryHistory(history, mapRequiredFrom), [history, mapRequiredFrom]);
+  const totals = useMemo(() => summariseFuryHistory(history, requiredFrom), [history, requiredFrom]);
 
   const isCurrentMonth =
     viewMonth.getFullYear() === now.getFullYear() && viewMonth.getMonth() === now.getMonth();
@@ -268,7 +269,7 @@ export default function FuryHistoryScreen() {
                 // differently from "nothing recorded".
                 const isFuture = cell.dateISO > todayISO;
                 const day = history[cell.dateISO];
-                const isPerfect = !!day && isPerfectHistoryDay(day, mapRequiredFrom);
+                const isPerfect = !!day && isPerfectHistoryDay(day, requiredFrom);
                 const isSelected = selectedDate === cell.dateISO;
                 const filled = count > 0 && !isFuture;
 
@@ -370,11 +371,11 @@ export default function FuryHistoryScreen() {
                   })}
                 </Text>
                 <Text style={[styles.detailCount, { color: FLAME }]}>
-                  {neededClearedOn(selectedDay, mapRequiredFrom)} /{' '}
-                  {perfectDayCountFor(selectedDay.dateISO, mapRequiredFrom)}
+                  {neededClearedOn(selectedDay, requiredFrom)} /{' '}
+                  {perfectDayCountFor(selectedDay.dateISO, requiredFrom)}
                 </Text>
               </View>
-              {isPerfectHistoryDay(selectedDay, mapRequiredFrom) ? (
+              {isPerfectHistoryDay(selectedDay, requiredFrom) ? (
                 <Text style={[styles.detailNote, { color: background.secondaryText }]}>
                   Perfect Day — every daily cleared
                 </Text>
@@ -399,7 +400,7 @@ export default function FuryHistoryScreen() {
 
               {ALL_GAME_IDS.map((id: GameId, idx) => {
                 const entry = selectedDay.games[id];
-                const accent = accentForGame(id, colorBlindMode);
+                const accent = accentForGame(id, colorBlindMode, background.isDark);
                 // A game that wasn't keeping a history on this date can't be
                 // reported as a miss. Hex Hive has recorded since early July,
                 // the rest only since mid-August, so early days genuinely have

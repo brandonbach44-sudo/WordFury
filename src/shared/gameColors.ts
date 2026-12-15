@@ -28,7 +28,13 @@ export const GAME_ACCENTS: Record<GameId, string> = {
   hexhive: '#D4A017',
   anagrams: '#C0392B',
   mapgame: '#1A9BA8', // teal, the ocean (Brandon, December 1, 2026)
+  // Black and white, like ink on paper (Brandon, December 15, 2026). This is
+  // the light-theme ink; on dark themes it flips to SUDOKU_INK.dark.
+  sudoku: '#1C1C1E',
 };
+
+/** Sudoku's theme-adaptive ink: near-black on light themes, near-white on dark. */
+export const SUDOKU_INK = { light: '#1C1C1E', dark: '#F2F2F2' } as const;
 
 /**
  * Colourblind-safe palette (Okabe-Ito), used when colorBlindMode is on.
@@ -46,9 +52,16 @@ export const COLORBLIND_GAME_ACCENTS: Record<GameId, string> = {
   // All eight Okabe-Ito colours are taken, so a neutral mid-grey, clearly
   // apart from Anagrams' near-black.
   mapgame: '#8C8C8C',
+  // Greyscale is already safe for every colour vision type.
+  sudoku: '#1C1C1E',
 };
 
-export function accentForGame(id: GameId, colorBlindMode: boolean): string {
+/**
+ * A game's accent. `dark` only changes Sudoku, whose ink flips to near-white
+ * on dark themes; the other accents are the same on every theme.
+ */
+export function accentForGame(id: GameId, colorBlindMode: boolean, dark: boolean = false): string {
+  if (id === 'sudoku') return dark ? SUDOKU_INK.dark : SUDOKU_INK.light;
   return colorBlindMode ? COLORBLIND_GAME_ACCENTS[id] : GAME_ACCENTS[id];
 }
 
@@ -65,7 +78,29 @@ export interface TileColors {
   text: string;
   /** Description line. */
   desc: string;
+  /** Text or icon drawn on the accent (check badge, NEW badge). White unless set. */
+  onAccent?: string;
 }
+
+// Sudoku's home tile is inverted so it stands out from the pastel tiles: a
+// near-black tile on light themes, near-white on dark, with the accent bar
+// and icon in the opposite ink. Greyscale, so the same in colour blind mode.
+const SUDOKU_TILE_LIGHT: TileColors = {
+  accent: SUDOKU_INK.dark,
+  bg: '#1C1C1E',
+  border: '#3A3A3C',
+  text: '#FFFFFF',
+  desc: '#C7C7CC',
+  onAccent: SUDOKU_INK.light,
+};
+const SUDOKU_TILE_DARK: TileColors = {
+  accent: SUDOKU_INK.light,
+  bg: '#F2F2F2',
+  border: '#C7C7CC',
+  text: '#1C1C1E',
+  desc: '#48484A',
+  onAccent: SUDOKU_INK.dark,
+};
 
 /** Light themes, default palette. The original home tile values, unchanged. */
 const LIGHT_TILES: Record<GameId, TileColors> = {
@@ -78,6 +113,7 @@ const LIGHT_TILES: Record<GameId, TileColors> = {
   hexhive: { accent: GAME_ACCENTS.hexhive, bg: '#FBF1DA', border: '#E8C468', text: '#4A3600', desc: '#8A6D0E' },
   anagrams: { accent: GAME_ACCENTS.anagrams, bg: '#FBE7E4', border: '#E8938A', text: '#5C1810', desc: '#96382B' },
   mapgame: { accent: GAME_ACCENTS.mapgame, bg: '#DFF3F5', border: '#7FC8D1', text: '#0B3B41', desc: '#17646E' },
+  sudoku: SUDOKU_TILE_LIGHT,
 };
 
 /**
@@ -98,6 +134,7 @@ const LIGHT_COLORBLIND_TILES: Record<GameId, TileColors> = {
   // All eight Okabe-Ito colours are taken, so a lighter neutral grey, kept
   // apart from Anagrams' near-black.
   mapgame: { accent: COLORBLIND_GAME_ACCENTS.mapgame, bg: '#F4F4F4', border: '#C4C4C4', text: '#2A2A2A', desc: '#555555' }, // mid-grey
+  sudoku: SUDOKU_TILE_LIGHT,
 };
 
 /*
@@ -125,6 +162,7 @@ const DARK_TILES: Record<GameId, TileColors> = {
   // The red accent is lightened: #C0392B falls under 3:1 on the dark tile.
   anagrams: { accent: '#D98880', bg: '#35253B', border: '#742E34', text: '#EFCECA', desc: '#E3A6A0' },
   mapgame: { accent: '#1A9BA8', bg: '#173751', border: '#186478', text: '#C6E6E9', desc: '#98D2D8' },
+  sudoku: SUDOKU_TILE_DARK,
 };
 
 /** Dark themes, colour blind palette. Same formula, Okabe-Ito accents. */
@@ -142,6 +180,7 @@ const DARK_COLORBLIND_TILES: Record<GameId, TileColors> = {
   // near-white: still pure greyscale, and clearly apart from Map Fury.
   anagrams: { accent: '#E6E6E6', bg: '#262A36', border: '#5A5E68', text: '#EDEDED', desc: '#C4C4C4' },
   mapgame: { accent: '#8C8C8C', bg: '#2B344C', border: '#575C69', text: '#E2E2E2', desc: '#CBCBCB' },
+  sudoku: SUDOKU_TILE_DARK,
 };
 
 /** All four tables, exported for the test that every game has every table. */
@@ -162,4 +201,14 @@ export function tileColorsForGame(
 ): TileColors {
   if (opts.dark) return opts.colorBlind ? DARK_COLORBLIND_TILES[id] : DARK_TILES[id];
   return opts.colorBlind ? LIGHT_COLORBLIND_TILES[id] : LIGHT_TILES[id];
+}
+
+/**
+ * The colour for a game's segment on the Today card. Its tile accent, except
+ * Sudoku, whose tile accent is the opposite ink: its segment uses the ink
+ * that reads on the page.
+ */
+export function todayAccentForGame(id: GameId, opts: { dark: boolean; colorBlind: boolean }): string {
+  if (id === 'sudoku') return opts.dark ? SUDOKU_INK.dark : SUDOKU_INK.light;
+  return tileColorsForGame(id, opts).accent;
 }

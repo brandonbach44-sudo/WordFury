@@ -24,6 +24,12 @@ import {
   liveStreak as mapGameLiveStreak,
   loadMapGameStats,
 } from '../mapgame/utils/storage';
+import {
+  hasPlayedTodayDaily as sudokuHasPlayedToday,
+  isSudokuRequiredForPerfectDay,
+  liveStreak as sudokuLiveStreak,
+  loadStats as loadSudokuStats,
+} from '../sudoku/utils/storage';
 import { loadRitualState, previousISODate } from './ritualStore';
 
 // Local YYYY-MM-DD — every game's own daily reset already keys off local
@@ -45,7 +51,8 @@ export type GameId =
   | 'wordladder'
   | 'hexhive'
   | 'anagrams'
-  | 'mapgame';
+  | 'mapgame'
+  | 'sudoku';
 
 export const GAME_LABELS: Record<GameId, string> = {
   wordsmith: 'Wordsmith',
@@ -57,6 +64,7 @@ export const GAME_LABELS: Record<GameId, string> = {
   hexhive: 'Hex Hive',
   anagrams: 'Anagrams',
   mapgame: 'Map Fury',
+  sudoku: 'Sudoku',
 };
 
 export const ALL_GAME_IDS: GameId[] = Object.keys(GAME_LABELS) as GameId[];
@@ -110,6 +118,10 @@ const GAME_STATE: Record<GameId, () => Promise<GameDailyState>> = {
     const [played, stats] = await Promise.all([mapGameHasPlayedToday(), loadMapGameStats()]);
     return { played, streak: mapGameLiveStreak(stats) };
   },
+  sudoku: async () => {
+    const [played, stats] = await Promise.all([sudokuHasPlayedToday(), loadSudokuStats()]);
+    return { played, streak: sudokuLiveStreak(stats) };
+  },
 };
 
 /**
@@ -120,13 +132,14 @@ const GAME_STATE: Record<GameId, () => Promise<GameDailyState>> = {
  * this one list, so they can never disagree.
  */
 export async function loadPerfectDayGameIds(): Promise<GameId[]> {
-  let mapRequired = true;
-  try {
-    mapRequired = await isMapGameRequiredForPerfectDay(getTodayISODate());
-  } catch {
-    // If its storage fails, fall back to counting it like any other daily.
-  }
-  return ALL_GAME_IDS.filter((id) => id !== 'mapgame' || mapRequired);
+  // If a game's storage fails, fall back to counting it like any other daily.
+  const [mapRequired, sudokuRequired] = await Promise.all([
+    isMapGameRequiredForPerfectDay(getTodayISODate()).catch(() => true),
+    isSudokuRequiredForPerfectDay(getTodayISODate()).catch(() => true),
+  ]);
+  return ALL_GAME_IDS.filter(
+    (id) => (id !== 'mapgame' || mapRequired) && (id !== 'sudoku' || sudokuRequired),
+  );
 }
 
 /**
@@ -332,6 +345,7 @@ export const GAME_ROUTES: Record<GameId, string> = {
   hexhive: '/hexhive',
   anagrams: '/anagrams',
   mapgame: '/mapgame',
+  sudoku: '/sudoku',
 };
 
 const ROUTE_TO_GAME_ID: Record<string, GameId> = Object.fromEntries(

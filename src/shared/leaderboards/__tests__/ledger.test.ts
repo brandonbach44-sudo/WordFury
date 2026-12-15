@@ -102,12 +102,12 @@ describe('crediting', () => {
       }
       return weekBreakdown(l, MON).total;
     };
-    // 9 dailies x 7 days = 63 game-days (8 x 7 = 56 before the map game).
-    expect(full(150, 312)).toBe(3465); // top 50% everywhere: (50 + 5) x 63
-    expect(full(30, 312)).toBe(4725); // top 10% everywhere: (50 + 25) x 63
-    expect(full(1, 312)).toBe(6300); // the maximum
+    // 10 dailies x 7 days = 70 game-days (63 before Sudoku, 56 before the map game).
+    expect(full(150, 312)).toBe(3850); // top 50% everywhere: (50 + 5) x 70
+    expect(full(30, 312)).toBe(5250); // top 10% everywhere: (50 + 25) x 70
+    expect(full(1, 312)).toBe(7000); // the maximum
     expect(full(1, 312)).toBe(MAX_WEEKLY_FURY);
-    expect(full(300, 312, false)).toBe(1260); // all throwaways
+    expect(full(300, 312, false)).toBe(1400); // all throwaways
   });
 });
 

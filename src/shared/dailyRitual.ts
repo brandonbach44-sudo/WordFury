@@ -98,7 +98,7 @@ export interface DailyRitualSummary {
   completion: Record<GameId, boolean>;
   /** Dailies cleared today that a Perfect Day needs (an optional one is not counted). */
   completedCount: number;
-  /** How many dailies today's Perfect Day needs (8 while the map game is optional, else 9). */
+  /** How many dailies today's Perfect Day needs (fewer while a new game is in its grace period). */
   totalCount: number;
   /** Shown on the home screen as new / optional today, not as unfinished (the map game's grace period). */
   optionalGameIds: GameId[];

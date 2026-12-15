@@ -1,6 +1,6 @@
 // src/shared/leaderboards/boards.ts
 //
-// The ten Game Center boards, and per game how a daily result becomes the
+// The eleven Game Center boards (ten dailies and the weekly), and per game how a daily result becomes the
 // single 64-bit integer Game Center ranks (higher is better), how to read it
 // back, how to show it, and whether it was a real attempt.
 //
@@ -19,7 +19,8 @@ export type GameId =
   | 'wordladder'
   | 'hexhive'
   | 'anagrams'
-  | 'mapgame';
+  | 'mapgame'
+  | 'sudoku';
 
 export const GAME_IDS: readonly GameId[] = [
   'furdle',
@@ -33,6 +34,7 @@ export const GAME_IDS: readonly GameId[] = [
   // Last on purpose: GAME_IDS order is the bit order of the weekly context's
   // games mask (ledger.ts), so a new game only ever appends.
   'mapgame',
+  'sudoku',
 ];
 
 // 1.1.2 moved to a new weekly board: 1.1.1 posts inflated totals (phantom
@@ -61,6 +63,8 @@ export interface DailyResults {
   anagrams: { score: number };
   /** Game score out of 1,000. */
   mapgame: { score: number };
+  /** Final time is the clock plus 30 seconds per assist. Reveals are never posted. */
+  sudoku: { finalSeconds: number; assists: number };
 }
 
 /** What a board value decodes back into. */
@@ -74,6 +78,7 @@ export interface DecodedResults {
   wordsmith: { score: number };
   anagrams: { score: number };
   mapgame: { score: number };
+  sudoku: { finalSeconds: number; assists: number };
 }
 
 export type RealAttemptContext = {
@@ -284,6 +289,29 @@ const hexhive: BoardDef<'hexhive'> = {
   isLoss: () => false,
 };
 
+// ── Sudoku ────────────────────────────────────────────────────────────────────
+// faster final time (clock plus 30 seconds per assist), then fewer assists.
+// value = (99999 - finalSeconds) * 100 + (99 - assists)
+// A revealed daily is never posted (it still earns throwaway Fury points), so
+// every value on this board is a solve.
+
+const sudoku: BoardDef<'sudoku'> = {
+  gameId: 'sudoku',
+  boardId: 'wf.daily.sudoku',
+  title: 'Sudoku',
+  encode: (r) => (MAX_SECONDS - clamp(r.finalSeconds, 0, MAX_SECONDS)) * 100 + (99 - clamp(r.assists, 0, 99)),
+  decode: (v) => ({
+    finalSeconds: MAX_SECONDS - clamp(Math.floor(v / 100), 0, MAX_SECONDS),
+    assists: 99 - clamp(v % 100, 0, 99),
+  }),
+  formatForDisplay: (v) => {
+    const d = sudoku.decode(v);
+    return d.assists > 0 ? `${formatClock(d.finalSeconds)} · ${plural(d.assists, 'hint', 'hints')}` : formatClock(d.finalSeconds);
+  },
+  isRealAttempt: (v) => sudoku.decode(v).assists <= REAL_ATTEMPT.sudokuMaxAssists,
+  isLoss: () => false,
+};
+
 export const BOARDS: { [G in GameId]: BoardDef<G> } = {
   furdle,
   wordsmith: scoreBoard('wordsmith', 'wf.daily.wordsmith', 'Wordsmith', REAL_ATTEMPT.wordsmithMinScore),
@@ -300,6 +328,9 @@ export const BOARDS: { [G in GameId]: BoardDef<G> } = {
   anagrams: scoreBoard('anagrams', 'wf.daily.anagrams', 'Anagrams', REAL_ATTEMPT.anagramsMinScore),
   // Brandon creates wf.daily.mapgame in App Store Connect before release.
   mapgame: scoreBoard('mapgame', 'wf.daily.mapgame', 'Map Fury', REAL_ATTEMPT.mapgameMinScore),
+  // Brandon creates wf.daily.sudoku in App Store Connect before release; until
+  // then posting fails quietly and the score waits in the queue.
+  sudoku,
 };
 
 export function boardFor(gameId: GameId): BoardDef<GameId> {

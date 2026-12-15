@@ -220,7 +220,7 @@ export const WeeklyRowView: React.FC<{ row: BoardRow; monday: string; first?: bo
         </View>
         <View style={styles.squares}>
           {ALL_GAME_IDS.map((g) => {
-            const color = accentForGame(g, colorBlindMode);
+            const color = accentForGame(g, colorBlindMode, background.isDark);
             const done = today.has(g);
             return (
               <View

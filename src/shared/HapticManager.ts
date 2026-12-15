@@ -280,6 +280,27 @@ class HapticManagerClass {
     button: () => this.light(),
   };
 
+  /**
+   * SUDOKU: placing digits is the core loop (50 or more a game), so a
+   * placement is the lightest pulse there is. Completing a row, column or
+   * box is the beat, and the solve gets success(). A mistake shown only when
+   * the player asked for it (Highlight Mistakes or Check).
+   */
+  readonly sudoku = {
+    place: () => this.light(),
+    note: () => this.selection(),
+    erase: () => this.selection(),
+    /** One pulse even when an entry completes several units at once. */
+    unitComplete: () => this.medium(),
+    /** The 9th copy of a digit went on the board. */
+    digitComplete: () => this.light(),
+    mistakeShown: () => this.warning(),
+    hint: () => this.light(),
+    solve: () => this.success(),
+    /** One per tile as the letters flip in (the caller spaces them out). */
+    wordRevealTick: () => this.selection(),
+  };
+
   // ==================== WORDSMITH (unchanged) ====================
   // Wordsmith keeps its combo escalation: multi-pulse sequences are its
   // central mechanic, and leaving it alone preserves a real identity

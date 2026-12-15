@@ -1,9 +1,9 @@
 import { BOARDS, formatClock, GAME_IDS, MAX_SECONDS, WEEKLY_BOARD_ID } from '../boards';
 
 describe('board ids', () => {
-  it('has nine distinct daily boards with the planned ids', () => {
+  it('has ten distinct daily boards with the planned ids', () => {
     const ids = GAME_IDS.map((g) => BOARDS[g].boardId);
-    expect(new Set(ids).size).toBe(9);
+    expect(new Set(ids).size).toBe(10);
     expect(ids).toEqual([
       'wf.daily.furdle',
       'wf.daily.wordsmith',
@@ -14,6 +14,7 @@ describe('board ids', () => {
       'wf.daily.hexhive',
       'wf.daily.anagrams',
       'wf.daily.mapgame',
+      'wf.daily.sudoku',
     ]);
   });
 
@@ -33,6 +34,36 @@ describe('Map Fury', () => {
   it('counts 250 or more as a real attempt', () => {
     expect(b.isRealAttempt(249)).toBe(false);
     expect(b.isRealAttempt(250)).toBe(true);
+  });
+});
+
+describe('Sudoku', () => {
+  const b = BOARDS.sudoku;
+  it('round-trips the final time and assists', () => {
+    for (const r of [
+      { finalSeconds: 0, assists: 0 },
+      { finalSeconds: 402, assists: 1 },
+      { finalSeconds: 99999, assists: 99 },
+    ]) {
+      expect(b.decode(b.encode(r))).toEqual(r);
+    }
+  });
+  it('ranks faster first, then fewer assists', () => {
+    expect(b.encode({ finalSeconds: 300, assists: 0 })).toBeGreaterThan(b.encode({ finalSeconds: 301, assists: 0 }));
+    expect(b.encode({ finalSeconds: 300, assists: 0 })).toBeGreaterThan(b.encode({ finalSeconds: 300, assists: 1 }));
+    expect(b.encode({ finalSeconds: 300, assists: 9 })).toBeGreaterThan(b.encode({ finalSeconds: 301, assists: 0 }));
+  });
+  it('clamps out-of-range input', () => {
+    expect(b.decode(b.encode({ finalSeconds: 200000, assists: 500 }))).toEqual({ finalSeconds: 99999, assists: 99 });
+  });
+  it('shows the time and any hints', () => {
+    expect(b.formatForDisplay(b.encode({ finalSeconds: 402, assists: 0 }))).toBe('6:42');
+    expect(b.formatForDisplay(b.encode({ finalSeconds: 402, assists: 2 }))).toBe('6:42 · 2 hints');
+  });
+  it('counts 3 assists or fewer as a real attempt', () => {
+    expect(b.isRealAttempt(b.encode({ finalSeconds: 600, assists: 3 }))).toBe(true);
+    expect(b.isRealAttempt(b.encode({ finalSeconds: 600, assists: 4 }))).toBe(false);
+    expect(b.isLoss(b.encode({ finalSeconds: 600, assists: 0 }))).toBe(false);
   });
 });
 

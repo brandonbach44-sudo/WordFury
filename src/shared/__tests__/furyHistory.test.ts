@@ -1,7 +1,7 @@
 import { ALL_GAME_IDS, type GameId } from '../dailyReminders';
 import { isPerfectHistoryDay, neededClearedOn, perfectDayCountFor, summariseFuryHistory, type FuryDay } from '../furyHistory';
 
-const WORD_GAMES = ALL_GAME_IDS.filter((id) => id !== 'mapgame');
+const WORD_GAMES = ALL_GAME_IDS.filter((id) => id !== 'mapgame' && id !== 'sudoku');
 
 function day(dateISO: string, ids: GameId[]): FuryDay {
   const games: FuryDay['games'] = {};
@@ -10,7 +10,7 @@ function day(dateISO: string, ids: GameId[]): FuryDay {
 }
 
 describe('Perfect Day per date with the map game', () => {
-  const requiredFrom = '2026-12-08';
+  const requiredFrom = { mapgame: '2026-12-08' };
 
   it('keeps 8-game Perfect Days from before the map game counted', () => {
     expect(isPerfectHistoryDay(day('2026-11-20', WORD_GAMES), requiredFrom)).toBe(true);
@@ -31,7 +31,7 @@ describe('Perfect Day per date with the map game', () => {
   });
 
   it('never requires the map game before its date is known', () => {
-    expect(isPerfectHistoryDay(day('2027-03-01', WORD_GAMES), null)).toBe(true);
+    expect(isPerfectHistoryDay(day('2027-03-01', WORD_GAMES), {})).toBe(true);
   });
 
   it('counts Perfect Days in the summary the same way', () => {
