@@ -147,9 +147,13 @@ export const GhostPill: React.FC<PillSpec> = ({ label, value }) => {
       style={[
         primitiveStyles.pill,
         // The one hardcoded fill in this file besides the green tiles/share
-        // button below: white at 45%, the same on every theme rather than a
-        // per-theme "ghost" color nobody asked for.
-        { backgroundColor: 'rgba(255, 255, 255, 0.45)', borderColor: withOpacity(background.borderColor, 0.28) },
+        // button below: white at 45% on light themes. On dark themes that
+        // turned into a bright grey slab under grey text, so there it is a
+        // faint white wash instead, a step up from the page like the cards.
+        {
+          backgroundColor: background.isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(255, 255, 255, 0.45)',
+          borderColor: withOpacity(background.borderColor, 0.28),
+        },
       ]}
     >
       <Text style={[primitiveStyles.pillLabel, { color: background.secondaryText }]} numberOfLines={1}>
