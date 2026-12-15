@@ -1307,7 +1307,7 @@ export default function GameScreen() {
                     <Text style={[styles.achievementName, { color: bg.textColor, opacity: 0.5 }]}>{achievement.name}</Text>
                     <Text style={[styles.achievementDesc, { color: bg.secondaryText, opacity: 0.5 }]}>{achievement.description}</Text>
                     {achievement.progress > 0 && (
-                      <View style={styles.progressTrack}>
+                      <View style={[styles.progressTrack, bg.isDark && { backgroundColor: 'rgba(255, 255, 255, 0.15)' }]}>
                         <View style={[styles.progressFill, { width: `${Math.round(achievement.progress * 100)}%` }]} />
                       </View>
                     )}

@@ -40,6 +40,8 @@ export const DailyChallengeCard: React.FC<Props> = ({
   const SUBTEXT = background.secondaryText;
   const CARD = background.cardColor;
   const BORDER = background.borderColor;
+  // secondaryText is under 4.5:1 on the dark pills, so labels use full text there.
+  const PILL_LABEL = background.isDark ? TEXT : SUBTEXT;
 
   const handleShare = async () => {
     try {
@@ -73,14 +75,14 @@ export const DailyChallengeCard: React.FC<Props> = ({
       {/* Streak pills */}
       <View style={styles.pillRow}>
         <View style={[styles.pill, styles.pillHighlight]}>
-          <Text style={[styles.pillLabel, { color: SUBTEXT }]}>Current streak</Text>
+          <Text style={[styles.pillLabel, { color: PILL_LABEL }]}>Current streak</Text>
           <View style={styles.pillValueRow}>
             <Flame size={18} color="#e85d04" />
             <Text style={[styles.pillValue, { color: TEXT }]}>{streak}</Text>
           </View>
         </View>
-        <View style={[styles.pill, { backgroundColor: '#f3e7d7' }]}>
-          <Text style={[styles.pillLabel, { color: SUBTEXT }]}>Best streak</Text>
+        <View style={[styles.pill, { backgroundColor: background.isDark ? 'rgba(255, 255, 255, 0.08)' : '#f3e7d7' }]}>
+          <Text style={[styles.pillLabel, { color: PILL_LABEL }]}>Best streak</Text>
           <View style={styles.pillValueRow}>
             <Trophy size={18} color="#d4a017" />
             <Text style={[styles.pillValue, { color: TEXT }]}>{bestStreak}</Text>
