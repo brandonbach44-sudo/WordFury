@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Lock } from 'lucide-react-native';
 import {
   View,
@@ -21,6 +21,8 @@ import {
   equipTile,
 } from '../utils/storage';
 import VariantGrid from '../../shared/VariantGrid';
+import { useTheme } from '../../shared/ThemeContext';
+import type { BackgroundOption } from '../../shared/theme';
 
 // 50 tile + 10 padding and 2 border on each side (styles.variantCard).
 const VARIANT_CARD_WIDTH = 74;
@@ -39,6 +41,9 @@ export const CustomizeScreen: React.FC<CustomizeScreenProps> = ({ onBack, embedd
   const [refreshing, setRefreshing] = useState(false);
   const [selectedTier, setSelectedTier] = useState<TierName | null>(null);
   const [selectedVariant, setSelectedVariant] = useState<number>(1);
+  const { background } = useTheme();
+  // Dark theme overrides; null on light themes so the light look is unchanged.
+  const dk = useMemo(() => (background.isDark ? makeDarkStyles(background) : null), [background]);
 
   const loadData = async () => {
     const [loadedStats, loadedTiles] = await Promise.all([
@@ -135,6 +140,7 @@ export const CustomizeScreen: React.FC<CustomizeScreenProps> = ({ onBack, embedd
         key={tierName}
         style={[
           styles.tierCard,
+          dk?.tierCard,
           equipped && styles.tierCardEquipped,
         ]}
         onPress={async () => {
@@ -171,7 +177,7 @@ export const CustomizeScreen: React.FC<CustomizeScreenProps> = ({ onBack, embedd
 
         {/* Middle - Tier Name and Status */}
         <View style={styles.tierInfo}>
-          <Text style={[styles.tierName, !status.unlocked && styles.tierNameLocked]}>
+          <Text style={[styles.tierName, dk?.text, !status.unlocked && styles.tierNameLocked]}>
             {tier.displayName}
           </Text>
           
@@ -192,7 +198,7 @@ export const CustomizeScreen: React.FC<CustomizeScreenProps> = ({ onBack, embedd
         {/* Right side - Progress bar (only for locked tiers) */}
         {!status.unlocked && stats && !isDefault && (
           <View style={styles.progressContainer}>
-            <View style={styles.progressBar}>
+            <View style={[styles.progressBar, dk?.track]}>
               <View 
                 style={[
                   styles.progressFill, 
@@ -229,19 +235,19 @@ export const CustomizeScreen: React.FC<CustomizeScreenProps> = ({ onBack, embedd
     return (
       <View style={styles.overlayContainer}>
         <Pressable style={styles.overlayBackdrop} onPress={closeTierPreview} />
-        <View style={styles.variantSelector}>
+        <View style={[styles.variantSelector, dk?.card]}>
           {/* Header with close button */}
           <View style={styles.variantHeader}>
-            <Text style={styles.variantTitle}>
+            <Text style={[styles.variantTitle, dk?.text]}>
               {tier.displayName}
             </Text>
-            <TouchableOpacity onPress={closeTierPreview} style={styles.closeButton}>
-              <Text style={styles.closeButtonText}>✕</Text>
+            <TouchableOpacity onPress={closeTierPreview} style={[styles.closeButton, dk?.inset]}>
+              <Text style={[styles.closeButtonText, dk?.text]}>✕</Text>
             </TouchableOpacity>
           </View>
           
           {/* Main content area */}
-          <View style={styles.variantContent}>
+          <View style={[styles.variantContent, dk?.divider]}>
             {/* Left side - Large preview */}
             <View style={styles.previewSection}>
               <GameTile
@@ -263,11 +269,11 @@ export const CustomizeScreen: React.FC<CustomizeScreenProps> = ({ onBack, embedd
                   <Text style={styles.v2UnlockedText}>V2 Unlocked!</Text>
                 ) : (
                   <>
-                    <Text style={styles.v2ProgressLabel}>V2 Progress</Text>
-                    <Text style={styles.v2ProgressSubtext}>
+                    <Text style={[styles.v2ProgressLabel, dk?.text]}>V2 Progress</Text>
+                    <Text style={[styles.v2ProgressSubtext, dk?.subtext]}>
                       Score while equipped
                     </Text>
-                    <View style={styles.v2ProgressBar}>
+                    <View style={[styles.v2ProgressBar, dk?.track]}>
                       <View 
                         style={[
                           styles.v2ProgressFill, 
@@ -275,7 +281,7 @@ export const CustomizeScreen: React.FC<CustomizeScreenProps> = ({ onBack, embedd
                         ]} 
                       />
                     </View>
-                    <Text style={styles.v2ProgressText}>
+                    <Text style={[styles.v2ProgressText, dk?.subtext]}>
                       {formatNumber(v2Progress)} / {formatNumber(v2Required)}
                     </Text>
                   </>
@@ -285,7 +291,7 @@ export const CustomizeScreen: React.FC<CustomizeScreenProps> = ({ onBack, embedd
           </View>
           
           {/* Variant selection */}
-          <Text style={styles.selectLabel}>
+          <Text style={[styles.selectLabel, dk?.subtext]}>
             Select {isDefault ? 'Style' : 'Variant'}
           </Text>
           
@@ -300,7 +306,8 @@ export const CustomizeScreen: React.FC<CustomizeScreenProps> = ({ onBack, embedd
                   key={variant}
                   style={[
                     styles.variantCard,
-                    isSelected && styles.variantCardSelected,
+                    dk?.inset,
+                    isSelected && [styles.variantCardSelected, dk?.selectedBorder],
                     !isUnlocked && styles.variantCardLocked,
                     isCurrentlyEquipped && styles.variantCardEquipped,
                   ]}
@@ -326,7 +333,7 @@ export const CustomizeScreen: React.FC<CustomizeScreenProps> = ({ onBack, embedd
                     variant={variant}
                     appBg={appBg}
                   />
-                  <Text style={[styles.variantLabel, !isUnlocked && styles.variantLabelLocked]}>
+                  <Text style={[styles.variantLabel, dk?.text, !isUnlocked && styles.variantLabelLocked]}>
                     {isDefault ? `Style ${variant}` : `V${variant}`}
                   </Text>
                   {!isUnlocked && (
@@ -348,7 +355,7 @@ export const CustomizeScreen: React.FC<CustomizeScreenProps> = ({ onBack, embedd
           <TouchableOpacity
             style={[
               styles.equipButton,
-              isEquipped(selectedTier, selectedVariant) && styles.equipButtonDisabled,
+              isEquipped(selectedTier, selectedVariant) && [styles.equipButtonDisabled, dk?.buttonDisabled],
             ]}
             onPress={async () => {
               await handleEquip(selectedTier, selectedVariant);
@@ -369,7 +376,7 @@ export const CustomizeScreen: React.FC<CustomizeScreenProps> = ({ onBack, embedd
     <>
       {/* ── BIG LIVE PREVIEW TILE ── */}
       {tiles && (
-        <View style={styles.bigPreviewContainer}>
+        <View style={[styles.bigPreviewContainer, dk?.divider]}>
           <GameTile
             letter="A"
             index={0}
@@ -381,7 +388,7 @@ export const CustomizeScreen: React.FC<CustomizeScreenProps> = ({ onBack, embedd
             variant={tiles.equippedVariant}
             appBg={appBg}
           />
-          <Text style={styles.bigPreviewLabel}>
+          <Text style={[styles.bigPreviewLabel, dk?.subtext]}>
             {TIERS[tiles.equippedTier]?.displayName ?? 'Default'}
             {(tiles.equippedTier === 'classic') ? ` · Style ${tiles.equippedVariant}` : tiles.equippedTier !== 'default' ? ` · V${tiles.equippedVariant}` : ''}
           </Text>
@@ -389,8 +396,8 @@ export const CustomizeScreen: React.FC<CustomizeScreenProps> = ({ onBack, embedd
       )}
 
       {stats && (
-        <View style={styles.scoreContainer}>
-          <Text style={styles.scoreLabel}>Lifetime Score</Text>
+        <View style={[styles.scoreContainer, dk?.divider]}>
+          <Text style={[styles.scoreLabel, dk?.subtext]}>Lifetime Score</Text>
           <Text style={styles.scoreValue}>{stats.totalScore.toLocaleString()}</Text>
         </View>
       )}
@@ -402,7 +409,7 @@ export const CustomizeScreen: React.FC<CustomizeScreenProps> = ({ onBack, embedd
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#4ecca3" />
         }
       >
-        <Text style={styles.sectionTitle}>
+        <Text style={[styles.sectionTitle, dk?.subtext]}>
           Unlock tiles by earning lifetime score
         </Text>
         
@@ -420,14 +427,14 @@ export const CustomizeScreen: React.FC<CustomizeScreenProps> = ({ onBack, embedd
   }
 
   return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content" />
+    <SafeAreaView style={[styles.container, dk && { backgroundColor: background.backgroundColor }]}>
+      <StatusBar barStyle={dk ? 'light-content' : 'dark-content'} />
       
       <View style={styles.header}>
         <TouchableOpacity onPress={onBack} style={styles.backButton}>
-          <Text style={styles.backButtonText}>← Back</Text>
+          <Text style={[styles.backButtonText, dk?.subtext]}>← Back</Text>
         </TouchableOpacity>
-        <Text style={styles.title}>Career Tiles</Text>
+        <Text style={[styles.title, dk?.text]}>Career Tiles</Text>
         <View style={styles.placeholder} />
       </View>
 
@@ -774,4 +781,16 @@ const styles = StyleSheet.create({
   bottomPadding: {
     height: 50,
   },
+});
+
+const makeDarkStyles = (bg: BackgroundOption) => StyleSheet.create({
+  text: { color: bg.textColor },
+  subtext: { color: bg.secondaryText },
+  card: { backgroundColor: bg.cardColor },
+  tierCard: { backgroundColor: bg.cardColor, borderColor: 'rgba(255, 255, 255, 0.15)' },
+  inset: { backgroundColor: 'rgba(255, 255, 255, 0.08)' },
+  divider: { borderBottomColor: 'rgba(255, 255, 255, 0.15)' },
+  track: { backgroundColor: 'rgba(255, 255, 255, 0.15)' },
+  selectedBorder: { borderColor: bg.textColor },
+  buttonDisabled: { backgroundColor: 'rgba(255, 255, 255, 0.15)' },
 });

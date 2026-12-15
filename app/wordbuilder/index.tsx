@@ -141,18 +141,23 @@ const DailyStatPill = ({
   iconColor: string;
   highlight?: boolean;
   secondaryText: string;
-}) => (
-  <View style={[
-    styles.dailyStatPill,
-    highlight && styles.dailyStatPillHighlight,
-  ]}>
-    <Text style={[styles.dailyStatPillLabel, { color: secondaryText }]}>{label}</Text>
-    <View style={styles.dailyStatPillValueRow}>
-      <Icon size={18} color={iconColor} />
-      <Text style={styles.dailyStatPillValue}>{value}</Text>
+}) => {
+  const { background } = useTheme();
+  const { isDark, textColor } = background;
+  return (
+    <View style={[
+      styles.dailyStatPill,
+      isDark && { backgroundColor: 'rgba(255, 255, 255, 0.08)' },
+      highlight && styles.dailyStatPillHighlight,
+    ]}>
+      <Text style={[styles.dailyStatPillLabel, { color: isDark ? textColor : secondaryText }]}>{label}</Text>
+      <View style={styles.dailyStatPillValueRow}>
+        <Icon size={18} color={iconColor} />
+        <Text style={[styles.dailyStatPillValue, isDark && { color: textColor }]}>{value}</Text>
+      </View>
     </View>
-  </View>
-);
+  );
+};
 
 // Hook for countdown timer to next daily challenge
 const useCountdownToMidnight = () => {
@@ -1569,7 +1574,7 @@ export default function WordBuilder() {
 
             {/* Countdown Timer (only when completed) */}
             {dailyPlayed && (
-              <View style={styles.dailyCountdownContainer}>
+              <View style={[styles.dailyCountdownContainer, background.isDark && { borderTopColor: 'rgba(255, 255, 255, 0.15)' }]}>
                 <Text style={[styles.dailyCountdownLabel, dynamicStyles.textSecondary]}>
                   Next challenge in
                 </Text>
@@ -1897,7 +1902,7 @@ export default function WordBuilder() {
                     <Text style={[styles.achievementName, styles.achievementTextLocked, { color: background.textColor }]}>{achievement.name}</Text>
                     <Text style={[styles.achievementDesc, styles.achievementTextLocked, { color: background.secondaryText }]}>{achievement.description}</Text>
                     {progress > 0 && (
-                      <View style={styles.progressTrack}>
+                      <View style={[styles.progressTrack, background.isDark && { backgroundColor: 'rgba(255, 255, 255, 0.15)' }]}>
                         <View style={[styles.progressFill, { width: `${Math.round(progress * 100)}%` }]} />
                       </View>
                     )}
