@@ -562,7 +562,8 @@ const LadderPlayScreen: React.FC<Props> = ({
                         width: tileSize,
                         height: tileSize,
                         backgroundColor: background.cardColor,
-                        borderColor: ci === changed ? '#4ecca3' : background.borderColor,
+                        // On dark, borderColor is the same teal as the changed-letter highlight
+                        borderColor: ci === changed ? '#4ecca3' : background.isDark ? 'rgba(255, 255, 255, 0.15)' : background.borderColor,
                         borderWidth: ci === changed ? 2.5 : 1.5,
                       },
                     ]}

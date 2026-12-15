@@ -106,7 +106,8 @@ const LadderResultOverlay: React.FC<Props> = ({
     }
   };
   const TEXT = background.textColor ?? '#111827';
-  const BORDER = background.borderColor ?? '#e5e7eb';
+  // On dark, borderColor is the same teal as the changed-letter highlight
+  const BORDER = background.isDark ? 'rgba(255, 255, 255, 0.15)' : background.borderColor ?? '#e5e7eb';
 
   const isDaily = mode === 'daily';
   const isWin = status === 'won';
