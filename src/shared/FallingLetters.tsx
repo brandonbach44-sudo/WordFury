@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Dimensions, LayoutChangeEvent, StyleSheet, Text, View } from 'react-native';
 import { MotionPreference } from './motionPreference';
+import { useTheme } from './ThemeContext';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
@@ -23,6 +24,7 @@ interface TileConfig {
 }
 
 function FallingTile({ tile, areaHeight }: { tile: TileConfig; areaHeight: number }) {
+  const { background } = useTheme();
   const totalDistance = areaHeight + tile.size + 120;
   const isPreSeeded = tile.seedY >= 0;
   const translateY = useRef(new Animated.Value(isPreSeeded ? tile.seedY : -tile.size - 20)).current;
@@ -100,9 +102,10 @@ function FallingTile({ tile, areaHeight }: { tile: TileConfig; areaHeight: numbe
             height: tile.size,
             borderRadius: tile.size * 0.18,
           },
+          background.isDark && { backgroundColor: background.cardColor, borderColor: 'rgba(255, 255, 255, 0.15)' },
         ]}
       >
-        <Text style={[styles.letter, { fontSize: tile.size * 0.5 }]}>
+        <Text style={[styles.letter, { fontSize: tile.size * 0.5 }, background.isDark && { color: background.secondaryText }]}>
           {tile.letter}
         </Text>
       </View>

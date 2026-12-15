@@ -609,7 +609,7 @@ export const SettingsScreen: React.FC = () => {
             {!!countsNote && (
               <Text style={[styles.versionText, { color: background.secondaryText }]}>{countsNote}</Text>
             )}
-            <View style={styles.divider} />
+            <View style={[styles.divider, background.isDark && { backgroundColor: 'rgba(255, 255, 255, 0.15)' }]} />
             <Text style={[styles.aboutDescription, { color: background.secondaryText }]}>
               A collection of fun word games to challenge your vocabulary and keep your mind sharp.
             </Text>

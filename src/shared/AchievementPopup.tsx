@@ -47,10 +47,14 @@ interface AchievementPopupProps {
 export const AchievementPopup: React.FC<AchievementPopupProps> = ({
   achievements,
   onDismiss,
-  backgroundColor = '#ffffff',
-  textColor = '#2c2416',
+  backgroundColor: backgroundProp,
+  textColor: textProp,
 }) => {
   const { background } = useTheme();
+  // Callers that pass nothing follow the theme, so the toast is never a white
+  // card on a Dark Mode screen.
+  const backgroundColor = backgroundProp ?? background.cardColor;
+  const textColor = textProp ?? background.textColor;
   const slideAnim = useRef(new Animated.Value(-150)).current;
   const opacityAnim = useRef(new Animated.Value(0)).current;
   const [expanded, setExpanded] = useState(false);
@@ -197,7 +201,11 @@ export const AchievementPopup: React.FC<AchievementPopupProps> = ({
               {achievements.map((a, i) => (
                 <View
                   key={`${a.name}-${i}`}
-                  style={[styles.content, i > 0 && styles.expandedItemSpacing]}
+                  style={[
+                    styles.content,
+                    i > 0 && styles.expandedItemSpacing,
+                    i > 0 && background.isDark && { borderTopColor: 'rgba(255, 255, 255, 0.15)' },
+                  ]}
                 >
                   <View style={styles.iconWrap}>
                     <AchievementIcon category={a.category} size={22} color={textColor} />

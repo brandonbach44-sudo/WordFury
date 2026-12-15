@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity, ScrollView, StatusBar, Linkin
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { useTheme } from './ThemeContext';
+import { tileColorsForGame } from './gameColors';
 
 const SUPPORT_EMAIL = 'bbach35@icloud.com';
 
@@ -59,6 +60,8 @@ const SECTIONS: Section[] = [
 
 export const PrivacyPolicyScreen: React.FC = () => {
   const { background } = useTheme();
+  // The pill wears Wordsmith's purple; on dark themes, its dark tile shades.
+  const darkPill = tileColorsForGame('wordsmith', { dark: true, colorBlind: false });
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: background.backgroundColor }]}>
@@ -83,8 +86,13 @@ export const PrivacyPolicyScreen: React.FC = () => {
           Last updated: November 18, 2026
         </Text>
 
-        <View style={styles.pill}>
-          <Text style={styles.pillText}>We collect nothing. Full stop.</Text>
+        <View
+          style={[
+            styles.pill,
+            background.isDark && { backgroundColor: darkPill.bg, borderColor: darkPill.border },
+          ]}
+        >
+          <Text style={[styles.pillText, background.isDark && { color: darkPill.desc }]}>We collect nothing. Full stop.</Text>
         </View>
 
         {SECTIONS.map((section) => (

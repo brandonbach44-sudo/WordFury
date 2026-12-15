@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, Modal, ScrollView, ActivityIndicator, StyleSheet, KeyboardAvoidingView, Platform } from 'react-native';
+import { useTheme } from './src/shared/ThemeContext';
 
 // Feedback submits directly to Formspree via a plain JSON POST — no Mail
 // app, no exposing a real email address to the user. Formspree forwards
@@ -18,6 +19,18 @@ const FeedbackForm = ({ visible, onClose, initialMessage = '', initialCategory =
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
+  const { background } = useTheme();
+  // Light themes keep the original white sheet; dark themes get these overrides.
+  const dark = background.isDark
+    ? {
+        sheet: { backgroundColor: background.cardColor },
+        text: { color: background.textColor },
+        inset: { backgroundColor: 'rgba(255, 255, 255, 0.08)', borderColor: 'rgba(255, 255, 255, 0.15)' },
+        outline: { borderColor: 'rgba(255, 255, 255, 0.15)' },
+        star: { color: 'rgba(255, 255, 255, 0.25)' },
+        error: { color: '#ff6b6b' },
+      }
+    : {};
 
   // The component is mounted for the life of the screen, so useState's initial
   // value applies exactly once. Re-seed whenever it opens, or the second report
@@ -93,8 +106,8 @@ const FeedbackForm = ({ visible, onClose, initialMessage = '', initialCategory =
         style={styles.overlay}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <View style={styles.container}>
-          <Text style={styles.title}>Send Feedback</Text>
+        <View style={[styles.container, dark.sheet]}>
+          <Text style={[styles.title, dark.text]}>Send Feedback</Text>
 
           {success ? (
             <View style={styles.successContainer}>
@@ -107,23 +120,24 @@ const FeedbackForm = ({ visible, onClose, initialMessage = '', initialCategory =
               keyboardShouldPersistTaps="handled"
             >
               {/* Rating */}
-              <Text style={styles.label}>How would you rate your experience?</Text>
+              <Text style={[styles.label, dark.text]}>How would you rate your experience?</Text>
               <View style={styles.ratingContainer}>
                 {[1, 2, 3, 4, 5].map((star) => (
                   <TouchableOpacity key={star} onPress={() => setRating(star)} style={styles.starButton}>
-                    <Text style={[styles.star, rating >= star && styles.starFilled]}>★</Text>
+                    <Text style={[styles.star, dark.star, rating >= star && styles.starFilled]}>★</Text>
                   </TouchableOpacity>
                 ))}
               </View>
 
               {/* Category */}
-              <Text style={styles.label}>Category</Text>
+              <Text style={[styles.label, dark.text]}>Category</Text>
               <View style={styles.categoryGrid}>
                 {categories.map((cat) => (
                   <TouchableOpacity
                     key={cat.value}
                     style={[
                       styles.categoryButton,
+                      dark.inset,
                       category === cat.value && styles.categoryButtonActive,
                     ]}
                     onPress={() => setCategory(cat.value)}
@@ -131,6 +145,7 @@ const FeedbackForm = ({ visible, onClose, initialMessage = '', initialCategory =
                     <Text
                       style={[
                         styles.categoryButtonText,
+                        dark.text,
                         category === cat.value && styles.categoryButtonTextActive,
                       ]}
                     >
@@ -141,9 +156,9 @@ const FeedbackForm = ({ visible, onClose, initialMessage = '', initialCategory =
               </View>
 
               {/* Message */}
-              <Text style={styles.label}>Message</Text>
+              <Text style={[styles.label, dark.text]}>Message</Text>
               <TextInput
-                style={styles.input}
+                style={[styles.input, dark.outline, dark.text]}
                 placeholder="Tell us what you think..."
                 placeholderTextColor="#999"
                 multiline
@@ -152,16 +167,16 @@ const FeedbackForm = ({ visible, onClose, initialMessage = '', initialCategory =
                 onChangeText={setMessage}
               />
 
-              {error && <Text style={styles.error}>{error}</Text>}
+              {error && <Text style={[styles.error, dark.error]}>{error}</Text>}
 
               {/* Buttons */}
               <View style={styles.buttonRow}>
                 <TouchableOpacity
-                  style={styles.cancelButton}
+                  style={[styles.cancelButton, dark.inset]}
                   onPress={onClose}
                   disabled={loading}
                 >
-                  <Text style={styles.cancelButtonText}>Cancel</Text>
+                  <Text style={[styles.cancelButtonText, dark.text]}>Cancel</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={[styles.submitButton, loading && styles.submitButtonDisabled]}
