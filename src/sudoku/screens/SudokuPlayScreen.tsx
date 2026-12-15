@@ -673,6 +673,7 @@ export function SudokuPlayScreen(props: Props) {
             letterMode={settings.letterMode}
             letters={puzzle.letters}
             disabled={locked}
+            hideCounts={paused}
             textColor={text}
             secondaryText={sub}
             keyColor={keyColor}

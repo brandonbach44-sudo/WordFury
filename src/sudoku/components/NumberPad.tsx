@@ -20,6 +20,8 @@ interface Props {
   /** letters[d - 1] is digit d's letter. */
   letters: string[];
   disabled: boolean;
+  /** Paused: hide how many of each are left, so pausing gives nothing away. */
+  hideCounts?: boolean;
   textColor: string;
   secondaryText: string;
   keyColor: string;
@@ -48,6 +50,7 @@ export function NumberPad(p: Props) {
           height={p.keyHeight ?? 56}
           notesMode={p.notesMode}
           disabled={p.disabled}
+          hideCounts={!!p.hideCounts}
           textColor={p.textColor}
           secondaryText={p.secondaryText}
           keyColor={p.keyColor}
@@ -69,6 +72,7 @@ interface KeyProps {
   width: number;
   notesMode: boolean;
   disabled: boolean;
+  hideCounts: boolean;
   textColor: string;
   secondaryText: string;
   keyColor: string;
@@ -97,7 +101,7 @@ const Key = memo(function Key(k: KeyProps) {
   // Fully placed digits only take notes (to remove them).
   const blocked = k.disabled || (done && !k.notesMode);
   return (
-    <Animated.View style={{ transform: [{ scale: pop }], opacity: done ? 0.35 : 1 }}>
+    <Animated.View style={{ transform: [{ scale: pop }], opacity: done && !k.hideCounts ? 0.35 : 1 }}>
       <Pressable
         onPress={() => !blocked && k.onDigit(k.digit)}
         onLongPress={() => !k.disabled && k.onLongDigit(k.digit)}
@@ -109,11 +113,11 @@ const Key = memo(function Key(k: KeyProps) {
         ]}
         accessibilityRole="button"
         accessibilityState={{ disabled: blocked }}
-        accessibilityLabel={`${k.label}, ${k.left} left`}
+        accessibilityLabel={k.hideCounts ? k.label : `${k.label}, ${k.left} left`}
         accessibilityHint={k.notesMode ? 'Toggles a note' : 'Long press to toggle a note'}
       >
         <Text style={[styles.label, { color: k.textColor }, k.notesMode && styles.labelNotes]}>{k.label}</Text>
-        <Text style={[styles.left, { color: k.secondaryText }]}>{done ? ' ' : k.left}</Text>
+        <Text style={[styles.left, { color: k.secondaryText }]}>{done || k.hideCounts ? ' ' : k.left}</Text>
       </Pressable>
     </Animated.View>
   );
