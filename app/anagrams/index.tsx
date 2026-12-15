@@ -72,15 +72,24 @@ const DailyStatPill = ({
   iconColor: string;
   highlight?: boolean;
   secondaryText: string;
-}) => (
-  <View style={[styles.dailyStatPill, highlight && styles.dailyStatPillHighlight]}>
-    <Text style={[styles.dailyStatPillLabel, { color: secondaryText }]}>{label}</Text>
-    <View style={styles.dailyStatPillValueRow}>
-      <Icon size={18} color={iconColor} />
-      <Text style={styles.dailyStatPillValue}>{value}</Text>
+}) => {
+  const { background } = useTheme();
+  const isDark = background.isDark;
+  return (
+    <View style={[
+      styles.dailyStatPill,
+      isDark && { backgroundColor: 'rgba(255, 255, 255, 0.08)' },
+      highlight && styles.dailyStatPillHighlight,
+    ]}>
+      {/* secondaryText is under 4.5:1 on the dark pill */}
+      <Text style={[styles.dailyStatPillLabel, { color: isDark ? background.textColor : secondaryText }]}>{label}</Text>
+      <View style={styles.dailyStatPillValueRow}>
+        <Icon size={18} color={iconColor} />
+        <Text style={[styles.dailyStatPillValue, isDark && { color: background.textColor }]}>{value}</Text>
+      </View>
     </View>
-  </View>
-);
+  );
+};
 
 export default function AnagramsEntryScreen() {
   const { background } = useTheme();
@@ -329,7 +338,7 @@ export default function AnagramsEntryScreen() {
               )}
 
               {dailyPlayed && (
-                <View style={[styles.dailyCountdownContainer, { borderTopColor: 'rgba(0,0,0,0.1)' }]}>
+                <View style={[styles.dailyCountdownContainer, { borderTopColor: background.isDark ? 'rgba(255, 255, 255, 0.15)' : 'rgba(0,0,0,0.1)' }]}>
                   <Text style={[styles.dailyCountdownLabel, { color: background.secondaryText }]}>Next challenge in</Text>
                   <Text style={[styles.dailyCountdownTime, { color: background.textColor }]}>{countdown}</Text>
                 </View>
@@ -493,9 +502,9 @@ export default function AnagramsEntryScreen() {
 
             {unlocked.length > 0 && unlocked.length < ANAGRAMS_ACHIEVEMENTS.length && (
               <View style={styles.lockedDivider}>
-                <View style={[styles.dividerLine, { backgroundColor: background.borderColor }]} />
+                <View style={[styles.dividerLine, { backgroundColor: background.isDark ? 'rgba(255, 255, 255, 0.15)' : background.borderColor }]} />
                 <Text style={[styles.dividerText, { color: background.secondaryText }]}>Locked</Text>
-                <View style={[styles.dividerLine, { backgroundColor: background.borderColor }]} />
+                <View style={[styles.dividerLine, { backgroundColor: background.isDark ? 'rgba(255, 255, 255, 0.15)' : background.borderColor }]} />
               </View>
             )}
 
@@ -515,7 +524,7 @@ export default function AnagramsEntryScreen() {
                       <Text style={[styles.achievementName, styles.achievementTextLocked, { color: background.textColor }]}>{achievement.name}</Text>
                       <Text style={[styles.achievementDesc, styles.achievementTextLocked, { color: background.secondaryText }]}>{achievement.description}</Text>
                       {showProgress && (
-                        <View style={[styles.progressTrack, { backgroundColor: background.borderColor }]}>
+                        <View style={[styles.progressTrack, { backgroundColor: background.isDark ? 'rgba(255, 255, 255, 0.15)' : background.borderColor }]}>
                           <View style={[styles.progressFill, { width: `${Math.round(progress! * 100)}%` }]} />
                         </View>
                       )}

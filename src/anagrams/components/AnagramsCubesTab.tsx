@@ -41,6 +41,9 @@ function formatNumber(num: number): string {
 
 export const AnagramsCubesTab: React.FC = () => {
   const { background } = useTheme();
+  // borderColor is bright teal on dark: too loud for dividers, and the green
+  // progress fill disappears against it
+  const subtleLine = background.isDark ? 'rgba(255, 255, 255, 0.15)' : background.borderColor;
   const [dailyLifetimeScore, setDailyLifetimeScore] = useState(0);
   const [tiles, setTiles] = useState<AnagramsPlayerTiles | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -165,7 +168,7 @@ export const AnagramsCubesTab: React.FC = () => {
 
         {!status.unlocked && !isFree && tier && (
           <View style={styles.progressContainer}>
-            <View style={[styles.progressBar, { backgroundColor: background.borderColor }]}>
+            <View style={[styles.progressBar, { backgroundColor: subtleLine }]}>
               <View style={[styles.progressFill, { width: `${progressPercent}%` }]} />
             </View>
             <Text style={[styles.progressText, { color: background.secondaryText }]}>
@@ -204,7 +207,7 @@ export const AnagramsCubesTab: React.FC = () => {
             </TouchableOpacity>
           </View>
 
-          <View style={[styles.variantContent, { borderBottomColor: background.borderColor }]}>
+          <View style={[styles.variantContent, { borderBottomColor: subtleLine }]}>
             <View style={styles.previewSection}>
               <GameTile
                 letter="A"
@@ -229,7 +232,7 @@ export const AnagramsCubesTab: React.FC = () => {
                     <Text style={[styles.v2ProgressSubtext, { color: background.secondaryText }]}>
                       Daily score earned while equipped
                     </Text>
-                    <View style={[styles.v2ProgressBar, { backgroundColor: background.borderColor }]}>
+                    <View style={[styles.v2ProgressBar, { backgroundColor: subtleLine }]}>
                       <View style={[styles.v2ProgressFill, { width: `${v2ProgressPercent}%` }]} />
                     </View>
                     <Text style={[styles.v2ProgressText, { color: background.secondaryText }]}>
@@ -296,6 +299,7 @@ export const AnagramsCubesTab: React.FC = () => {
             style={[
               styles.equipButton,
               isEquipped(selectedTier, selectedVariant) && styles.equipButtonDisabled,
+              isEquipped(selectedTier, selectedVariant) && background.isDark && { backgroundColor: 'rgba(255, 255, 255, 0.15)' },
             ]}
             onPress={async () => {
               await handleEquip(selectedTier, selectedVariant);
@@ -315,7 +319,7 @@ export const AnagramsCubesTab: React.FC = () => {
   return (
     <View style={{ flex: 1 }}>
       {tiles && (
-        <View style={[styles.bigPreviewContainer, { borderBottomColor: background.borderColor }]}>
+        <View style={[styles.bigPreviewContainer, { borderBottomColor: subtleLine }]}>
           <GameTile
             letter="A"
             index={0}
@@ -336,7 +340,7 @@ export const AnagramsCubesTab: React.FC = () => {
         </View>
       )}
 
-      <View style={[styles.scoreContainer, { borderBottomColor: background.borderColor }]}>
+      <View style={[styles.scoreContainer, { borderBottomColor: subtleLine }]}>
         <Text style={[styles.scoreLabel, { color: background.secondaryText }]}>Daily Anagrams Lifetime Score</Text>
         <Text style={styles.scoreValue}>{dailyLifetimeScore.toLocaleString()}</Text>
       </View>
