@@ -1,8 +1,8 @@
-// Dark Mode lines, icons and medal text meet WCAG contrast: 3:1 for
-// outlines and icons, 4.5:1 for text.
+// WCAG contrast for shared colours: 3:1 for outlines and icons, 4.5:1 for
+// text. Dark Mode lines, and medal text in every theme.
 import { getDarkModeBackground } from '../theme';
 import { DARK_OUTLINE_MIN_OPACITY } from '../ResultsScreen';
-import { MEDAL_COLORS, medalTextColor } from '../leaderboards/ui';
+import { MEDAL_COLORS, MEDAL_TEXT_COLOR } from '../leaderboards/ui';
 
 function rgb(hex: string): number[] {
   const h = hex.replace('#', '');
@@ -30,10 +30,12 @@ describe('Dark Mode contrast', () => {
       expect(contrast(line, rgb(surface))).toBeGreaterThanOrEqual(3);
     }
   });
+});
 
-  it('keeps medal text at 4.5:1 on every medal', () => {
+describe('Medal text', () => {
+  it('is 4.5:1 or more on every medal, in every theme', () => {
     for (const medal of Object.values(MEDAL_COLORS)) {
-      expect(contrast(rgb(medalTextColor(true)), rgb(medal))).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(rgb(MEDAL_TEXT_COLOR), rgb(medal))).toBeGreaterThanOrEqual(4.5);
     }
   });
 });

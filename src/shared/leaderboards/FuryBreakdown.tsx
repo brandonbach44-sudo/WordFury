@@ -16,7 +16,7 @@ import { MessageRow } from './BoardRows';
 import { addDaysISO } from './dates';
 import { FINISH_REAL, FINISH_THROWAWAY, PERCENT_TIERS, PODIUM_BONUS, PODIUM_MIN_PLAYERS } from './furyPoints';
 import type { WeekBreakdown } from './ledger';
-import { MEDAL_COLORS, medalTextColor } from './ui';
+import { MEDAL_COLORS, MEDAL_TEXT_COLOR } from './ui';
 
 export type Week = 'this' | 'last';
 export const WEEK_OPTIONS = [
@@ -201,7 +201,7 @@ export const TierCard: React.FC = () => {
                 : { backgroundColor: background.cardColor, borderColor: outlineColor(background, 0.45) },
             ]}
           >
-            <Text style={[styles.tierText, { color: c.medal ? medalTextColor(background.isDark) : background.textColor }]}>{c.label}</Text>
+            <Text style={[styles.tierText, { color: c.medal ? MEDAL_TEXT_COLOR : background.textColor }]}>{c.label}</Text>
           </View>
         ))}
       </View>

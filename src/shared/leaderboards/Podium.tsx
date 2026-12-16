@@ -8,7 +8,7 @@ import { withOpacity, outlineColor } from '../ResultsScreen';
 import { boardFor, type GameId } from './boards';
 import { splitResult } from './BoardRows';
 import type { BoardRow } from './entries';
-import { MEDAL_COLORS, medalTextColor } from './ui';
+import { MEDAL_COLORS, MEDAL_TEXT_COLOR } from './ui';
 
 const BLOCK_HEIGHT: Record<1 | 2 | 3, number> = { 1: 84, 2: 62, 3: 46 };
 
@@ -46,7 +46,7 @@ export const Podium: React.FC<{ gameId: GameId; rows: BoardRow[] }> = ({ gameId,
                   row.isLocal && { borderWidth: 3, borderBottomWidth: 0, borderColor: withOpacity(background.accentColor, 0.55) },
                 ]}
               >
-                <Text style={[styles.blockText, { color: medalTextColor(background.isDark) }]}>{row.place}</Text>
+                <Text style={styles.blockText}>{row.place}</Text>
               </View>
             </View>
           );
@@ -70,6 +70,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingTop: 8,
   },
-  blockText: { color: '#ffffff', fontSize: 22, fontWeight: '900' },
+  blockText: { color: MEDAL_TEXT_COLOR, fontSize: 22, fontWeight: '900' },
   base: { height: 2, marginHorizontal: 6 },
 });

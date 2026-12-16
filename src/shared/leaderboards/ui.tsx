@@ -24,13 +24,10 @@ export const MEDAL_COLORS: Record<1 | 2 | 3, string> = {
 };
 
 /**
- * Text on a medal. White is under 3:1 on gold and silver, so dark themes use
- * near-black ink, which is 4.7:1 or more on all three. Light themes keep
- * white, unchanged.
+ * Text on a medal, in every theme: white was under 3:1 on gold and silver,
+ * near-black is 4.7:1 or more on all three.
  */
-export function medalTextColor(isDark: boolean): string {
-  return isDark ? '#111111' : '#ffffff';
-}
+export const MEDAL_TEXT_COLOR = '#111111';
 
 export function medalColor(place: number): string | null {
   return place === 1 || place === 2 || place === 3 ? MEDAL_COLORS[place] : null;
@@ -59,7 +56,7 @@ export const RankMark: React.FC<{ spec: RankMarkSpec }> = ({ spec }) => {
         style={[styles.mark, styles.medal, { backgroundColor: MEDAL_COLORS[spec.place] }]}
         accessibilityLabel={`Place ${spec.place}`}
       >
-        <Text style={[styles.medalText, { color: medalTextColor(background.isDark) }]}>{spec.place}</Text>
+        <Text style={styles.medalText}>{spec.place}</Text>
       </View>
     );
   }
@@ -99,7 +96,7 @@ export const PlaceMarker: React.FC<{ place: number }> = ({ place }) => {
   if (medal) {
     return (
       <View style={[styles.pos, styles.posMedal, { backgroundColor: medal }]}>
-        <Text style={[styles.posMedalText, { color: medalTextColor(background.isDark) }]}>{place}</Text>
+        <Text style={styles.posMedalText}>{place}</Text>
       </View>
     );
   }
@@ -177,7 +174,7 @@ const styles = StyleSheet.create({
     borderWidth: 3,
     borderColor: 'rgba(255, 255, 255, 0.45)',
   },
-  medalText: { color: '#ffffff', fontSize: 24, fontWeight: '900' },
+  medalText: { color: MEDAL_TEXT_COLOR, fontSize: 24, fontWeight: '900' },
   plaque: { borderWidth: 2, borderRadius: 14, paddingHorizontal: 3 },
   held: { borderStyle: 'dashed' },
   plaqueText: { fontSize: 20, fontWeight: '900', lineHeight: 22 },
@@ -186,6 +183,6 @@ const styles = StyleSheet.create({
 
   pos: { width: 30, height: 26, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   posMedal: { width: 26, borderRadius: 13, marginHorizontal: 2 },
-  posMedalText: { color: '#ffffff', fontSize: 13, fontWeight: '900' },
+  posMedalText: { color: MEDAL_TEXT_COLOR, fontSize: 13, fontWeight: '900' },
   posText: { fontSize: 13, fontWeight: '900' },
 });
