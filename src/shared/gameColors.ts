@@ -80,26 +80,30 @@ export interface TileColors {
   desc: string;
   /** Text or icon drawn on the accent (check badge, NEW badge). White unless set. */
   onAccent?: string;
+  /** Behind the tile's icon. The accent at 13% unless set. */
+  iconBg?: string;
 }
 
-// Sudoku's home tile is inverted so it stands out from the pastel tiles: a
-// near-black tile on light themes, near-white on dark, with the accent bar
-// and icon in the opposite ink. Greyscale, so the same in colour blind mode.
+// Sudoku's home tile is soft grey, like pencil on paper, with the ink as
+// the accent (Brandon, December 15, 2026). Greyscale, so colour blind mode
+// uses the same values.
 const SUDOKU_TILE_LIGHT: TileColors = {
-  accent: SUDOKU_INK.dark,
-  bg: '#1C1C1E',
-  border: '#3A3A3C',
-  text: '#FFFFFF',
-  desc: '#C7C7CC',
-  onAccent: SUDOKU_INK.light,
+  accent: SUDOKU_INK.light,
+  bg: '#EDEDEE',
+  border: '#B5B5BA',
+  text: '#1C1C1E',
+  desc: '#4A4A50',
+  onAccent: '#FFFFFF',
+  iconBg: 'rgba(28, 28, 30, 0.08)',
 };
 const SUDOKU_TILE_DARK: TileColors = {
-  accent: SUDOKU_INK.light,
-  bg: '#F2F2F2',
-  border: '#C7C7CC',
-  text: '#1C1C1E',
-  desc: '#48484A',
-  onAccent: SUDOKU_INK.dark,
+  accent: SUDOKU_INK.dark,
+  bg: '#2A2A2E',
+  border: '#5A5A60',
+  text: '#F2F2F2',
+  desc: '#C2C2C7',
+  onAccent: SUDOKU_INK.light,
+  iconBg: 'rgba(242, 242, 242, 0.12)',
 };
 
 /** Light themes, default palette. The original home tile values, unchanged. */
@@ -203,12 +207,7 @@ export function tileColorsForGame(
   return opts.colorBlind ? LIGHT_COLORBLIND_TILES[id] : LIGHT_TILES[id];
 }
 
-/**
- * The colour for a game's segment on the Today card. Its tile accent, except
- * Sudoku, whose tile accent is the opposite ink: its segment uses the ink
- * that reads on the page.
- */
+/** The colour for a game's segment on the Today card: its tile accent. */
 export function todayAccentForGame(id: GameId, opts: { dark: boolean; colorBlind: boolean }): string {
-  if (id === 'sudoku') return opts.dark ? SUDOKU_INK.dark : SUDOKU_INK.light;
   return tileColorsForGame(id, opts).accent;
 }

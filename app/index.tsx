@@ -610,7 +610,7 @@ export default function Home() {
 
                   <View style={styles.tileBody}>
                     {/* Icon */}
-                    <View style={[styles.iconWrap, { backgroundColor: colors.accent + '22' }]}>
+                    <View style={[styles.iconWrap, { backgroundColor: colors.iconBg ?? colors.accent + '22' }]}>
                       {'iconSet' in game && game.iconSet === 'material' ? (
                         <MaterialCommunityIcons name={game.icon as any} size={18} color={colors.accent} />
                       ) : (
