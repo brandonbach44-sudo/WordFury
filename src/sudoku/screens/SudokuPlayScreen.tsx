@@ -437,6 +437,8 @@ export function SudokuPlayScreen(props: Props) {
   // Everything but the board has a fixed height; the board gets the rest,
   // up to the screen width. The Auto Pencil row is only there when allowed.
   const showAuto = autoAllowed && !finished;
+  // Short screens (an iPhone SE is 667) get shorter keys, so the board gets the space.
+  const keyHeight = height < 700 ? KEY_H_SHORT : KEY_H;
   const chrome =
     insets.top +
     Math.max(insets.bottom, 8) +
@@ -446,7 +448,7 @@ export function SudokuPlayScreen(props: Props) {
     MESSAGE_H +
     CONTROLS_H +
     CONTROLS_GAP +
-    (KEY_H * 2 + 6) +
+    (keyHeight * 2 + 6) +
     (showAuto ? AUTO_H : 0) +
     BOTTOM_GAP;
   const boardSize = Math.floor(Math.min(width - 16, 520, height - chrome));
@@ -509,7 +511,9 @@ export function SudokuPlayScreen(props: Props) {
       <View style={styles.middle}>
         {/* Level and clock, centred above the board */}
         <View style={styles.info}>
-          <Text style={[styles.levelText, { color: text }]}>{LEVEL_LABELS[level]}</Text>
+          <Text style={[styles.levelText, { color: text }]}>
+            {mode === 'daily' ? `Daily · ${LEVEL_LABELS[level]}` : LEVEL_LABELS[level]}
+          </Text>
           <Pressable
             onPress={paused ? resume : pause}
             disabled={!!finished}
@@ -627,11 +631,6 @@ export function SudokuPlayScreen(props: Props) {
                       accessibilityLabel={side}
                       accessibilityHint={side === 'Pen' ? 'Numbers go in as answers' : 'Numbers go in as notes'}
                     >
-                      <Ionicons
-                        name={side === 'Pen' ? 'pencil' : 'create-outline'}
-                        size={15}
-                        color={on ? onInk : ink}
-                      />
                       <Text style={[styles.switchText, { color: on ? onInk : ink }]}>{side}</Text>
                     </Pressable>
                   );
@@ -655,7 +654,7 @@ export function SudokuPlayScreen(props: Props) {
             </View>
 
             <NumberPad
-              keyHeight={KEY_H}
+              keyHeight={keyHeight}
               width={padWidth}
               counts={counts}
               pencil={pencil}
@@ -890,6 +889,7 @@ const MESSAGE_H = 30;
 const CONTROLS_H = 40;
 const CONTROLS_GAP = 10;
 const KEY_H = 58;
+const KEY_H_SHORT = 50;
 const AUTO_H = 40;
 const BOTTOM_GAP = 6;
 
@@ -952,7 +952,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
   },
   switchText: { fontSize: 15, fontWeight: '700' },
   undo: {

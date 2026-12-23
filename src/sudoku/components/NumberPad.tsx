@@ -9,7 +9,7 @@ import { Ionicons } from '@expo/vector-icons';
 
 interface Props {
   width: number;
-  /** Key height, about 58. */
+  /** Key height: 58, or 50 on screens under 700 pt tall. */
   keyHeight: number;
   /** counts[d] is how many d's are on the board. */
   counts: number[];
