@@ -297,8 +297,6 @@ class HapticManagerClass {
     mistakeShown: () => this.warning(),
     hint: () => this.light(),
     solve: () => this.success(),
-    /** One per tile as the letters flip in (the caller spaces them out). */
-    wordRevealTick: () => this.selection(),
   };
 
   // ==================== WORDSMITH (unchanged) ====================

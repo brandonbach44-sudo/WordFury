@@ -6,8 +6,8 @@
 // Every action is a pure function from engine/game.ts; this screen keeps the
 // state, saves it (debounced 300 ms, and at once when the app goes to the
 // background or the screen closes), and turns events into haptics and
-// ripples. The solve stops the clock, ripples the board, flips every cell to
-// its letter, lifts row 5 (the word), then opens the results.
+// ripples. The solve stops the clock, ripples the board, then opens the
+// results.
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -18,7 +18,6 @@ import {
   StyleSheet,
   Switch,
   Text,
-  TextInput,
   View,
   useWindowDimensions,
 } from 'react-native';
@@ -50,7 +49,7 @@ import {
   wrongCells,
 } from '../engine/game';
 import { findHint } from '../engine/hints';
-import { Puzzle, PuzzleId, buildPuzzle } from '../engine/puzzle';
+import { Puzzle, PuzzleId, buildPuzzle, cleanPuzzleId } from '../engine/puzzle';
 import { finalSeconds as computeFinal } from '../engine/scoring';
 import { SudokuBoard, SudokuBoardHandle, boardColors } from '../components/SudokuBoard';
 import { NumberPad } from '../components/NumberPad';
@@ -101,7 +100,6 @@ export function SudokuPlayScreen(props: Props) {
 
   const [game, setGame] = useState<GameState>(() => props.initial?.state ?? newGame(ctx));
   const [finished, setFinished] = useState<FinishedGame | null>(props.initial?.finished ?? null);
-  const [spotted, setSpotted] = useState(props.initial?.spotted ?? false);
   const [selected, setSelected] = useState<number | null>(null);
   const [notesMode, setNotesMode] = useState(false);
   const [settings, setSettings] = useState<SudokuSettings>(DEFAULT_SETTINGS);
@@ -110,13 +108,9 @@ export function SudokuPlayScreen(props: Props) {
   const [message, setMessage] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [showLetters, setShowLetters] = useState(!!props.initial?.finished);
-  const [wordLifted, setWordLifted] = useState(!!props.initial?.finished);
   const [resultsVisible, setResultsVisible] = useState(!!props.initial?.finished);
   const [stats, setStats] = useState<SudokuStats | null>(null);
   const [previousBest, setPreviousBest] = useState<number | null>(null);
-  const [guess, setGuess] = useState('');
-  const [guessOpen, setGuessOpen] = useState(false);
   const [reduceMotion, setReduceMotion] = useState(MotionPreference.isReduceMotionActive());
 
   const boardRef = useRef<SudokuBoardHandle>(null);
@@ -126,8 +120,6 @@ export function SudokuPlayScreen(props: Props) {
   gameRef.current = game;
   const finishedRef = useRef(finished);
   finishedRef.current = finished;
-  const spottedRef = useRef(spotted);
-  spottedRef.current = spotted;
 
   useEffect(() => MotionPreference.subscribe(() => setReduceMotion(MotionPreference.isReduceMotionActive())), []);
 
@@ -186,11 +178,10 @@ export function SudokuPlayScreen(props: Props) {
       v: 1,
       mode,
       dateISO,
-      id: puzzleId,
+      id: cleanPuzzleId(puzzleId),
       state: gameRef.current,
       elapsed: finishedRef.current ? finishedRef.current.clockSeconds : stopwatch.read(),
       startedAt: startedAt.current,
-      spotted: spottedRef.current,
       finished: finishedRef.current ?? undefined,
     }),
     [mode, dateISO, puzzleId, stopwatch],
@@ -248,8 +239,6 @@ export function SudokuPlayScreen(props: Props) {
         finalSeconds: final,
         assists,
         autoCandidates: state.usedAutoCandidates,
-        word: puzzle.word,
-        spotted: spottedRef.current,
         digitsPlaced: state.digitsPlaced,
         notesWritten: state.notesWritten,
         unitsCompleted: state.unitsCompleted,
@@ -263,18 +252,15 @@ export function SudokuPlayScreen(props: Props) {
         console.warn('sudoku: could not record the finished game', e);
       }
     },
-    [stopwatch, saveNow, mode, level, dateISO, puzzle.word],
+    [stopwatch, saveNow, mode, level, dateISO],
   );
 
   const playSolve = useCallback(
     async (from: number) => {
       HapticManager.sudoku.solve();
       boardRef.current?.rippleAll(from);
-      await new Promise((r) => setTimeout(r, reduceMotion ? 0 : 500));
-      await boardRef.current?.flipToLetters(() => HapticManager.sudoku.wordRevealTick());
-      setShowLetters(true);
-      setWordLifted(true);
-      setTimeout(() => setResultsVisible(true), reduceMotion ? 300 : 1300);
+      // Straight from the completion ripple to the results.
+      setTimeout(() => setResultsVisible(true), reduceMotion ? 300 : 900);
     },
     [reduceMotion],
   );
@@ -395,8 +381,6 @@ export function SudokuPlayScreen(props: Props) {
             setGame(s);
             gameRef.current = s;
             finish(s, false);
-            setShowLetters(true);
-            setWordLifted(true);
             setTimeout(() => setResultsVisible(true), 900);
           },
         },
@@ -411,23 +395,6 @@ export function SudokuPlayScreen(props: Props) {
     if (key === 'highlightMistakes' && value && !finished) {
       apply(flagExistingMistakes(gameRef.current, ctx), null);
     }
-  };
-
-  const submitGuess = () => {
-    const g = guess.trim().toUpperCase();
-    if (!g) return;
-    if (g === puzzle.word) {
-      setSpotted(true);
-      spottedRef.current = true;
-      setMessage('You spotted the word! Finish the grid to see it.');
-      HapticManager.sudoku.unitComplete();
-      saveSoon();
-    } else {
-      setMessage('Not the word. Keep solving.');
-      HapticManager.sudoku.mistakeShown();
-    }
-    setGuess('');
-    setGuessOpen(false);
   };
 
   // ── Layout ───────────────────────────────────────────────────────────────
@@ -450,7 +417,7 @@ export function SudokuPlayScreen(props: Props) {
   const keyBorder = withOpacity(background.textColor, 0.15);
 
   // Header 44, hint line 36, tools 52, pad 56, gaps: the board gets the rest.
-  const chrome = insets.top + insets.bottom + 44 + 36 + 52 + 56 + 40 + (settings.letterMode && !finished ? 40 : 0);
+  const chrome = insets.top + insets.bottom + 44 + 36 + 52 + 56 + 40;
   const boardSize = Math.floor(Math.min(width - 16, 520, height - chrome));
   const padWidth = Math.min(width - 16, Math.max(boardSize, 340));
   // Tall phones have height to spare once the board is as wide as it can be:
@@ -534,10 +501,6 @@ export function SudokuPlayScreen(props: Props) {
             selected={selected}
             mistakes={mistakes}
             highlightSame={settings.highlightSameNumbers}
-            letterMode={settings.letterMode && !finished}
-            letters={puzzle.letters}
-            showLetters={showLetters}
-            wordLifted={wordLifted}
             reduceMotion={reduceMotion}
             hidden={paused}
             colors={colors}
@@ -568,11 +531,9 @@ export function SudokuPlayScreen(props: Props) {
         </View>
       </View>
 
-      {/* Hint line, or the word after the game */}
+      {/* Hint line */}
       <View style={styles.messageLine}>
-        {finished ? (
-          <Text style={[styles.message, { color: text, fontWeight: '800', letterSpacing: 3 }]}>{puzzle.word}</Text>
-        ) : message ? (
+        {!finished && message ? (
           <Text style={[styles.message, { color: text }]} numberOfLines={2} accessibilityLiveRegion="polite">
             {message}
           </Text>
@@ -642,36 +603,11 @@ export function SudokuPlayScreen(props: Props) {
             <Tool icon="ellipsis-horizontal" label="More" color={text} disabled={!!finished} onPress={openMenu} />
           </View>
 
-          {settings.letterMode && (
-            <Pressable
-              onPress={() => !spotted && !locked && setGuessOpen(true)}
-              disabled={spotted || locked}
-              style={[
-                styles.guessRow,
-                styles.guessButton,
-                {
-                  width: padWidth,
-                  borderColor: keyBorder,
-                  backgroundColor: keyColor,
-                },
-              ]}
-              accessibilityRole="button"
-              accessibilityLabel={spotted ? 'Word spotted' : 'Guess the hidden word'}
-            >
-              <Ionicons name={spotted ? 'checkmark-circle' : 'help-circle-outline'} size={18} color={sub} />
-              <Text style={[styles.guessButtonText, { color: sub }]}>
-                {spotted ? 'Word spotted!' : 'Guess the hidden word'}
-              </Text>
-            </Pressable>
-          )}
-
           <NumberPad
             keyHeight={keyHeight}
             width={padWidth}
             counts={counts}
             notesMode={notesMode}
-            letterMode={settings.letterMode}
-            letters={puzzle.letters}
             disabled={locked}
             hideCounts={paused}
             textColor={text}
@@ -684,53 +620,6 @@ export function SudokuPlayScreen(props: Props) {
           />
         </>
       )}
-
-      {/* Letter mode guess, near the top so the keyboard never covers it */}
-      <Modal visible={guessOpen} transparent animationType="fade" onRequestClose={() => setGuessOpen(false)}>
-        <Pressable style={styles.guessScrim} onPress={() => setGuessOpen(false)} accessibilityLabel="Close">
-          <Pressable
-            style={[
-              styles.guessSheet,
-              {
-                backgroundColor: background.cardColor,
-                marginTop: insets.top + 60,
-              },
-            ]}
-          >
-            <Text style={[styles.sheetTitle, { color: text }]}>Guess the hidden word</Text>
-            <Text style={[styles.menuNote, { color: sub, marginBottom: 12 }]}>
-              Nine letters, each used once. It is row 5 of the solved grid.
-            </Text>
-            <TextInput
-              value={guess}
-              onChangeText={setGuess}
-              onSubmitEditing={submitGuess}
-              autoFocus
-              autoCapitalize="characters"
-              autoCorrect={false}
-              maxLength={9}
-              returnKeyType="done"
-              style={[
-                styles.guessInput,
-                {
-                  color: text,
-                  borderColor: keyBorder,
-                  backgroundColor: keyColor,
-                },
-              ]}
-              accessibilityLabel="Your guess"
-            />
-            <View style={styles.guessActions}>
-              <Pressable onPress={() => setGuessOpen(false)} hitSlop={8} accessibilityRole="button">
-                <Text style={[styles.sheetDone, { color: sub }]}>Cancel</Text>
-              </Pressable>
-              <Pressable onPress={submitGuess} hitSlop={8} accessibilityRole="button">
-                <Text style={[styles.sheetDone, { color: text }]}>Guess</Text>
-              </Pressable>
-            </View>
-          </Pressable>
-        </Pressable>
-      </Modal>
 
       {/* More menu */}
       <Modal visible={menuOpen} transparent animationType="fade" onRequestClose={closeMenu}>
@@ -838,14 +727,6 @@ export function SudokuPlayScreen(props: Props) {
               color={text}
               sub={sub}
             />
-            <SettingRow
-              label="Letter Mode"
-              note="Play with the day's letters instead of numbers."
-              value={settings.letterMode}
-              onChange={(v) => changeSetting('letterMode', v)}
-              color={text}
-              sub={sub}
-            />
           </View>
         </View>
       </Modal>
@@ -860,8 +741,8 @@ export function SudokuPlayScreen(props: Props) {
           clockSeconds={finished.clockSeconds}
           finalSeconds={finished.finalSeconds}
           assists={finished.assists}
-          word={puzzle.word}
-          spotted={spotted}
+          values={game.values}
+          givens={ctx.givens}
           autoCandidates={game.usedAutoCandidates}
           stats={stats}
           previousBest={previousBest}
@@ -1004,38 +885,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   toolLabel: { fontSize: 11, fontWeight: '600', marginTop: 2 },
-  guessRow: { marginBottom: 8 },
-  guessButton: {
-    height: 34,
-    borderWidth: 1,
-    borderRadius: 10,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-  },
-  guessButtonText: { fontSize: 14, fontWeight: '600' },
-  guessScrim: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.4)',
-    paddingHorizontal: 20,
-  },
-  guessSheet: { borderRadius: 18, padding: 20 },
-  guessInput: {
-    height: 44,
-    borderWidth: 1,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    fontSize: 20,
-    fontWeight: '800',
-    letterSpacing: 4,
-  },
-  guessActions: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    gap: 28,
-    marginTop: 14,
-  },
   endRow: { flexDirection: 'row', gap: 12, marginTop: 8, marginBottom: 24 },
   bigButton: {
     height: 48,

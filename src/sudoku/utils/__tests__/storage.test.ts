@@ -1,12 +1,18 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   GameResult,
+  loadDailyGame,
+  loadQuickGame,
+  loadSettings,
   emptyStats,
+  historyEntry,
   liveStreak,
   normaliseStats,
   sudokuRequiredForPerfectDay,
   sudokuRequiredFrom,
   totalOf,
   withGame,
+  withoutWordFields,
 } from '../storage';
 import { buildShareText, placedLine, shareDate, timeBreakdown } from '../share';
 
@@ -19,8 +25,6 @@ const base: GameResult = {
   finalSeconds: 402,
   assists: 1,
   autoCandidates: false,
-  word: 'CLIMBERS',
-  spotted: false,
   digitsPlaced: 50,
   notesWritten: 20,
   unitsCompleted: 27,
@@ -36,7 +40,7 @@ describe('sudoku stats', () => {
     expect(s.daily.levels.medium.bestTime).toBe(300);
     expect(s.daily.levels.medium.clean).toBe(1);
     expect(s.lifetime.digitsPlaced).toBe(100);
-    expect(s.lifetime.wordsSeen).toEqual(['CLIMBERS']);
+    expect(s.lifetime).toEqual({ solved: 2, digitsPlaced: 100, notesWritten: 40, unitsCompleted: 54 });
   });
 
   it('ignores a second record of the same daily', () => {
@@ -71,7 +75,30 @@ describe('sudoku stats', () => {
     const s = normaliseStats({ daily: { currentStreak: 4 } } as never);
     expect(s.daily.currentStreak).toBe(4);
     expect(s.daily.levels.easy.recent).toEqual([]);
-    expect(s.lifetime.wordsSeen).toEqual([]);
+    expect(s.lifetime).toEqual({ solved: 0, digitsPlaced: 0, notesWritten: 0, unitsCompleted: 0 });
+  });
+
+  it('loads stats saved with the hidden word, and drops the word fields', () => {
+    const old = {
+      daily: { currentStreak: 3, bestStreak: 5, lastPlayedDate: '2026-12-20', levels: { medium: { played: 4, solved: 4 } } },
+      lifetime: { solved: 9, digitsPlaced: 400, notesWritten: 80, unitsCompleted: 90, wordsSeen: ['HYDRAULIC'], wordsSpotted: 2 },
+    };
+    const s = normaliseStats(old as never);
+    expect(s.daily.currentStreak).toBe(3);
+    expect(s.daily.levels.medium.solved).toBe(4);
+    expect(s.lifetime).toEqual({ solved: 9, digitsPlaced: 400, notesWritten: 80, unitsCompleted: 90 });
+    const after = withGame(s, { ...base, dateISO: '2026-12-21' });
+    expect(after.daily.currentStreak).toBe(4);
+    expect(JSON.stringify(after)).not.toMatch(/word/i);
+  });
+
+  it('drops the word fields from older daily history entries', () => {
+    const old = {
+      '2026-12-20': { ...historyEntry(base), dateISO: '2026-12-20', word: 'HYDRAULIC', spotted: true },
+    } as never;
+    const h = withoutWordFields(old);
+    expect(h['2026-12-20']).toEqual({ ...historyEntry(base), dateISO: '2026-12-20' });
+    expect(JSON.stringify(historyEntry(base))).not.toMatch(/word|spotted/);
   });
 });
 
@@ -105,5 +132,36 @@ describe('sudoku share', () => {
   it('gives the placed line after 10 solves', () => {
     expect(placedLine(1284, 9)).toBeNull();
     expect(placedLine(1284, 10)).toBe("You've placed 1,284 numbers, enough to fill 15 boards.");
+  });
+});
+
+describe('saves from the build with the hidden word', () => {
+  beforeEach(() => AsyncStorage.clear());
+
+  const oldGame = (mode: 'daily' | 'quickplay') => ({
+    v: 1,
+    mode,
+    dateISO: mode === 'daily' ? '2026-12-20' : undefined,
+    id: { level: 'easy', index: 3, transform: { digits: [1, 2, 3, 4, 5, 6, 7, 8, 9] }, word: 17 },
+    state: { values: new Array(81).fill(0), notes: new Array(81).fill(0), undo: [] },
+    elapsed: 61,
+    startedAt: 1,
+    spotted: true,
+  });
+
+  it('load an in-progress daily and Quick Play game', async () => {
+    await AsyncStorage.setItem('sudoku_daily_game_v1', JSON.stringify(oldGame('daily')));
+    await AsyncStorage.setItem('sudoku_quick_easy_v1', JSON.stringify(oldGame('quickplay')));
+    expect((await loadDailyGame('2026-12-20'))?.elapsed).toBe(61);
+    expect((await loadQuickGame('easy'))?.id.index).toBe(3);
+  });
+
+  it('load settings and forget Letter Mode', async () => {
+    await AsyncStorage.setItem(
+      'sudoku_settings_v1',
+      JSON.stringify({ highlightMistakes: true, autoRemoveNotes: false, highlightSameNumbers: true, showTimer: false, letterMode: true }),
+    );
+    const s = await loadSettings();
+    expect(s).toEqual({ highlightMistakes: true, autoRemoveNotes: false, highlightSameNumbers: true, showTimer: false });
   });
 });

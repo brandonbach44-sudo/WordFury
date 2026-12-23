@@ -66,7 +66,6 @@ const RULES = [
   'Fill the grid so every row, column and 3x3 box has 1 to 9 once.',
   'Tap a cell, then a number. Turn on Notes to pencil in options.',
   'Every puzzle has one answer and never needs a guess.',
-  'Solve it to reveal the day’s hidden word.',
 ];
 
 export default function SudokuMenuScreen() {
@@ -467,7 +466,7 @@ export default function SudokuMenuScreen() {
                   items={[
                     { label: 'Puzzles Solved', value: `${stats.lifetime.solved}` },
                     { label: 'Numbers Placed', value: stats.lifetime.digitsPlaced.toLocaleString('en-US') },
-                    { label: 'Words Found', value: `${stats.lifetime.wordsSeen.length}` },
+                    { label: 'Notes Written', value: stats.lifetime.notesWritten.toLocaleString('en-US') },
                   ]}
                 />
                 {funLine && <Text style={[styles.funLine, { color: sub }]}>{funLine}</Text>}
@@ -502,11 +501,6 @@ export default function SudokuMenuScreen() {
           {
             heading: 'One answer, no guessing',
             body: 'Every puzzle has exactly one solution, and you can always reach it by logic. Everyone gets the same Medium puzzle each day.',
-          },
-          {
-            heading: 'A hidden word in every grid',
-            body: 'Solve it and the numbers turn to letters. The middle row spells the day’s hidden word.',
-            visual: <MiniRow digits="S U D O K U" text={text} border={sub} />,
           },
         ]}
       />

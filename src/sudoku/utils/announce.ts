@@ -13,7 +13,7 @@ const PLAYED_KEYS: readonly string[] = [...PLAYED_BEFORE_KEYS, 'mapgame_stats_v1
 export const SUDOKU_ANNOUNCEMENT = {
   title: 'New game: Sudoku',
   message:
-    'The classic, Word Fury style. A new puzzle every day, the same Medium puzzle for everyone, and a hidden word in every grid.',
+    'The classic, Word Fury style. A new puzzle every day, the same Medium puzzle for everyone, with a daily leaderboard and streaks.',
   confirmText: 'Play now',
   cancelText: 'Later',
 };

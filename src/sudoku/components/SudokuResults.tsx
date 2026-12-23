@@ -1,11 +1,12 @@
 // Sudoku results (SUDOKU_PLAN.md 7.6), on the shared ResultsScreen: the
-// final time as hero (with the daily's rank mark), exactly three pills, the
-// hidden word as the signature, Fury points and the countdown for the daily,
+// final time as hero (with the daily's rank mark), exactly three pills, a
+// small picture of the solved board as the signature, Fury points and the countdown for the daily,
 // Play Again for Quick Play, lifetime stats and a spoiler-free share.
 import React from 'react';
 import { Share, StyleSheet, Text } from 'react-native';
-import { Card, ChipSpec, LifetimeSpec, PillTriple, ResultsScreen, WordTiles } from '../../shared/ResultsScreen';
+import { Card, ChipSpec, LifetimeSpec, PillTriple, ResultsScreen } from '../../shared/ResultsScreen';
 import { useTheme } from '../../shared/ThemeContext';
+import { SUDOKU_INK } from '../../shared/gameColors';
 import { DailyRankMark } from '../../shared/leaderboards/ui';
 import { BOARDS, formatClock } from '../../shared/leaderboards/boards';
 import { finishPoints } from '../../shared/leaderboards/furyPoints';
@@ -14,6 +15,7 @@ import { PAR_SECONDS } from '../engine/scoring';
 import { SudokuStats, averageTime, liveStreak, totalOf } from '../utils/storage';
 import { LEVEL_LABELS, buildShareText, placedLine, timeBreakdown } from '../utils/share';
 import { formatDisplayDate, useCountdownToMidnight } from '../../mapgame/utils/share';
+import { SolvedBoardPicture } from './SolvedBoardPicture';
 
 interface Props {
   visible: boolean;
@@ -24,8 +26,9 @@ interface Props {
   clockSeconds: number;
   finalSeconds: number | null;
   assists: number;
-  word: string;
-  spotted: boolean;
+  /** The board as it ended, and the givens, for the picture. */
+  values: number[];
+  givens: number[];
   /** Auto candidates was used (tagged, plan 7.3). */
   autoCandidates: boolean;
   /** Stats after this game; null while they load. */
@@ -60,10 +63,8 @@ export function SudokuResults(p: Props) {
 
   const signature = (
     <Card padding={14}>
-      <Text style={[styles.caption, { color: background.secondaryText }]}>
-        {p.spotted ? 'YOU SPOTTED THE WORD' : 'THE HIDDEN WORD'}
-      </Text>
-      <WordTiles word={p.word} solved={p.solved} />
+      <Text style={[styles.caption, { color: background.secondaryText }]}>Solved board</Text>
+      <SolvedBoardPicture values={p.values} givens={p.givens} ink={background.isDark ? SUDOKU_INK.dark : SUDOKU_INK.light} />
       {solvedTime !== null && p.assists > 0 && (
         <Text style={[styles.breakdown, { color: background.secondaryText }]}>
           {timeBreakdown(p.clockSeconds, p.assists, solvedTime)}
@@ -152,6 +153,13 @@ export function SudokuResults(p: Props) {
 }
 
 const styles = StyleSheet.create({
-  caption: { fontSize: 11, fontWeight: '800', letterSpacing: 1.2, marginBottom: 10, textAlign: 'center' },
+  caption: {
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 1.2,
+    marginBottom: 10,
+    textAlign: 'center',
+    textTransform: 'uppercase',
+  },
   breakdown: { fontSize: 13, textAlign: 'center', marginTop: 10, fontVariant: ['tabular-nums'] },
 });

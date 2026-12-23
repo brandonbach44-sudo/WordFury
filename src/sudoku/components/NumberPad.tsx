@@ -2,9 +2,6 @@
 // with how many are left to place under it. A digit with all 9 placed dims
 // and is disabled for normal entry, but still works in notes mode. A long
 // press toggles a note without switching modes (quick note).
-//
-// Letter mode shows the day's letters in alphabetical order, never in word
-// order, which would give the word away.
 
 import React, { memo, useEffect, useRef } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -16,9 +13,6 @@ interface Props {
   /** counts[d] is how many d's are on the board. */
   counts: number[];
   notesMode: boolean;
-  letterMode: boolean;
-  /** letters[d - 1] is digit d's letter. */
-  letters: string[];
   disabled: boolean;
   /** Paused: hide how many of each are left, so pausing gives nothing away. */
   hideCounts?: boolean;
@@ -32,10 +26,7 @@ interface Props {
 }
 
 export function NumberPad(p: Props) {
-  // Letter mode orders the keys by letter; each key still stands for its digit.
-  const order = p.letterMode
-    ? [1, 2, 3, 4, 5, 6, 7, 8, 9].sort((a, b) => p.letters[a - 1].localeCompare(p.letters[b - 1]))
-    : [1, 2, 3, 4, 5, 6, 7, 8, 9];
+  const order = [1, 2, 3, 4, 5, 6, 7, 8, 9];
   const gap = 4;
   const keyW = (p.width - gap * 8) / 9;
   return (
@@ -44,7 +35,7 @@ export function NumberPad(p: Props) {
         <Key
           key={d}
           digit={d}
-          label={p.letterMode ? p.letters[d - 1] : String(d)}
+          label={String(d)}
           left={9 - p.counts[d]}
           width={keyW}
           height={p.keyHeight ?? 56}

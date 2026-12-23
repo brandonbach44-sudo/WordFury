@@ -4,6 +4,5 @@ exports[`daily is pinned for a fixed date, so a change to the draw order is caug
 {
   "givens": "9...23...6.21.4.8......894.27.8.1....64...82....6.2.94.253......9.2.74.8...41...5",
   "index": 398,
-  "word": "HYDRAULIC",
 }
 `;

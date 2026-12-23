@@ -1,6 +1,6 @@
-// Sudoku daily: the same Medium puzzle and hidden word for everyone on a
-// date, one play per day. The game is saved after every action, so leaving
-// resumes exactly where it was; a finished daily reopens on its results
+// Sudoku daily: the same Medium puzzle for everyone on a date, one play
+// per day. The game is saved after every action, so leaving resumes exactly
+// where it was; a finished daily reopens on its results
 // (the menu's View Results). Past midnight in the background, the new day's
 // puzzle loads.
 import { useCallback, useEffect, useState } from 'react';

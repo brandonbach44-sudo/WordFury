@@ -1,4 +1,4 @@
-// The Sudoku board (SUDOKU_PLAN.md 7.1, 7.2, 7.4 and 4.2).
+// The Sudoku board (SUDOKU_PLAN.md 7.1, 7.2 and 7.4).
 //
 // Black and white like the home tile: givens bold in the theme text colour,
 // player entries regular in the secondary text colour, selection and
@@ -6,12 +6,11 @@
 // the board is the red (or colour blind blue) of a shown mistake, and that
 // always comes with a corner mark so it is never colour alone.
 //
-// Animations use one Animated.Value per cell for the completion ripple, and
-// one shared value for the end-of-game flip to letters, all on the native
-// driver. Reduced motion skips the ripple and shows the letters at once.
+// Animations use one Animated.Value per cell for the completion ripple, on
+// the native driver. Reduced motion skips the ripple.
 
-import React, { memo, useCallback, useEffect, useImperativeHandle, useMemo, useRef, forwardRef } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { memo, useCallback, useImperativeHandle, useMemo, useRef, forwardRef } from 'react';
+import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { boxOf, colOf, rowOf, Unit } from '../engine/board';
 import { withOpacity } from '../../shared/ResultsScreen';
 
@@ -26,7 +25,6 @@ export interface BoardColors {
   peer: string;
   same: string;
   wrong: string;
-  wordGlow: string;
 }
 
 /** Board colours from the theme (plan 7.2 and 11.1). */
@@ -43,7 +41,6 @@ export function boardColors(theme: { cardColor: string; textColor: string; secon
     peer: withOpacity(t, theme.isDark ? 0.08 : 0.06),
     same: withOpacity(t, theme.isDark ? 0.2 : 0.14),
     wrong,
-    wordGlow: withOpacity(t, theme.isDark ? 0.22 : 0.14),
   };
 }
 
@@ -52,8 +49,6 @@ export interface SudokuBoardHandle {
   ripple(units: Unit[], from: number): void;
   /** Ripple across the whole board (the solve). */
   rippleAll(from: number): void;
-  /** Flip every cell to its letter, left to right, top to bottom; resolves when done. */
-  flipToLetters(onRowFlipped?: (row: number) => void): Promise<void>;
 }
 
 interface Props {
@@ -65,14 +60,6 @@ interface Props {
   /** Cells to mark as mistakes (Highlight Mistakes, Check). */
   mistakes: Set<number>;
   highlightSame: boolean;
-  /** Letter mode: show letters from the start. */
-  letterMode: boolean;
-  /** letters[d - 1] is digit d's letter. */
-  letters: string[];
-  /** After the solve: show the letter layer (set once the flip has finished, or at once with reduced motion). */
-  showLetters: boolean;
-  /** Lift and glow row 5 (the word) after the flip. */
-  wordLifted: boolean;
   reduceMotion: boolean;
   /** Hide the digits (paused). */
   hidden: boolean;
@@ -80,30 +67,11 @@ interface Props {
   onCellPress: (cell: number) => void;
 }
 
-const FLIP_MS = 1200;
-
 export const SudokuBoard = forwardRef<SudokuBoardHandle, Props>(function SudokuBoard(props, ref) {
-  const { size, values, givens, notes, selected, mistakes, highlightSame, letterMode, letters, colors } = props;
+  const { size, values, givens, notes, selected, mistakes, highlightSame, colors } = props;
   const cell = size / 9;
 
   const ripples = useRef(Array.from({ length: 81 }, () => new Animated.Value(0))).current;
-  const flip = useRef(new Animated.Value(0)).current;
-  const lift = useRef(new Animated.Value(0)).current;
-
-  useEffect(() => {
-    if (props.wordLifted) {
-      Animated.timing(lift, {
-        toValue: 1,
-        duration: props.reduceMotion ? 0 : 320,
-        easing: Easing.out(Easing.back(2)),
-        useNativeDriver: true,
-      }).start();
-    } else lift.setValue(0);
-  }, [props.wordLifted, props.reduceMotion, lift]);
-
-  useEffect(() => {
-    if (!props.showLetters) flip.setValue(0);
-  }, [props.showLetters, flip]);
 
   const runRipple = useCallback(
     (cells: number[], from: number) => {
@@ -136,31 +104,12 @@ export const SudokuBoard = forwardRef<SudokuBoardHandle, Props>(function SudokuB
       rippleAll(from) {
         runRipple(Array.from({ length: 81 }, (_, i) => i), from);
       },
-      flipToLetters(onRowFlipped) {
-        return new Promise<void>((resolve) => {
-          if (props.reduceMotion) {
-            flip.setValue(81);
-            resolve();
-            return;
-          }
-          flip.setValue(0);
-          const timers: ReturnType<typeof setTimeout>[] = [];
-          for (let r = 0; r < 9; r++) {
-            timers.push(setTimeout(() => onRowFlipped?.(r), ((r + 1) * 9 * FLIP_MS) / 81));
-          }
-          Animated.timing(flip, { toValue: 81, duration: FLIP_MS, easing: Easing.linear, useNativeDriver: true }).start(() => {
-            timers.forEach(clearTimeout);
-            resolve();
-          });
-        });
-      },
     }),
-    [runRipple, flip, props.reduceMotion],
+    [runRipple],
   );
 
   const sel = selected;
   const selValue = sel !== null ? values[sel] : 0;
-  const glyph = useCallback((d: number) => (letterMode ? letters[d - 1] : String(d)), [letterMode, letters]);
 
   return (
     <View
@@ -188,15 +137,8 @@ export const SudokuBoard = forwardRef<SudokuBoardHandle, Props>(function SudokuB
                 noteHighlight={highlightSame ? selValue : 0}
                 bg={bg}
                 mistake={!props.hidden && mistakes.has(i)}
-                letter={v ? letters[v - 1] : ''}
-                glyph={glyph}
-                letterMode={letterMode}
-                showLetters={props.showLetters}
-                isWordRow={r === 4}
                 colors={colors}
                 ripple={ripples[i]}
-                flip={flip}
-                lift={lift}
                 onPress={props.onCellPress}
               />
             );
@@ -230,15 +172,8 @@ interface CellProps {
   noteHighlight: number;
   bg: string;
   mistake: boolean;
-  letter: string;
-  glyph: (d: number) => string;
-  letterMode: boolean;
-  showLetters: boolean;
-  isWordRow: boolean;
   colors: BoardColors;
   ripple: Animated.Value;
-  flip: Animated.Value;
-  lift: Animated.Value;
   onPress: (i: number) => void;
 }
 
@@ -247,25 +182,19 @@ const Cell = memo(function Cell(p: CellProps) {
   const fontSize = Math.round(size * 0.56);
   const noteSize = Math.max(8, Math.round(size * 0.24));
 
-  // The flip passes over cell i between i and i + 1 on the shared value.
-  const scaleY = p.flip.interpolate({ inputRange: [i, i + 0.5, i + 1], outputRange: [1, 0, 1], extrapolate: 'clamp' });
-  const digitOpacity = p.flip.interpolate({ inputRange: [i + 0.49, i + 0.5], outputRange: [1, 0], extrapolate: 'clamp' });
-  const letterOpacity = p.flip.interpolate({ inputRange: [i + 0.49, i + 0.5], outputRange: [0, 1], extrapolate: 'clamp' });
   const rippleScale = p.ripple.interpolate({ inputRange: [0, 1], outputRange: [1, 1.14] });
-  const liftY = p.isWordRow ? p.lift.interpolate({ inputRange: [0, 1], outputRange: [0, -3] }) : 0;
 
-  const { glyph, mistake } = p;
+  const { mistake } = p;
   const label = useMemo(() => {
     const r = Math.floor(i / 9) + 1;
     const c = (i % 9) + 1;
-    if (value) return `Row ${r}, column ${c}, ${glyph(value)}${given ? ', given' : ''}${mistake ? ', wrong' : ''}`;
-    const ns: string[] = [];
-    for (let d = 1; d <= 9; d++) if (notes & (1 << (d - 1))) ns.push(glyph(d));
+    if (value) return `Row ${r}, column ${c}, ${value}${given ? ', given' : ''}${mistake ? ', wrong' : ''}`;
+    const ns: number[] = [];
+    for (let d = 1; d <= 9; d++) if (notes & (1 << (d - 1))) ns.push(d);
     return `Row ${r}, column ${c}, empty${ns.length ? `, notes ${ns.join(', ')}` : ''}`;
-  }, [i, value, given, notes, mistake, glyph]);
+  }, [i, value, given, notes, mistake]);
 
   const textColor = p.mistake ? colors.wrong : given ? colors.text : colors.entry;
-  const shown = value ? (p.letterMode ? p.letter : String(value)) : '';
 
   return (
     <Pressable
@@ -278,27 +207,12 @@ const Cell = memo(function Cell(p: CellProps) {
         style={[
           styles.cell,
           { backgroundColor: p.bg },
-          { transform: [{ scale: rippleScale }, { scaleY }, { translateY: liftY }] },
+          { transform: [{ scale: rippleScale }] },
         ]}
       >
         <Animated.View style={[styles.ripple, { backgroundColor: colors.selected, opacity: p.ripple }]} />
-        {p.isWordRow && p.showLetters && <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.wordGlow }]} />}
         {value ? (
-          <>
-            <Animated.Text
-              style={[
-                styles.digit,
-                { fontSize, color: textColor, fontWeight: given ? '800' : '400', opacity: p.showLetters ? 0 : digitOpacity },
-              ]}
-            >
-              {shown}
-            </Animated.Text>
-            <Animated.View style={[styles.letterLayer, { opacity: p.showLetters ? 1 : letterOpacity }]}>
-              <Text style={[styles.digit, styles.letterText, { fontSize, color: p.isWordRow ? colors.text : colors.entry }]}>
-                {p.letter}
-              </Text>
-            </Animated.View>
-          </>
+          <Text style={[styles.digit, { fontSize, color: textColor, fontWeight: given ? '800' : '400' }]}>{value}</Text>
         ) : notes ? (
           <View style={styles.notes}>
             {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => {
@@ -314,7 +228,7 @@ const Cell = memo(function Cell(p: CellProps) {
                       fontWeight: hi ? '900' : '500',
                     }}
                   >
-                    {on ? p.glyph(d) : ''}
+                    {on ? d : ''}
                   </Text>
                 </View>
               );
@@ -333,8 +247,6 @@ const styles = StyleSheet.create({
   cell: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   ripple: { ...StyleSheet.absoluteFillObject },
   digit: { textAlign: 'center', includeFontPadding: false, fontVariant: ['tabular-nums'] },
-  letterLayer: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
-  letterText: { fontWeight: '900' },
   notes: { ...StyleSheet.absoluteFillObject, flexDirection: 'row', flexWrap: 'wrap', padding: 1 },
   noteSlot: { width: '33.33%', height: '33.33%', alignItems: 'center', justifyContent: 'center' },
   // A small triangle in the top-right corner: a mistake is never colour alone.

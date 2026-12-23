@@ -6,18 +6,15 @@ import {
   isValidSolution,
   LEVELS,
   parseBoard,
-  ROWS,
 } from '../board';
 import { applyTransform, IDENTITY, randomTransform } from '../transform';
 import {
   BANK,
   buildPuzzle,
   dailyPuzzleId,
+  cleanPuzzleId,
   dayNumber,
-  HIDDEN_WORDS,
-  lettersFor,
   mulberry32,
-  quickPlayPuzzleId,
 } from '../puzzle';
 import { findHint, solveWithSingles } from '../hints';
 import {
@@ -33,7 +30,6 @@ import {
   undo,
 } from '../game';
 import { finalSeconds } from '../scoring';
-import { PROFANITY_BLOCKLIST } from '../../../shared/profanityBlocklist';
 
 const filled = (b: number[]) => b.filter((v) => v !== 0).length;
 const symmetric = (b: number[]) => b.every((v, i) => (v === 0) === (b[80 - i] === 0));
@@ -103,34 +99,19 @@ describe('transforms', () => {
   });
 });
 
-describe('hidden words', () => {
-  it('are 9 different capital letters, clean and unique', () => {
-    expect(HIDDEN_WORDS.length).toBeGreaterThanOrEqual(300);
-    expect(new Set(HIDDEN_WORDS).size).toBe(HIDDEN_WORDS.length);
-    for (const w of HIDDEN_WORDS) {
-      expect(w).toMatch(/^[A-Z]{9}$/);
-      expect(new Set(w).size).toBe(9);
-      const lower = w.toLowerCase();
-      for (const bad of PROFANITY_BLOCKLIST) {
-        expect([w, bad.length >= 4 && lower.includes(bad)]).toEqual([w, false]);
-      }
-    }
-  });
-
-  it('row 5 of the lettered solution spells the word', () => {
-    const random = mulberry32(7);
-    const ids = [dailyPuzzleId(new Date(2026, 11, 17)), quickPlayPuzzleId('hard', random), quickPlayPuzzleId('easy', random)];
-    for (const id of ids) {
-      const pz = buildPuzzle(id);
-      expect(ROWS[4].map((i) => pz.letters[pz.solution[i] - 1]).join('')).toBe(pz.word);
-      expect(new Set(pz.letters).size).toBe(9);
-      expect(lettersFor(pz.solution, pz.word)).toEqual(pz.letters);
-    }
+describe('saved puzzle ids', () => {
+  it('drop the word index an older build saved, and rebuild the same puzzle', () => {
+    const id = dailyPuzzleId(new Date(2026, 11, 17));
+    const old = { ...id, word: 42 };
+    const clean = cleanPuzzleId(old);
+    expect(clean).toEqual(id);
+    expect('word' in clean).toBe(false);
+    expect(buildPuzzle(old).givens).toEqual(buildPuzzle(id).givens);
   });
 });
 
 describe('daily', () => {
-  it('is the same puzzle, transform and word for the same date', () => {
+  it('is the same puzzle and transform for the same date', () => {
     const a = dailyPuzzleId(new Date(2026, 11, 17, 8, 0));
     const b = dailyPuzzleId(new Date(2026, 11, 17, 23, 59));
     expect(a).toEqual(b);
@@ -139,12 +120,11 @@ describe('daily', () => {
 
   it('is pinned for a fixed date, so a change to the draw order is caught', () => {
     const pz = buildPuzzle(dailyPuzzleId(new Date(2026, 11, 17)));
-    expect({ index: pz.id.index, word: pz.word, givens: boardToString(pz.givens) }).toMatchSnapshot();
+    expect({ index: pz.id.index, givens: boardToString(pz.givens) }).toMatchSnapshot();
   });
 
   it('differs between dates and does not reuse a bank index within 60 days', () => {
     const seen = new Map<number, number>();
-    const words = new Set<string>();
     const start = new Date(2027, 0, 1);
     for (let d = 0; d < 300; d++) {
       const date = new Date(start.getFullYear(), start.getMonth(), start.getDate() + d);
@@ -152,10 +132,7 @@ describe('daily', () => {
       const last = seen.get(id.index);
       if (last !== undefined) expect(d - last).toBeGreaterThanOrEqual(60);
       seen.set(id.index, d);
-      words.add(HIDDEN_WORDS[id.word]);
     }
-    // 300 days, 300 different words.
-    expect(words.size).toBe(300);
   });
 
   it('counts days across daylight saving changes', () => {

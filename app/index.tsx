@@ -92,7 +92,7 @@ const GAMES = [
   },
   {
     name: 'Sudoku',
-    description: 'Fill the grid with 1 to 9 and find the hidden word',
+    description: 'Fill the grid with 1 to 9',
     route: '/sudoku',
     icon: 'numeric-9-box-outline' as const,
     iconSet: 'material' as const,

@@ -58,7 +58,7 @@ const WHATS_NEW = [
     version: '1.3.0',
     date: 'December 2026',
     changes: [
-      'New game: Sudoku. A new Medium puzzle every day, the same for everyone, with a hidden word in every grid',
+      'New game: Sudoku. A new Medium puzzle every day, the same for everyone',
       'Sudoku Quick Play at Easy, Medium and Hard, with notes, hints, daily leaderboard, Fury points and streaks',
       'A Perfect Day now includes Sudoku, once you have played it or after its first week',
       'Dark mode now reaches every screen, including darker game tiles on the home screen',

@@ -6,6 +6,10 @@
 // - Stats: daily and Quick Play, per level, plus lifetime counters. The
 //   update functions are pure so they can be tested; the async functions
 //   only load and save. Every field has a default so older saves load.
+//   Saves from builds with the hidden word also carry word fields (the
+//   game's `spotted`, its puzzle id's `word`, stats' `wordsSeen` and
+//   `wordsSpotted`, history's `word` and `spotted`); they are ignored on
+//   load and dropped the next time each save is written.
 // - Daily history, one entry per date, for the calendar and Your Fury.
 // - The Perfect Day grace period for a new game, as the map game has.
 //
@@ -76,7 +80,6 @@ export interface SudokuSettings {
   autoRemoveNotes: boolean;
   highlightSameNumbers: boolean;
   showTimer: boolean;
-  letterMode: boolean;
 }
 
 export const DEFAULT_SETTINGS: SudokuSettings = {
@@ -84,11 +87,16 @@ export const DEFAULT_SETTINGS: SudokuSettings = {
   autoRemoveNotes: true,
   highlightSameNumbers: true,
   showTimer: true,
-  letterMode: false,
 };
 
 export async function loadSettings(): Promise<SudokuSettings> {
-  return { ...DEFAULT_SETTINGS, ...((await readJSON<Partial<SudokuSettings>>(SETTINGS_KEY)) ?? {}) };
+  const saved = (await readJSON<Partial<SudokuSettings>>(SETTINGS_KEY)) ?? {};
+  const out = { ...DEFAULT_SETTINGS };
+  // Only known keys, so an old Letter Mode setting is not saved again.
+  for (const k of Object.keys(DEFAULT_SETTINGS) as (keyof SudokuSettings)[]) {
+    if (typeof saved[k] === 'boolean') out[k] = saved[k];
+  }
+  return out;
 }
 
 export async function saveSettings(s: SudokuSettings): Promise<void> {
@@ -109,8 +117,6 @@ export interface SavedGame {
   /** Seconds on the clock. */
   elapsed: number;
   startedAt: number;
-  /** Letter mode: the word was guessed right before the solve. */
-  spotted: boolean;
   /** Set once the game ends (solved or revealed); a finished daily is locked. */
   finished?: FinishedGame;
 }
@@ -188,10 +194,6 @@ export interface SudokuStats {
     digitsPlaced: number;
     notesWritten: number;
     unitsCompleted: number;
-    /** Every hidden word seen at a finish, once each. */
-    wordsSeen: string[];
-    /** Words guessed right in Letter mode before the solve. */
-    wordsSpotted: number;
   };
 }
 
@@ -217,7 +219,7 @@ export function emptyStats(): SudokuStats {
   return {
     daily: { levels: emptyLevels(), currentStreak: 0, bestStreak: 0, lastPlayedDate: '' },
     quickplay: { levels: emptyLevels() },
-    lifetime: { solved: 0, digitsPlaced: 0, notesWritten: 0, unitsCompleted: 0, wordsSeen: [], wordsSpotted: 0 },
+    lifetime: { solved: 0, digitsPlaced: 0, notesWritten: 0, unitsCompleted: 0 },
   };
 }
 
@@ -230,7 +232,12 @@ export function normaliseStats(raw: Partial<SudokuStats> | null): SudokuStats {
   return {
     daily: { ...base.daily, ...(raw.daily ?? {}), levels: levels(raw.daily?.levels) },
     quickplay: { levels: levels(raw.quickplay?.levels) },
-    lifetime: { ...base.lifetime, ...(raw.lifetime ?? {}) },
+    lifetime: {
+      solved: raw.lifetime?.solved ?? 0,
+      digitsPlaced: raw.lifetime?.digitsPlaced ?? 0,
+      notesWritten: raw.lifetime?.notesWritten ?? 0,
+      unitsCompleted: raw.lifetime?.unitsCompleted ?? 0,
+    },
   };
 }
 
@@ -245,8 +252,6 @@ export interface GameResult {
   finalSeconds: number | null;
   assists: number;
   autoCandidates: boolean;
-  word: string;
-  spotted: boolean;
   digitsPlaced: number;
   notesWritten: number;
   unitsCompleted: number;
@@ -275,8 +280,6 @@ export function withGame(stats: SudokuStats, r: GameResult): SudokuStats {
     digitsPlaced: stats.lifetime.digitsPlaced + r.digitsPlaced,
     notesWritten: stats.lifetime.notesWritten + r.notesWritten,
     unitsCompleted: stats.lifetime.unitsCompleted + r.unitsCompleted,
-    wordsSeen: stats.lifetime.wordsSeen.includes(r.word) ? stats.lifetime.wordsSeen : [...stats.lifetime.wordsSeen, r.word],
-    wordsSpotted: stats.lifetime.wordsSpotted + (r.spotted ? 1 : 0),
   };
   if (r.mode === 'quickplay') {
     const levels = { ...stats.quickplay.levels, [r.level]: withLevelGame(stats.quickplay.levels[r.level], r) };
@@ -346,8 +349,6 @@ export interface DailyHistoryEntry {
   clockSeconds: number;
   assists: number;
   autoCandidates: boolean;
-  word: string;
-  spotted: boolean;
 }
 
 export type DailyHistory = Record<string, DailyHistoryEntry>;
@@ -365,9 +366,18 @@ export function historyEntry(r: GameResult): DailyHistoryEntry {
     clockSeconds: r.clockSeconds,
     assists: r.assists,
     autoCandidates: r.autoCandidates,
-    word: r.word,
-    spotted: r.spotted,
   };
+}
+
+/** Pure: a history without the word fields older builds saved in each entry. */
+export function withoutWordFields(history: DailyHistory): DailyHistory {
+  const out: DailyHistory = {};
+  for (const [date, e] of Object.entries(history)) {
+    if (!e) continue;
+    const { word: _word, spotted: _spotted, ...rest } = e as DailyHistoryEntry & { word?: unknown; spotted?: unknown };
+    out[date] = rest;
+  }
+  return out;
 }
 
 /** Record a finished game: stats, and for the daily its history entry. */
@@ -377,7 +387,7 @@ export async function recordFinishedGame(r: GameResult): Promise<{ before: Sudok
   if (after !== before) {
     await saveStats(after);
     if (r.mode === 'daily') {
-      const history = await loadDailyHistory();
+      const history = withoutWordFields(await loadDailyHistory());
       const entry = historyEntry(r);
       history[entry.dateISO] = entry;
       await writeJSON(HISTORY_KEY, history);

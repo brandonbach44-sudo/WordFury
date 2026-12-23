@@ -17,7 +17,7 @@ export function timeBreakdown(clockSeconds: number, assists: number, finalSecond
 }
 
 /**
- * No spoilers: no word, no grid.
+ * No spoilers: no grid.
  *   Word Fury Sudoku · Thu Dec 17 · Medium
  *   ⏱ 6:42 · no hints
  */
