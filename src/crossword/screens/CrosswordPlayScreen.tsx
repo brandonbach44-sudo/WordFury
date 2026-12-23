@@ -36,6 +36,7 @@ import { formatClock } from '../../shared/leaderboards/boards';
 import { withOpacity } from '../../shared/ResultsScreen';
 import { crosswordAccent } from '../../shared/gameColors';
 import { getSemanticColors } from '../../shared/semanticColors';
+import { acceptsPlayInput, createFinishLatch, showPausePanel } from '../../shared/playSession';
 import { slotLabel } from '../engine/grid';
 import {
   ActionEvents,
@@ -93,6 +94,8 @@ interface Props {
   onResultsMainMenu: () => void;
   /** The daily rank mark for the results, when the result is posted. */
   renderRankMark?: (visible: boolean) => React.ReactNode;
+  /** Called once when the game ends (solved or revealed) in this session. */
+  onFinished?: () => void;
 }
 
 export function CrosswordPlayScreen(props: Props) {
@@ -128,6 +131,9 @@ export function CrosswordPlayScreen(props: Props) {
   gameRef.current = game;
   const finishedRef = useRef(finished);
   finishedRef.current = finished;
+  // Set the moment the game ends, before React re-renders, so the game can
+  // only finish once and no tap after the solve changes the board.
+  const finishLatch = useRef(createFinishLatch(!!props.initial?.finished)).current;
 
   useEffect(() => MotionPreference.subscribe(() => setReduceMotion(MotionPreference.isReduceMotionActive())), []);
 
@@ -222,8 +228,10 @@ export function CrosswordPlayScreen(props: Props) {
   }, [saveNow]);
 
   // ── Finishing ────────────────────────────────────────────────────────────
+  /** Ends the game once: false if it had already ended. */
   const finish = useCallback(
-    async (state: GameState, solved: boolean, wordsFilled: number) => {
+    (state: GameState, solved: boolean, wordsFilled: number): boolean => {
+      if (!finishLatch.claim()) return false;
       const clock = stopwatch.stop();
       setElapsed(clock);
       const assists = totalAssists(state.assists);
@@ -231,8 +239,13 @@ export function CrosswordPlayScreen(props: Props) {
       const done: FinishedGame = { solved, clockSeconds: clock, finalSeconds: final, assists, finishedAt: Date.now() };
       setFinished(done);
       finishedRef.current = done;
+      // A finished game is never paused: a reveal from the menu, or a solve
+      // from a help action, must not leave the Paused panel over the board.
+      setPaused(false);
+      pausedByMenu.current = false;
       setMessage(null);
       saveNow();
+      props.onFinished?.();
       const result: GameResult = {
         dateISO,
         puzzleId: puzzle.id,
@@ -245,15 +258,17 @@ export function CrosswordPlayScreen(props: Props) {
         assistsByType: state.assists,
         wordsFilled,
       };
-      try {
-        const out = await finishDaily(result);
-        setPreviousBest(sizeStats(out.before, size).bestTime);
-        setStats(out.after);
-      } catch (e) {
-        console.warn('crossword: could not record the finished game', e);
-      }
+      finishDaily(result)
+        .then((out) => {
+          setPreviousBest(sizeStats(out.before, size).bestTime);
+          setStats(out.after);
+        })
+        .catch((e) => console.warn('crossword: could not record the finished game', e));
+      return true;
     },
-    [stopwatch, saveNow, dateISO, puzzle.id, size, rerun],
+    // props.onFinished is read when the game ends; it does not need to recreate finish.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [finishLatch, stopwatch, saveNow, dateISO, puzzle.id, size, rerun],
   );
 
   const playSolve = useCallback(() => {
@@ -274,10 +289,7 @@ export function CrosswordPlayScreen(props: Props) {
       setGame(r.state);
       gameRef.current = r.state;
       saveSoon();
-      if (r.events.solved) {
-        finish(r.state, true, grid.slots.length);
-        playSolve();
-      }
+      if (r.events.solved && finish(r.state, true, grid.slots.length)) playSolve();
       return r.events;
     },
     [saveSoon, finish, playSolve, grid.slots.length],
@@ -288,7 +300,9 @@ export function CrosswordPlayScreen(props: Props) {
     [settings.skipFilled, settings.jumpToNextClue],
   );
 
-  const locked = !!finished || paused;
+  const locked = !acceptsPlayInput({ paused, finishedState: !!finished, finishedNow: finishLatch.done });
+  /** The Paused panel, and the hidden board and clue, only while playing. */
+  const pausedView = showPausePanel(paused, !!finished || finishLatch.done);
 
   function react(e: ActionEvents) {
     if (e.solved) return;
@@ -313,7 +327,7 @@ export function CrosswordPlayScreen(props: Props) {
   };
 
   const onCell = (cell: number) => {
-    if (paused) return;
+    if (pausedView) return;
     apply(tapCell(gameRef.current, grid, cell));
   };
 
@@ -321,7 +335,7 @@ export function CrosswordPlayScreen(props: Props) {
   // (resuming the clock) and acts, so it checks only for a finished game.
   const help = (fn: (s: GameState) => ActionResult, after?: (r: ActionResult) => void) => {
     closeMenu();
-    if (finishedRef.current) return;
+    if (finishedRef.current || finishLatch.done) return;
     const r = fn(gameRef.current);
     if (!r.events.changed) return;
     HapticManager.crossword.help();
@@ -340,7 +354,7 @@ export function CrosswordPlayScreen(props: Props) {
 
   const onRevealPuzzle = () => {
     setMenuOpen(false);
-    if (finishedRef.current) return;
+    if (finishedRef.current || finishLatch.done) return;
     Alert.alert(
       'Reveal the puzzle?',
       'This ends today’s crossword. It still counts for your streak, but there is no time and it is not ranked.',
@@ -351,6 +365,8 @@ export function CrosswordPlayScreen(props: Props) {
           style: 'destructive',
           onPress: () => {
             pausedByMenu.current = false;
+            // Checked first, so the board is only revealed for a game still in play.
+            if (finishLatch.done) return;
             const words = correctWordCount(grid, gameRef.current);
             const s = revealPuzzle(gameRef.current, grid);
             setGame(s);
@@ -400,7 +416,7 @@ export function CrosswordPlayScreen(props: Props) {
   const si = currentSlot(grid, game);
   const slot = grid.slots[si];
   const clue = puzzle.clues[si] ?? '';
-  const showCursor = !paused;
+  const showCursor = !pausedView;
 
   const describe = useCallback(
     (cell: number) => {
@@ -511,9 +527,9 @@ export function CrosswordPlayScreen(props: Props) {
             colors={colors}
             describe={describe}
             reduceMotion={reduceMotion}
-            onCellPress={paused ? undefined : onCell}
+            onCellPress={pausedView ? undefined : onCell}
           />
-          {paused && (
+          {pausedView && (
             <View
               style={[styles.pausePanel, { width: boardSize, height: boardSize, backgroundColor: background.cardColor }]}
             >
@@ -543,7 +559,7 @@ export function CrosswordPlayScreen(props: Props) {
             clue={clue}
             accent={accent}
             textColor={text}
-            hidden={paused}
+            hidden={pausedView}
             onPrev={() => apply(stepClue(gameRef.current, grid, -1))}
             onNext={() => apply(stepClue(gameRef.current, grid, 1))}
             onToggle={() => apply(toggleDirection(gameRef.current, grid))}

@@ -34,6 +34,7 @@ import { usePausingStopwatch } from '../../shared/usePausingStopwatch';
 import { formatClock } from '../../shared/leaderboards/boards';
 import { withOpacity } from '../../shared/ResultsScreen';
 import { SUDOKU_INK } from '../../shared/gameColors';
+import { acceptsPlayInput, createFinishLatch, showPausePanel } from '../../shared/playSession';
 import { digitCounts } from '../engine/board';
 import {
   ActionEvents,
@@ -85,6 +86,8 @@ interface Props {
   onExit: () => void;
   onResultsMainMenu: () => void;
   onPlayAgain?: () => void;
+  /** Called once when the game ends (solved or revealed) in this session. */
+  onFinished?: () => void;
 }
 
 const MISTAKE = {
@@ -128,6 +131,9 @@ export function SudokuPlayScreen(props: Props) {
   gameRef.current = game;
   const finishedRef = useRef(finished);
   finishedRef.current = finished;
+  // Set the moment the game ends, before React re-renders, so the game can
+  // only finish once and no tap after the solve changes the board.
+  const finishLatch = useRef(createFinishLatch(!!props.initial?.finished)).current;
 
   useEffect(() => MotionPreference.subscribe(() => setReduceMotion(MotionPreference.isReduceMotionActive())), []);
 
@@ -223,8 +229,10 @@ export function SudokuPlayScreen(props: Props) {
   }, [saveNow]);
 
   // ── Finishing ────────────────────────────────────────────────────────────
+  /** Ends the game once: false if it had already ended. */
   const finish = useCallback(
-    async (state: GameState, solved: boolean) => {
+    (state: GameState, solved: boolean): boolean => {
+      if (!finishLatch.claim()) return false;
       const clock = stopwatch.stop();
       setElapsed(clock);
       const assists = totalAssists(state.assists);
@@ -238,9 +246,14 @@ export function SudokuPlayScreen(props: Props) {
       };
       setFinished(done);
       finishedRef.current = done;
+      // A finished game is never paused: Reveal Solution from the menu must
+      // not leave the Paused panel over the board.
+      setPaused(false);
+      pausedByMenu.current = false;
       setSelected(null);
       setMessage(null);
       saveNow();
+      props.onFinished?.();
       const result: GameResult = {
         mode,
         level,
@@ -254,16 +267,18 @@ export function SudokuPlayScreen(props: Props) {
         notesWritten: state.notesWritten,
         unitsCompleted: state.unitsCompleted,
       };
-      try {
-        const out = mode === 'daily' ? await finishDaily(result) : await finishQuickPlay(result);
-        const lv = mode === 'daily' ? out.before.daily.levels[level] : out.before.quickplay.levels[level];
-        setPreviousBest(lv.bestTime);
-        setStats(out.after);
-      } catch (e) {
-        console.warn('sudoku: could not record the finished game', e);
-      }
+      (mode === 'daily' ? finishDaily(result) : finishQuickPlay(result))
+        .then((out) => {
+          const lv = mode === 'daily' ? out.before.daily.levels[level] : out.before.quickplay.levels[level];
+          setPreviousBest(lv.bestTime);
+          setStats(out.after);
+        })
+        .catch((e) => console.warn('sudoku: could not record the finished game', e));
+      return true;
     },
-    [stopwatch, saveNow, mode, level, dateISO],
+    // props.onFinished is read when the game ends; it does not need to recreate finish.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [finishLatch, stopwatch, saveNow, mode, level, dateISO],
   );
 
   const playSolve = useCallback(
@@ -284,10 +299,7 @@ export function SudokuPlayScreen(props: Props) {
       gameRef.current = r.state;
       saveSoon();
       react(r.events, cell);
-      if (r.events.solved) {
-        finish(r.state, true);
-        playSolve(cell ?? 40);
-      }
+      if (r.events.solved && finish(r.state, true)) playSolve(cell ?? 40);
     },
     [saveSoon, finish, playSolve],
   );
@@ -308,7 +320,9 @@ export function SudokuPlayScreen(props: Props) {
     [settings.autoRemoveNotes, settings.highlightMistakes],
   );
 
-  const locked = !!finished || paused;
+  const locked = !acceptsPlayInput({ paused, finishedState: !!finished, finishedNow: finishLatch.done });
+  /** The Paused panel, and the hidden board, only while playing. */
+  const pausedView = showPausePanel(paused, !!finished || finishLatch.done);
 
   const onDigit = useCallback(
     (d: number) => {
@@ -353,7 +367,7 @@ export function SudokuPlayScreen(props: Props) {
   // (resuming the clock) and act, so they check only for a finished game.
   const onHint = () => {
     closeMenu();
-    if (finishedRef.current) return;
+    if (finishedRef.current || finishLatch.done) return;
     const h = findHint(gameRef.current.values, ctx.givens, ctx.solution, selected);
     if (!h) return;
     HapticManager.sudoku.hint();
@@ -370,7 +384,7 @@ export function SudokuPlayScreen(props: Props) {
 
   const onCheck = () => {
     closeMenu();
-    if (finishedRef.current) return;
+    if (finishedRef.current || finishLatch.done) return;
     const r = check(gameRef.current, ctx);
     apply(r, null);
     const n = r.state.checkMarks.length;
@@ -380,7 +394,7 @@ export function SudokuPlayScreen(props: Props) {
 
   const onReveal = () => {
     setMenuOpen(false);
-    if (finished) return;
+    if (finishedRef.current || finishLatch.done) return;
     Alert.alert(
       'Reveal the solution?',
       mode === 'daily'
@@ -393,6 +407,8 @@ export function SudokuPlayScreen(props: Props) {
           style: 'destructive',
           onPress: () => {
             pausedByMenu.current = false;
+            // Checked first, so the board is only revealed for a game still in play.
+            if (finishLatch.done) return;
             const s = reveal(gameRef.current, ctx);
             setGame(s);
             gameRef.current = s;
@@ -549,11 +565,11 @@ export function SudokuPlayScreen(props: Props) {
             mistakes={mistakes}
             highlightSame={settings.highlightSameNumbers}
             reduceMotion={reduceMotion}
-            hidden={paused}
+            hidden={pausedView}
             colors={colors}
             onCellPress={(i) => !locked && (setSelected(i === selected ? null : i), setMessage(null))}
           />
-          {paused && (
+          {pausedView && (
             <View
               style={[
                 styles.pausePanel,
