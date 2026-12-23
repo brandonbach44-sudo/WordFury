@@ -1,5 +1,7 @@
 // Sudoku game state and every player action, as pure functions
-// (SUDOKU_PLAN.md 7.3 to 7.6). The play screen keeps a GameState, calls these,
+// (SUDOKU_PLAN.md 7.3 to 7.6). The player sees Pen (answers), Pencil
+// (notes) and Auto Pencil; in code Auto Pencil is `autoCandidates`, the
+// name saved games use. The play screen keeps a GameState, calls these,
 // saves the result, and turns the returned events into haptics and ripples.
 
 import {
@@ -121,6 +123,21 @@ function recorder(state: GameState) {
   };
 }
 
+/**
+ * Auto Pencil: a digit just left `cell`, so it is a note again in the cell
+ * and in every empty peer where it can now go.
+ */
+function restoreNotes(state: GameState, cell: number, digit: number, rec: ReturnType<typeof recorder>) {
+  state.notes[cell] = candidatesAt(state.values, cell);
+  const b = bit(digit);
+  for (const p of PEERS[cell]) {
+    if (state.values[p] === 0 && !(state.notes[p] & b) && candidatesAt(state.values, p) & b) {
+      rec.touch(p);
+      state.notes[p] |= b;
+    }
+  }
+}
+
 /** Place a digit (or clear it, if it is already there). */
 function place(
   state: GameState,
@@ -135,8 +152,9 @@ function place(
   rec.touch(cell);
   if (values[cell] === digit) {
     values[cell] = 0;
-    // In auto candidates the cleared cell gets its candidates back.
-    notes[cell] = state.autoCandidates ? candidatesAt(values, cell) : 0;
+    // In Auto Pencil the cleared digit comes back as a note where it fits.
+    if (state.autoCandidates) restoreNotes(state, cell, digit, rec);
+    else notes[cell] = 0;
     return { changed: true, completedUnits: [], solved: false };
   }
   values[cell] = digit;
@@ -219,8 +237,10 @@ export function erase(prev: GameState, ctx: GameContext, cell: number): ActionRe
   const rec = recorder(prev);
   rec.touch(cell);
   if (state.values[cell]) {
+    const digit = state.values[cell];
     state.values[cell] = 0;
-    state.notes[cell] = state.autoCandidates ? candidatesAt(state.values, cell) : 0;
+    if (state.autoCandidates) restoreNotes(state, cell, digit, rec);
+    else state.notes[cell] = 0;
   } else {
     state.notes[cell] = 0;
   }
@@ -230,8 +250,9 @@ export function erase(prev: GameState, ctx: GameContext, cell: number): ActionRe
 }
 
 /**
- * Auto candidates on: every empty cell's notes become the digits that can
- * still go there. Off: the candidates stay as ordinary notes. One undo step.
+ * Auto Pencil on: every empty cell's notes become the digits that can still
+ * go there, and they follow each answer placed or erased. Off: the notes
+ * stay as ordinary notes. One undo step.
  */
 export function setAutoCandidates(prev: GameState, on: boolean): ActionResult {
   if (prev.autoCandidates === on) return { state: prev, events: NO_EVENTS };
@@ -259,8 +280,10 @@ export function applyHint(prev: GameState, ctx: GameContext, settings: Settings,
   let events: ActionEvents;
   if (hint.kind === 'wrong') {
     rec.touch(hint.cell);
+    const digit = state.values[hint.cell];
     state.values[hint.cell] = 0;
-    state.notes[hint.cell] = state.autoCandidates ? candidatesAt(state.values, hint.cell) : 0;
+    if (state.autoCandidates) restoreNotes(state, hint.cell, digit, rec);
+    else state.notes[hint.cell] = 0;
     events = { ...NO_EVENTS, changed: true };
   } else {
     // A hint is never itself a flagged mistake.

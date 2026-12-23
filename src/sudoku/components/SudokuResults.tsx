@@ -29,7 +29,7 @@ interface Props {
   /** The board as it ended, and the givens, for the picture. */
   values: number[];
   givens: number[];
-  /** Auto candidates was used (tagged, plan 7.3). */
+  /** Auto Pencil was used (tagged, plan 7.3). */
   autoCandidates: boolean;
   /** Stats after this game; null while they load. */
   stats: SudokuStats | null;
@@ -78,7 +78,7 @@ export function SudokuResults(p: Props) {
     const real = solvedTime !== null && BOARDS.sudoku.isRealAttempt(BOARDS.sudoku.encode({ finalSeconds: solvedTime, assists: p.assists }));
     chips.push({ label: `+${finishPoints(real)} Fury points`, highlighted: true });
   }
-  if (p.autoCandidates) chips.push({ label: 'Auto candidates' });
+  if (p.autoCandidates) chips.push({ label: 'Auto Pencil' });
 
   let lifetime: LifetimeSpec | undefined;
   if (p.stats) {

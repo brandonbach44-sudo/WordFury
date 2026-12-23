@@ -6,6 +6,7 @@ import {
   isValidSolution,
   LEVELS,
   parseBoard,
+  PEERS,
 } from '../board';
 import { applyTransform, IDENTITY, randomTransform } from '../transform';
 import {
@@ -229,6 +230,25 @@ describe('game actions', () => {
     s = enterDigit(s, ctx, settings, empty, 4).state;
     s = erase(s, ctx, empty).state;
     expect(s.values[empty]).toBe(0);
+  });
+
+  it('Auto Pencil puts an erased answer back in the notes of the cells around it', () => {
+    let s = setAutoCandidates(newGame(ctx), true).state;
+    const before = s.notes.slice();
+    // An empty cell whose answer is still a note in an empty cell around it.
+    const has = (i: number) => (p: number) => !pz.givens[p] && (before[p] & (1 << (pz.solution[i] - 1))) !== 0;
+    const cell = before.findIndex((_, i) => !pz.givens[i] && PEERS[i].some(has(i)));
+    const d = pz.solution[cell];
+    const peer = PEERS[cell].find(has(cell))!;
+    s = enterDigit(s, ctx, settings, cell, d).state;
+    expect(s.notes[peer] & (1 << (d - 1))).toBe(0);
+    s = erase(s, ctx, cell).state;
+    expect(s.notes).toEqual(before);
+    s = enterDigit(s, ctx, settings, cell, d).state;
+    s = enterDigit(s, ctx, settings, cell, d).state;
+    expect(s.notes).toEqual(before);
+    s = undo(s).state;
+    expect(s.values[cell]).toBe(d);
   });
 
   it('counts hints, checks and flagged mistakes once each', () => {

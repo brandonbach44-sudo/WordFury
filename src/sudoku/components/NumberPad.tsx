@@ -1,71 +1,100 @@
-// The number pad (SUDOKU_PLAN.md 7.1 and 7.3): 1 to 9 in one row, each key
-// with how many are left to place under it. A digit with all 9 placed dims
-// and is disabled for normal entry, but still works in notes mode. A long
-// press toggles a note without switching modes (quick note).
+// The number pad: two rows of five equal keys, 1 to 5 and 6 to 9 with an
+// erase key (X) at the end. A number with all 9 placed fades and is
+// disabled in Pen, but still works in Pencil (to take a note away). A long
+// press writes a note without switching to Pencil (quick note).
 
 import React, { memo, useEffect, useRef } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 
 interface Props {
   width: number;
-  /** Key height, 56 by default; taller on big phones. */
-  keyHeight?: number;
+  /** Key height, about 58. */
+  keyHeight: number;
   /** counts[d] is how many d's are on the board. */
   counts: number[];
-  notesMode: boolean;
+  /** Pencil is on. */
+  pencil: boolean;
   disabled: boolean;
-  /** Paused: hide how many of each are left, so pausing gives nothing away. */
-  hideCounts?: boolean;
+  /** Paused: no faded keys, so pausing gives nothing away. */
+  paused?: boolean;
   textColor: string;
-  secondaryText: string;
   keyColor: string;
   borderColor: string;
   reduceMotion: boolean;
   onDigit: (d: number) => void;
   onLongDigit: (d: number) => void;
+  onErase: () => void;
 }
 
+const GAP = 6;
+const ROWS = [
+  [1, 2, 3, 4, 5],
+  [6, 7, 8, 9, 0],
+];
+
 export function NumberPad(p: Props) {
-  const order = [1, 2, 3, 4, 5, 6, 7, 8, 9];
-  const gap = 4;
-  const keyW = (p.width - gap * 8) / 9;
+  const keyW = (p.width - GAP * 4) / 5;
   return (
-    <View style={[styles.row, { width: p.width, gap }]}>
-      {order.map((d) => (
-        <Key
-          key={d}
-          digit={d}
-          label={String(d)}
-          left={9 - p.counts[d]}
-          width={keyW}
-          height={p.keyHeight ?? 56}
-          notesMode={p.notesMode}
-          disabled={p.disabled}
-          hideCounts={!!p.hideCounts}
-          textColor={p.textColor}
-          secondaryText={p.secondaryText}
-          keyColor={p.keyColor}
-          borderColor={p.borderColor}
-          reduceMotion={p.reduceMotion}
-          onDigit={p.onDigit}
-          onLongDigit={p.onLongDigit}
-        />
+    <View style={[styles.pad, { width: p.width, gap: GAP }]}>
+      {ROWS.map((row, r) => (
+        <View key={r} style={[styles.row, { gap: GAP }]}>
+          {row.map((d) =>
+            d === 0 ? (
+              <EraseKey key="x" {...p} width={keyW} />
+            ) : (
+              <Key
+                key={d}
+                digit={d}
+                done={p.counts[d] >= 9}
+                width={keyW}
+                height={p.keyHeight}
+                pencil={p.pencil}
+                disabled={p.disabled}
+                paused={!!p.paused}
+                textColor={p.textColor}
+                keyColor={p.keyColor}
+                borderColor={p.borderColor}
+                reduceMotion={p.reduceMotion}
+                onDigit={p.onDigit}
+                onLongDigit={p.onLongDigit}
+              />
+            ),
+          )}
+        </View>
       ))}
     </View>
   );
 }
 
+function EraseKey(p: Props & { width: number }) {
+  return (
+    <Pressable
+      onPress={() => !p.disabled && p.onErase()}
+      style={({ pressed }) => [
+        styles.key,
+        { width: p.width, height: p.keyHeight, backgroundColor: p.keyColor, borderColor: p.borderColor },
+        pressed && !p.disabled && { opacity: 0.6 },
+      ]}
+      accessibilityRole="button"
+      accessibilityLabel="Erase"
+      accessibilityHint="Clears the selected square"
+      accessibilityState={{ disabled: p.disabled }}
+    >
+      <Ionicons name="close" size={32} color={p.textColor} />
+    </Pressable>
+  );
+}
+
 interface KeyProps {
   digit: number;
+  done: boolean;
   height: number;
-  label: string;
-  left: number;
   width: number;
-  notesMode: boolean;
+  pencil: boolean;
   disabled: boolean;
-  hideCounts: boolean;
+  paused: boolean;
   textColor: string;
-  secondaryText: string;
   keyColor: string;
   borderColor: string;
   reduceMotion: boolean;
@@ -74,7 +103,7 @@ interface KeyProps {
 }
 
 const Key = memo(function Key(k: KeyProps) {
-  const done = k.left <= 0;
+  const done = k.done && !k.paused;
   const pop = useRef(new Animated.Value(1)).current;
   const wasDone = useRef(done);
 
@@ -82,17 +111,17 @@ const Key = memo(function Key(k: KeyProps) {
   useEffect(() => {
     if (done && !wasDone.current && !k.reduceMotion) {
       Animated.sequence([
-        Animated.timing(pop, { toValue: 1.15, duration: 110, useNativeDriver: true }),
+        Animated.timing(pop, { toValue: 1.12, duration: 110, useNativeDriver: true }),
         Animated.spring(pop, { toValue: 1, useNativeDriver: true, friction: 5 }),
       ]).start();
     }
     wasDone.current = done;
   }, [done, k.reduceMotion, pop]);
 
-  // Fully placed digits only take notes (to remove them).
-  const blocked = k.disabled || (done && !k.notesMode);
+  // A fully placed number only takes notes (to remove them).
+  const blocked = k.disabled || (done && !k.pencil);
   return (
-    <Animated.View style={{ transform: [{ scale: pop }], opacity: done && !k.hideCounts ? 0.35 : 1 }}>
+    <Animated.View style={{ transform: [{ scale: pop }], opacity: done ? 0.3 : 1 }}>
       <Pressable
         onPress={() => !blocked && k.onDigit(k.digit)}
         onLongPress={() => !k.disabled && k.onLongDigit(k.digit)}
@@ -104,25 +133,24 @@ const Key = memo(function Key(k: KeyProps) {
         ]}
         accessibilityRole="button"
         accessibilityState={{ disabled: blocked }}
-        accessibilityLabel={k.hideCounts ? k.label : `${k.label}, ${k.left} left`}
-        accessibilityHint={k.notesMode ? 'Toggles a note' : 'Long press to toggle a note'}
+        accessibilityLabel={done ? `${k.digit}, all placed` : `${k.digit}`}
+        accessibilityHint={k.pencil ? 'Writes or removes a note' : 'Hold to write a note'}
       >
-        <Text style={[styles.label, { color: k.textColor }, k.notesMode && styles.labelNotes]}>{k.label}</Text>
-        <Text style={[styles.left, { color: k.secondaryText }]}>{done || k.hideCounts ? ' ' : k.left}</Text>
+        <Text style={[styles.label, { color: k.textColor }, k.pencil && styles.labelPencil]}>{k.digit}</Text>
       </Pressable>
     </Animated.View>
   );
 });
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignSelf: 'center' },
+  pad: { alignSelf: 'center' },
+  row: { flexDirection: 'row' },
   key: {
     borderRadius: 10,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  label: { fontSize: 26, fontWeight: '600', fontVariant: ['tabular-nums'], lineHeight: 30 },
-  labelNotes: { fontSize: 20, fontWeight: '500' },
-  left: { fontSize: 10, fontWeight: '700', marginTop: -1, fontVariant: ['tabular-nums'] },
+  label: { fontSize: 30, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  labelPencil: { fontWeight: '400' },
 });

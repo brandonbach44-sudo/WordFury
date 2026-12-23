@@ -28,9 +28,9 @@ import { Flame, Share2, Trophy } from 'lucide-react-native';
 
 import { useTheme } from '../../src/shared/ThemeContext';
 import { TodayLeaderboardCard } from '../../src/shared/leaderboards/TodayLeaderboardCard';
-import { FallingLetters } from '../../src/shared/FallingLetters';
 import DailyCalendar, { type CalendarHistory } from '../../src/shared/DailyCalendar';
-import GameIntro, { markIntroSeen, shouldShowIntro } from '../../src/shared/GameIntro';
+import { markIntroSeen, shouldShowIntro } from '../../src/shared/GameIntro';
+import { SUDOKU_RULES, SudokuHowToPlay } from '../../src/sudoku/components/SudokuHowToPlay';
 import { SUDOKU_INK } from '../../src/shared/gameColors';
 import { formatClock } from '../../src/shared/leaderboards/boards';
 import { LEVELS, type Level } from '../../src/sudoku/engine/board';
@@ -61,12 +61,6 @@ const LEVEL_NOTES: Record<Level, string> = {
   medium: 'Needs a few notes',
   hard: 'Advanced patterns, no guessing',
 };
-
-const RULES = [
-  'Fill the grid so every row, column and 3x3 box has 1 to 9 once.',
-  'Tap a cell, then a number. Turn on Notes to pencil in options.',
-  'Every puzzle has one answer and never needs a guess.',
-];
 
 export default function SudokuMenuScreen() {
   const { background } = useTheme();
@@ -223,7 +217,6 @@ export default function SudokuMenuScreen() {
       edges={['top', 'left', 'right']}
     >
       <StatusBar barStyle={background.statusBar === 'light' ? 'light-content' : 'dark-content'} />
-      <FallingLetters />
 
       <View style={styles.header}>
         <TouchableOpacity
@@ -412,7 +405,7 @@ export default function SudokuMenuScreen() {
                   <Text style={[styles.rulesLink, { color: text }]}>See example</Text>
                 </Pressable>
               </View>
-              {RULES.map((rule, i) => (
+              {SUDOKU_RULES.map((rule, i) => (
                 <View key={i} style={styles.ruleRow}>
                   <Text style={[styles.ruleNum, { color: text }]}>{i + 1}</Text>
                   <Text style={[styles.ruleText, { color: sub }]}>{rule}</Text>
@@ -483,50 +476,8 @@ export default function SudokuMenuScreen() {
         </Animated.View>
       </View>
 
-      <GameIntro
-        visible={showIntro}
-        onClose={closeIntro}
-        accentColor={INK}
-        onAccentColor={ON_INK}
-        cards={[
-          {
-            heading: 'Fill every row, column and box',
-            body: 'Each row, column and 3x3 box gets the numbers 1 to 9, once each. Some are given; you find the rest.',
-            visual: <MiniRow digits="5 3 _ _ 7 _ _ _ _" text={text} border={sub} />,
-          },
-          {
-            heading: 'Tap a square, then a number',
-            body: 'Turn on Notes to pencil in options. Stuck? A hint shows one square and why, for 30 seconds on your time.',
-          },
-          {
-            heading: 'One answer, no guessing',
-            body: 'Every puzzle has exactly one solution, and you can always reach it by logic. Everyone gets the same Medium puzzle each day.',
-          },
-        ]}
-      />
+      <SudokuHowToPlay visible={showIntro} onClose={closeIntro} />
     </SafeAreaView>
-  );
-}
-
-function MiniRow({ digits, text, border }: { digits: string; text: string; border: string }) {
-  return (
-    <View style={{ flexDirection: 'row', gap: 3 }}>
-      {digits.split(' ').map((d, i) => (
-        <View
-          key={i}
-          style={{
-            width: 26,
-            height: 26,
-            borderWidth: 1,
-            borderColor: border,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <Text style={{ color: text, fontWeight: '800', fontSize: 15 }}>{d === '_' ? '' : d}</Text>
-        </View>
-      ))}
-    </View>
   );
 }
 

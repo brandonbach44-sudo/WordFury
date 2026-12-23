@@ -1,8 +1,9 @@
 // The Sudoku board (SUDOKU_PLAN.md 7.1, 7.2 and 7.4).
 //
-// Black and white like the home tile: givens bold in the theme text colour,
-// player entries regular in the secondary text colour, selection and
-// highlights in greys built from the theme text colour. The only colour on
+// Black and white like the home tile: givens bold in the theme text colour
+// on a light grey cell, player entries regular in the secondary text colour
+// on the normal cell, selection and highlights in greys built from the
+// theme text colour (laid over the given grey, so both show). The only colour on
 // the board is the red (or colour blind blue) of a shown mistake, and that
 // always comes with a corner mark so it is never colour alone.
 //
@@ -16,6 +17,8 @@ import { withOpacity } from '../../shared/ResultsScreen';
 
 export interface BoardColors {
   surface: string;
+  /** Background of a given cell. */
+  given: string;
   text: string;
   entry: string;
   notes: string;
@@ -32,6 +35,7 @@ export function boardColors(theme: { cardColor: string; textColor: string; secon
   const t = theme.textColor;
   return {
     surface: theme.cardColor,
+    given: withOpacity(t, theme.isDark ? 0.14 : 0.1),
     text: t,
     entry: theme.secondaryText,
     notes: theme.secondaryText,
@@ -199,7 +203,7 @@ const Cell = memo(function Cell(p: CellProps) {
   return (
     <Pressable
       onPress={() => p.onPress(i)}
-      style={{ width: size, height: size }}
+      style={{ width: size, height: size, backgroundColor: given ? colors.given : undefined }}
       accessibilityLabel={label}
       accessibilityRole="button"
     >

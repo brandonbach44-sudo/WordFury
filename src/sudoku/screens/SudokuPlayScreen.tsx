@@ -1,7 +1,11 @@
-// The Sudoku play screen (SUDOKU_PLAN.md 7): header with the level and the
-// clock (tap to pause; the pause panel hides the board), the board, a hint
-// line, the tool row and the number pad. Fits a 375x667 iPhone SE with no
-// scrolling: the board takes whatever height is left.
+// The Sudoku play screen (SUDOKU_PLAN.md 7). Header: back on the left; How
+// to Play, Settings and the three-dot menu (Hint, Check, Reveal Solution)
+// on the right. Under it, centred: the level and the clock (tap to pause;
+// the pause panel hides the board). Then the board, a hint line, the
+// Pen | Pencil switch with Undo, the number pad (two rows of five, the last
+// key erases) and the Auto Pencil checkbox (Easy and the daily). Fits a
+// 375x667 iPhone SE with no scrolling: the board takes whatever height is
+// left, and on taller phones the whole block is centred.
 //
 // Every action is a pure function from engine/game.ts; this screen keeps the
 // state, saves it (debounced 300 ms, and at once when the app goes to the
@@ -29,6 +33,7 @@ import { MotionPreference } from '../../shared/motionPreference';
 import { usePausingStopwatch } from '../../shared/usePausingStopwatch';
 import { formatClock } from '../../shared/leaderboards/boards';
 import { withOpacity } from '../../shared/ResultsScreen';
+import { SUDOKU_INK } from '../../shared/gameColors';
 import { digitCounts } from '../engine/board';
 import {
   ActionEvents,
@@ -54,6 +59,7 @@ import { finalSeconds as computeFinal } from '../engine/scoring';
 import { SudokuBoard, SudokuBoardHandle, boardColors } from '../components/SudokuBoard';
 import { NumberPad } from '../components/NumberPad';
 import { SudokuResults } from '../components/SudokuResults';
+import { SudokuHowToPlay } from '../components/SudokuHowToPlay';
 import {
   DEFAULT_SETTINGS,
   FinishedGame,
@@ -101,13 +107,15 @@ export function SudokuPlayScreen(props: Props) {
   const [game, setGame] = useState<GameState>(() => props.initial?.state ?? newGame(ctx));
   const [finished, setFinished] = useState<FinishedGame | null>(props.initial?.finished ?? null);
   const [selected, setSelected] = useState<number | null>(null);
-  const [notesMode, setNotesMode] = useState(false);
+  /** Pencil (notes) is on; off is Pen (answers). */
+  const [pencil, setPencil] = useState(false);
   const [settings, setSettings] = useState<SudokuSettings>(DEFAULT_SETTINGS);
   const [paused, setPaused] = useState(false);
   const [elapsed, setElapsed] = useState(props.initial?.elapsed ?? 0);
   const [message, setMessage] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
   const [resultsVisible, setResultsVisible] = useState(!!props.initial?.finished);
   const [stats, setStats] = useState<SudokuStats | null>(null);
   const [previousBest, setPreviousBest] = useState<number | null>(null);
@@ -152,17 +160,20 @@ export function SudokuPlayScreen(props: Props) {
     setPaused(false);
   }, [stopwatch, elapsed]);
 
-  // Opening "More" pauses like tapping the timer (plan 7.5), and closing it
-  // resumes, unless the player had already paused. Settings and the Reveal
-  // confirm keep the game paused until they close.
+  // Opening the menu, Settings or How to Play pauses like tapping the timer
+  // (plan 7.5), and closing it resumes, unless the player had already
+  // paused. The Reveal confirm keeps the game paused until it closes.
   const pausedByMenu = useRef(false);
-  const openMenu = useCallback(() => {
+  const pauseForOverlay = useCallback(() => {
     if (!paused && !finishedRef.current) {
       pause();
       pausedByMenu.current = true;
     }
-    setMenuOpen(true);
   }, [paused, pause]);
+  const openMenu = useCallback(() => {
+    pauseForOverlay();
+    setMenuOpen(true);
+  }, [pauseForOverlay]);
   const resumeFromMenu = useCallback(() => {
     if (pausedByMenu.current && !finishedRef.current) resume();
     pausedByMenu.current = false;
@@ -303,7 +314,9 @@ export function SudokuPlayScreen(props: Props) {
     (d: number) => {
       if (locked || selected === null || ctx.givens[selected]) return;
       setMessage(null);
-      if (notesMode && !gameRef.current.values[selected]) {
+      if (pencil) {
+        // Pencil only writes notes; a square with an answer takes none.
+        if (gameRef.current.values[selected]) return;
         HapticManager.sudoku.note();
         apply(toggleNote(gameRef.current, ctx, selected, d), selected);
       } else {
@@ -312,7 +325,7 @@ export function SudokuPlayScreen(props: Props) {
         apply(r, selected);
       }
     },
-    [locked, selected, notesMode, ctx, engineSettings, apply],
+    [locked, selected, pencil, ctx, engineSettings, apply],
   );
 
   const onLongDigit = useCallback(
@@ -336,8 +349,11 @@ export function SudokuPlayScreen(props: Props) {
     apply(undo(gameRef.current), null);
   };
 
+  // Hint and Check run from the menu, which paused the game: they close it
+  // (resuming the clock) and act, so they check only for a finished game.
   const onHint = () => {
-    if (locked) return;
+    closeMenu();
+    if (finishedRef.current) return;
     const h = findHint(gameRef.current.values, ctx.givens, ctx.solution, selected);
     if (!h) return;
     HapticManager.sudoku.hint();
@@ -354,7 +370,7 @@ export function SudokuPlayScreen(props: Props) {
 
   const onCheck = () => {
     closeMenu();
-    if (finished) return;
+    if (finishedRef.current) return;
     const r = check(gameRef.current, ctx);
     apply(r, null);
     const n = r.state.checkMarks.length;
@@ -415,15 +431,26 @@ export function SudokuPlayScreen(props: Props) {
   const colors = useMemo(() => boardColors(background, wrongColor), [background, wrongColor]);
   const keyColor = background.isDark ? 'rgba(255, 255, 255, 0.08)' : background.cardColor;
   const keyBorder = withOpacity(background.textColor, 0.15);
+  const ink = background.isDark ? SUDOKU_INK.dark : SUDOKU_INK.light;
+  const onInk = background.isDark ? SUDOKU_INK.light : SUDOKU_INK.dark;
 
-  // Header 44, hint line 36, tools 52, pad 56, gaps: the board gets the rest.
-  const chrome = insets.top + insets.bottom + 44 + 36 + 52 + 56 + 40;
+  // Everything but the board has a fixed height; the board gets the rest,
+  // up to the screen width. The Auto Pencil row is only there when allowed.
+  const showAuto = autoAllowed && !finished;
+  const chrome =
+    insets.top +
+    Math.max(insets.bottom, 8) +
+    HEADER_H +
+    INFO_H +
+    BOARD_GAP +
+    MESSAGE_H +
+    CONTROLS_H +
+    CONTROLS_GAP +
+    (KEY_H * 2 + 6) +
+    (showAuto ? AUTO_H : 0) +
+    BOTTOM_GAP;
   const boardSize = Math.floor(Math.min(width - 16, 520, height - chrome));
   const padWidth = Math.min(width - 16, Math.max(boardSize, 340));
-  // Tall phones have height to spare once the board is as wide as it can be:
-  // give some of it to bigger number keys.
-  const spare = Math.max(0, height - chrome - boardSize);
-  const keyHeight = Math.round(Math.min(72, 56 + spare / 4));
 
   const assists = totalAssists(game.assists);
   const text = background.textColor;
@@ -433,6 +460,25 @@ export function SudokuPlayScreen(props: Props) {
     saveNow();
     props.onExit();
   };
+
+  const openSettings = () => {
+    pauseForOverlay();
+    setSettingsOpen(true);
+  };
+  const closeSettings = () => {
+    setSettingsOpen(false);
+    resumeFromMenu();
+  };
+  const openHelp = () => {
+    pauseForOverlay();
+    setHelpOpen(true);
+  };
+  const closeHelp = () => {
+    setHelpOpen(false);
+    resumeFromMenu();
+  };
+
+  const clock = formatClock(finished ? finished.clockSeconds : elapsed);
 
   return (
     <View
@@ -447,22 +493,36 @@ export function SudokuPlayScreen(props: Props) {
     >
       {/* Header */}
       <View style={styles.header}>
-        <Pressable
-          onPress={exit}
-          hitSlop={10}
-          accessibilityRole="button"
-          accessibilityLabel="Back"
-          style={styles.headerSide}
-        >
-          <Ionicons name="chevron-back" size={26} color={text} />
-        </Pressable>
-        <View style={styles.headerMid}>
-          <View style={[styles.levelChip, { borderColor: withOpacity(text, 0.3) }]}>
-            <Text style={[styles.levelText, { color: text }]}>
-              {mode === 'daily' ? 'Daily · ' : ''}
-              {LEVEL_LABELS[level]}
-            </Text>
-          </View>
+        <HeaderButton icon="chevron-back" size={26} label="Back" color={text} onPress={exit} />
+        <View style={{ flex: 1 }} />
+        <HeaderButton icon="help-circle-outline" label="How to Play" color={text} onPress={openHelp} />
+        <HeaderButton icon="settings-outline" label="Settings" color={text} onPress={openSettings} />
+        <HeaderButton
+          icon="ellipsis-horizontal"
+          label="More: Hint, Check, Reveal Solution"
+          color={text}
+          onPress={openMenu}
+          disabled={!!finished}
+        />
+      </View>
+
+      <View style={styles.middle}>
+        {/* Level and clock, centred above the board */}
+        <View style={styles.info}>
+          <Text style={[styles.levelText, { color: text }]}>{LEVEL_LABELS[level]}</Text>
+          <Pressable
+            onPress={paused ? resume : pause}
+            disabled={!!finished}
+            hitSlop={10}
+            style={styles.timerWrap}
+            accessibilityRole="button"
+            accessibilityLabel={`Time ${clock}${finished ? '' : paused ? ', paused, tap to resume' : ', tap to pause'}`}
+          >
+            {settings.showTimer || finished ? (
+              <Text style={[styles.timer, { color: text }]}>{clock}</Text>
+            ) : null}
+            {!finished && <Ionicons name={paused ? 'play' : 'pause'} size={15} color={sub} />}
+          </Pressable>
           {assists > 0 && !finished && (
             <Text
               style={[styles.assists, { color: sub }]}
@@ -472,25 +532,8 @@ export function SudokuPlayScreen(props: Props) {
             </Text>
           )}
         </View>
-        <Pressable
-          onPress={paused ? resume : pause}
-          disabled={!!finished}
-          hitSlop={10}
-          style={[styles.headerSide, styles.timerWrap]}
-          accessibilityRole="button"
-          accessibilityLabel={`Time ${formatClock(finished ? finished.clockSeconds : elapsed)}${finished ? '' : paused ? ', paused, tap to resume' : ', tap to pause'}`}
-        >
-          {settings.showTimer || finished ? (
-            <Text style={[styles.timer, { color: text }]}>
-              {formatClock(finished ? finished.clockSeconds : elapsed)}
-            </Text>
-          ) : null}
-          {!finished && <Ionicons name={paused ? 'play' : 'pause'} size={16} color={sub} style={{ marginLeft: 4 }} />}
-        </Pressable>
-      </View>
 
-      {/* Board, centred in whatever height the controls leave */}
-      <View style={styles.boardArea}>
+        {/* Board */}
         <View style={styles.boardWrap}>
           <SudokuBoard
             ref={boardRef}
@@ -529,99 +572,134 @@ export function SudokuPlayScreen(props: Props) {
             </View>
           )}
         </View>
-      </View>
 
-      {/* Hint line */}
-      <View style={styles.messageLine}>
-        {!finished && message ? (
-          <Text style={[styles.message, { color: text }]} numberOfLines={2} accessibilityLiveRegion="polite">
-            {message}
-          </Text>
-        ) : null}
-      </View>
+        {/* Hint line */}
+        <View style={styles.messageLine}>
+          {!finished && message ? (
+            <Text style={[styles.message, { color: text }]} numberOfLines={2} accessibilityLiveRegion="polite">
+              {message}
+            </Text>
+          ) : null}
+        </View>
 
-      {finished ? (
-        <View style={styles.endRow}>
-          <Pressable
-            onPress={() => setResultsVisible(true)}
-            style={[styles.bigButton, { backgroundColor: text }]}
-            accessibilityRole="button"
-          >
-            <Text style={[styles.bigButtonText, { color: background.backgroundColor }]}>View Results</Text>
-          </Pressable>
-          {mode === 'quickplay' && props.onPlayAgain && (
+        {finished ? (
+          <View style={styles.endRow}>
             <Pressable
-              onPress={props.onPlayAgain}
-              style={[styles.bigButton, styles.ghostButton, { borderColor: keyBorder }]}
+              onPress={() => setResultsVisible(true)}
+              style={[styles.bigButton, { backgroundColor: text }]}
               accessibilityRole="button"
             >
-              <Text style={[styles.bigButtonText, { color: text }]}>New Game</Text>
+              <Text style={[styles.bigButtonText, { color: background.backgroundColor }]}>View Results</Text>
             </Pressable>
-          )}
-        </View>
-      ) : (
-        <>
-          {/* Tools */}
-          <View style={[styles.tools, { width: padWidth }]}>
-            <Tool
-              icon="arrow-undo-outline"
-              label="Undo"
-              color={text}
-              disabled={!game.undo.length || locked}
-              onPress={onUndo}
-            />
-            <Tool icon="backspace-outline" label="Erase" color={text} disabled={locked} onPress={onErase} />
-            <Tool
-              icon="pencil"
-              label={notesMode ? 'Notes on' : 'Notes'}
-              color={text}
-              active={notesMode}
-              activeBg={withOpacity(text, 0.14)}
-              disabled={locked}
-              onPress={() => setNotesMode((n) => !n)}
-            />
-            {autoAllowed && (
-              <Tool
-                icon="apps-outline"
-                label="Auto"
-                color={text}
-                active={game.autoCandidates}
-                activeBg={withOpacity(text, 0.14)}
-                disabled={locked}
-                onPress={onAuto}
-                a11y={`Auto candidates ${game.autoCandidates ? 'on' : 'off'}`}
-              />
+            {mode === 'quickplay' && props.onPlayAgain && (
+              <Pressable
+                onPress={props.onPlayAgain}
+                style={[styles.bigButton, styles.ghostButton, { borderColor: keyBorder }]}
+                accessibilityRole="button"
+              >
+                <Text style={[styles.bigButtonText, { color: text }]}>New Game</Text>
+              </Pressable>
             )}
-            <Tool
-              icon="bulb-outline"
-              label="Hint"
-              color={text}
-              disabled={locked}
-              onPress={onHint}
-              a11y="Hint, adds 30 seconds"
-            />
-            <Tool icon="ellipsis-horizontal" label="More" color={text} disabled={!!finished} onPress={openMenu} />
           </View>
+        ) : (
+          <>
+            {/* Pen | Pencil, and Undo */}
+            <View style={[styles.controls, { width: padWidth }]}>
+              <View
+                style={[styles.switch, { borderColor: ink }]}
+                accessibilityRole="radiogroup"
+                accessibilityLabel="Entry mode"
+              >
+                {(['Pen', 'Pencil'] as const).map((side) => {
+                  const on = side === 'Pencil' ? pencil : !pencil;
+                  return (
+                    <Pressable
+                      key={side}
+                      onPress={() => {
+                        if (on || locked) return;
+                        HapticManager.sudoku.note();
+                        setPencil(side === 'Pencil');
+                      }}
+                      disabled={locked}
+                      style={[styles.switchSide, on && { backgroundColor: ink }, locked && { opacity: 0.5 }]}
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: on, disabled: locked }}
+                      accessibilityLabel={side}
+                      accessibilityHint={side === 'Pen' ? 'Numbers go in as answers' : 'Numbers go in as notes'}
+                    >
+                      <Ionicons
+                        name={side === 'Pen' ? 'pencil' : 'create-outline'}
+                        size={15}
+                        color={on ? onInk : ink}
+                      />
+                      <Text style={[styles.switchText, { color: on ? onInk : ink }]}>{side}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              <Pressable
+                onPress={onUndo}
+                disabled={!game.undo.length || locked}
+                style={({ pressed }) => [
+                  styles.undo,
+                  { backgroundColor: keyColor, borderColor: keyBorder },
+                  { opacity: !game.undo.length || locked ? 0.35 : pressed ? 0.6 : 1 },
+                ]}
+                accessibilityRole="button"
+                accessibilityLabel="Undo"
+                accessibilityState={{ disabled: !game.undo.length || locked }}
+              >
+                <Ionicons name="arrow-undo" size={17} color={text} />
+                <Text style={[styles.undoText, { color: text }]}>Undo</Text>
+              </Pressable>
+            </View>
 
-          <NumberPad
-            keyHeight={keyHeight}
-            width={padWidth}
-            counts={counts}
-            notesMode={notesMode}
-            disabled={locked}
-            hideCounts={paused}
-            textColor={text}
-            secondaryText={sub}
-            keyColor={keyColor}
-            borderColor={keyBorder}
-            reduceMotion={reduceMotion}
-            onDigit={onDigit}
-            onLongDigit={onLongDigit}
-          />
-        </>
-      )}
+            <NumberPad
+              keyHeight={KEY_H}
+              width={padWidth}
+              counts={counts}
+              pencil={pencil}
+              disabled={locked}
+              paused={paused}
+              textColor={text}
+              keyColor={keyColor}
+              borderColor={keyBorder}
+              reduceMotion={reduceMotion}
+              onDigit={onDigit}
+              onLongDigit={onLongDigit}
+              onErase={onErase}
+            />
 
-      {/* More menu */}
+            {showAuto && (
+              <View style={styles.autoRow}>
+                <Pressable
+                  onPress={onAuto}
+                  disabled={locked}
+                  hitSlop={8}
+                  style={[styles.autoPress, locked && { opacity: 0.5 }]}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: game.autoCandidates, disabled: locked }}
+                  accessibilityLabel="Auto Pencil"
+                  accessibilityHint="Fills in and updates the notes in every empty square"
+                >
+                  <View
+                    style={[
+                      styles.checkbox,
+                      { borderColor: ink },
+                      game.autoCandidates && { backgroundColor: ink },
+                    ]}
+                  >
+                    {game.autoCandidates && <Ionicons name="checkmark" size={15} color={onInk} />}
+                  </View>
+                  <Text style={[styles.autoText, { color: text }]}>Auto Pencil</Text>
+                </Pressable>
+              </View>
+            )}
+          </>
+        )}
+      </View>
+
+      {/* Three-dot menu */}
       <Modal visible={menuOpen} transparent animationType="fade" onRequestClose={closeMenu}>
         <Pressable style={styles.scrim} onPress={closeMenu} accessibilityLabel="Close menu">
           <View
@@ -633,6 +711,14 @@ export function SudokuPlayScreen(props: Props) {
               },
             ]}
           >
+            <MenuRow
+              icon="bulb-outline"
+              label="Hint"
+              note="Fills one square and says why, adds 30 seconds"
+              color={text}
+              sub={sub}
+              onPress={onHint}
+            />
             <MenuRow
               icon="checkmark-done-outline"
               label="Check"
@@ -649,30 +735,14 @@ export function SudokuPlayScreen(props: Props) {
               sub={sub}
               onPress={onReveal}
             />
-            <MenuRow
-              icon="settings-outline"
-              label="Settings"
-              color={text}
-              sub={sub}
-              onPress={() => {
-                setMenuOpen(false);
-                setSettingsOpen(true);
-              }}
-            />
           </View>
         </Pressable>
       </Modal>
 
+      <SudokuHowToPlay visible={helpOpen} onClose={closeHelp} />
+
       {/* Settings */}
-      <Modal
-        visible={settingsOpen}
-        transparent
-        animationType="slide"
-        onRequestClose={() => {
-          setSettingsOpen(false);
-          resumeFromMenu();
-        }}
-      >
+      <Modal visible={settingsOpen} transparent animationType="slide" onRequestClose={closeSettings}>
         <View style={styles.scrim}>
           <View
             style={[
@@ -685,15 +755,7 @@ export function SudokuPlayScreen(props: Props) {
           >
             <View style={styles.sheetHeader}>
               <Text style={[styles.sheetTitle, { color: text }]}>Settings</Text>
-              <Pressable
-                onPress={() => {
-                  setSettingsOpen(false);
-                  resumeFromMenu();
-                }}
-                hitSlop={10}
-                accessibilityRole="button"
-                accessibilityLabel="Done"
-              >
+              <Pressable onPress={closeSettings} hitSlop={10} accessibilityRole="button" accessibilityLabel="Done">
                 <Text style={[styles.sheetDone, { color: text }]}>Done</Text>
               </Pressable>
             </View>
@@ -755,33 +817,25 @@ export function SudokuPlayScreen(props: Props) {
   );
 }
 
-function Tool(p: {
+function HeaderButton(p: {
   icon: React.ComponentProps<typeof Ionicons>['name'];
   label: string;
   color: string;
   onPress: () => void;
+  size?: number;
   disabled?: boolean;
-  active?: boolean;
-  activeBg?: string;
-  a11y?: string;
 }) {
   return (
     <Pressable
       onPress={p.onPress}
       disabled={p.disabled}
-      style={({ pressed }) => [
-        styles.tool,
-        p.active && { backgroundColor: p.activeBg },
-        { opacity: p.disabled ? 0.35 : pressed ? 0.6 : 1 },
-      ]}
+      hitSlop={6}
+      style={({ pressed }) => [styles.headerButton, { opacity: p.disabled ? 0.35 : pressed ? 0.6 : 1 }]}
       accessibilityRole="button"
-      accessibilityLabel={p.a11y ?? p.label}
-      accessibilityState={{ disabled: p.disabled, selected: p.active }}
+      accessibilityLabel={p.label}
+      accessibilityState={{ disabled: p.disabled }}
     >
-      <Ionicons name={p.icon} size={22} color={p.color} />
-      <Text style={[styles.toolLabel, { color: p.color }]} numberOfLines={1}>
-        {p.label}
-      </Text>
+      <Ionicons name={p.icon} size={p.size ?? 24} color={p.color} />
     </Pressable>
   );
 }
@@ -828,34 +882,41 @@ function SettingRow(p: {
   );
 }
 
+// Fixed heights, in points, that the board's size is worked out from.
+const HEADER_H = 44;
+const INFO_H = 30;
+const BOARD_GAP = 4;
+const MESSAGE_H = 30;
+const CONTROLS_H = 40;
+const CONTROLS_GAP = 10;
+const KEY_H = 58;
+const AUTO_H = 40;
+const BOTTOM_GAP = 6;
+
 const styles = StyleSheet.create({
   root: { flex: 1, alignItems: 'center' },
   header: {
-    height: 44,
+    height: HEADER_H,
     width: '100%',
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 12,
+    paddingHorizontal: 8,
   },
-  headerSide: { width: 90, flexDirection: 'row', alignItems: 'center' },
-  headerMid: {
-    flex: 1,
+  headerButton: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
+  // Everything under the header, centred in the height it has.
+  middle: { flex: 1, width: '100%', alignItems: 'center', justifyContent: 'center', paddingBottom: BOTTOM_GAP },
+  info: {
+    height: INFO_H,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
+    gap: 12,
+    marginBottom: BOARD_GAP,
   },
-  levelChip: {
-    borderWidth: 1,
-    borderRadius: 12,
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-  },
-  levelText: { fontSize: 13, fontWeight: '700' },
+  levelText: { fontSize: 16, fontWeight: '700' },
+  timerWrap: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  timer: { fontSize: 16, fontWeight: '600', fontVariant: ['tabular-nums'] },
   assists: { fontSize: 12, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  timerWrap: { justifyContent: 'flex-end' },
-  timer: { fontSize: 17, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  boardArea: { flex: 1, justifyContent: 'center', paddingTop: 6 },
   boardWrap: { alignItems: 'center', justifyContent: 'center' },
   pausePanel: {
     position: 'absolute',
@@ -870,21 +931,51 @@ const styles = StyleSheet.create({
     marginBottom: 20,
     fontVariant: ['tabular-nums'],
   },
-  messageLine: { height: 36, justifyContent: 'center', paddingHorizontal: 16 },
-  message: { fontSize: 14, fontWeight: '600', textAlign: 'center' },
-  tools: {
+  messageLine: { height: MESSAGE_H, justifyContent: 'center', paddingHorizontal: 16 },
+  message: { fontSize: 13, fontWeight: '600', textAlign: 'center' },
+  controls: {
+    height: CONTROLS_H,
     flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 8,
+    marginBottom: CONTROLS_GAP,
   },
-  tool: {
-    flex: 1,
-    height: 48,
+  switch: {
+    height: CONTROLS_H,
+    flexDirection: 'row',
+    borderWidth: 1.5,
     borderRadius: 10,
+    overflow: 'hidden',
+  },
+  switchSide: {
+    width: 96,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  switchText: { fontSize: 15, fontWeight: '700' },
+  undo: {
+    height: CONTROLS_H,
+    paddingHorizontal: 16,
+    borderWidth: 1,
+    borderRadius: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  undoText: { fontSize: 15, fontWeight: '600' },
+  autoRow: { height: AUTO_H, alignItems: 'center', justifyContent: 'flex-end' },
+  autoPress: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4 },
+  checkbox: {
+    width: 22,
+    height: 22,
+    borderRadius: 5,
+    borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  toolLabel: { fontSize: 11, fontWeight: '600', marginTop: 2 },
+  autoText: { fontSize: 15, fontWeight: '600' },
   endRow: { flexDirection: 'row', gap: 12, marginTop: 8, marginBottom: 24 },
   bigButton: {
     height: 48,
