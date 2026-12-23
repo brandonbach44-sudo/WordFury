@@ -299,6 +299,23 @@ class HapticManagerClass {
     solve: () => this.success(),
   };
 
+  /**
+   * CROSSWORD: typing is the core loop, so a key is the lightest tick there
+   * is. Filling a word is the beat, a full grid that is not right yet gets a
+   * gentle warning, and the solve gets success().
+   */
+  readonly crossword = {
+    key: () => this.selection(),
+    erase: () => this.selection(),
+    wordFilled: () => this.light(),
+    /** The grid is full but something is wrong (once per fill). */
+    almost: () => this.warning(),
+    /** Check found wrong letters. */
+    wrongShown: () => this.warning(),
+    help: () => this.light(),
+    solve: () => this.success(),
+  };
+
   // ==================== WORDSMITH (unchanged) ====================
   // Wordsmith keeps its combo escalation: multi-pulse sequences are its
   // central mechanic, and leaving it alone preserves a real identity

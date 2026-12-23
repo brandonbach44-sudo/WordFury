@@ -37,6 +37,35 @@ export const GAME_ACCENTS: Record<GameId, string> = {
 export const SUDOKU_INK = { light: '#1C1C1E', dark: '#F2F2F2' } as const;
 
 /**
+ * Crossword is berry, the one pink game (Brandon, December 23, 2026). The
+ * colour blind palette is full, so it uses indigo there, apart from Word
+ * Grid's blue and Anagrams' near-black. Text and description are at least
+ * 5.9:1 on their tile, accents at least 4:1 (CROSSWORD_PLAN.md 11.1).
+ */
+export const CROSSWORD_TILES = {
+  light: { accent: '#C2477E', bg: '#F8E9F0', border: '#E0A3BE', text: '#4E1C32', desc: '#883258' },
+  dark: { accent: '#DA91B2', bg: '#35284A', border: '#753661', text: '#F0D1DF', desc: '#E4ACC5', onAccent: '#2A1020' },
+  lightColorBlind: { accent: '#332288', bg: '#E7E4F1', border: '#9990C4', text: '#140E36', desc: '#24185F' },
+  darkColorBlind: { accent: '#857AB8', bg: '#1B214B', border: '#262267', text: '#CCC8E1', desc: '#A39CC9', onAccent: '#2A1020' },
+} as const;
+
+/**
+ * The crossword's accent for a theme, and the text colour that goes on it:
+ * white on the light accents, a deep berry on the lighter dark-theme ones
+ * (at least 4.5:1 either way).
+ */
+export function crosswordAccent(dark: boolean, colorBlind: boolean): { accent: string; onAccent: string } {
+  const t = dark
+    ? colorBlind
+      ? CROSSWORD_TILES.darkColorBlind
+      : CROSSWORD_TILES.dark
+    : colorBlind
+      ? CROSSWORD_TILES.lightColorBlind
+      : CROSSWORD_TILES.light;
+  return { accent: t.accent, onAccent: 'onAccent' in t ? t.onAccent : '#FFFFFF' };
+}
+
+/**
  * Colourblind-safe palette (Okabe-Ito), used when colorBlindMode is on.
  * Distinguishable under all common forms of colour vision deficiency.
  */
