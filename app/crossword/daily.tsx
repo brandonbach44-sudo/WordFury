@@ -8,6 +8,7 @@ import { ActivityIndicator, AppState, View } from 'react-native';
 import { router } from 'expo-router';
 import { useLeaveToMenu } from '../../src/shared/leaveToMenu';
 import { useTheme } from '../../src/shared/ThemeContext';
+import { DailyRankMark } from '../../src/shared/leaderboards/ui';
 import { CrosswordPlayScreen } from '../../src/crossword/screens/CrosswordPlayScreen';
 import { dailyFor, hasPuzzle } from '../../src/crossword/engine/puzzles';
 import { SavedGame, getTodayDateString, loadDailyGame } from '../../src/crossword/utils/storage';
@@ -62,6 +63,7 @@ export default function CrosswordDailyScreen() {
       initial={loaded.saved}
       onExit={exit}
       onResultsMainMenu={leaveToMenu}
+      renderRankMark={(visible) => <DailyRankMark gameId="crossword" dateISO={loaded.dateISO} visible={visible} />}
     />
   );
 }

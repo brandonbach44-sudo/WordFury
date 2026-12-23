@@ -60,7 +60,8 @@ const WHATS_NEW = [
     changes: [
       'New game: Sudoku. A new Medium puzzle every day, the same for everyone',
       'Sudoku Quick Play at Easy, Medium and Hard, with notes, hints, daily leaderboard, Fury points and streaks',
-      'A Perfect Day now includes Sudoku, once you have played it or after its first week',
+      'New game: Crossword. A quick 5x5 every day, and a bigger themed 7x7 on Sundays, with a daily leaderboard, Fury points and streaks',
+      'A Perfect Day now includes Sudoku and Crossword, once you have played each or after its first week',
       'Dark mode now reaches every screen, including darker game tiles on the home screen',
     ],
   },

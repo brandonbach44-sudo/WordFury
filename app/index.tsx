@@ -31,7 +31,7 @@ import { loadWeeklyPlace } from '../src/shared/leaderboards/standing';
 import { WeeklyFuryHomeCard } from '../src/shared/leaderboards/WeeklyFuryHomeCard';
 import Constants from 'expo-constants';
 import { ANNOUNCEMENT, takeMapGameAnnouncement } from '../src/mapgame/utils/announce';
-import { SUDOKU_ANNOUNCEMENT, takeSudokuAnnouncement } from '../src/sudoku/utils/announce';
+import { NEW_GAMES_ANNOUNCEMENT, takeNewGamesAnnouncement } from '../src/shared/newGamesAnnounce';
 
 const GAMES = [
   {
@@ -97,11 +97,18 @@ const GAMES = [
     icon: 'numeric-9-box-outline' as const,
     iconSet: 'material' as const,
   },
+  {
+    name: 'Crossword',
+    description: 'A quick crossword, new every day',
+    route: '/crossword',
+    icon: 'checkerboard' as const,
+    iconSet: 'material' as const,
+  },
 ];
 
 // Tile colours (light, dark, colour blind) live in src/shared/gameColors.ts.
 
-const COMING_SOON: string[] = ['Crossword'];
+const COMING_SOON: string[] = [];
 
 /**
  * One queued dialog. Built at the moment the app decides to say something, so
@@ -259,8 +266,9 @@ export default function Home() {
     }, [enqueueDialog])
   );
 
-  // The one-time "new game" pop-ups for Map Fury and Sudoku: once per
-  // device, to players who played before this build, never to a new install.
+  // The one-time "new game" pop-ups: Map Fury's, then one for Sudoku and
+  // Crossword together (they ship in the same update): once per device, to
+  // players who played before this build, never to a new install.
   // It waits its turn in the dialog queue like the other home pop-ups. The
   // decision is saved the moment it is queued, so it can never show twice.
   // Held until the splash is gone, so it lands on the home screen it talks
@@ -269,8 +277,8 @@ export default function Home() {
     useCallback(() => {
       if (showSplash) return;
       const version = Constants.expoConfig?.version ?? '';
-      // Sudoku's waits for the map game's, which records the install
-      // version Sudoku's reads to skip new installs.
+      // The new games' waits for the map game's, which records the install
+      // version it reads to skip new installs.
       takeMapGameAnnouncement(version)
         .then((show) => {
           if (!show) return;
@@ -280,13 +288,13 @@ export default function Home() {
             onConfirm: () => router.push('/mapgame'),
           });
         })
-        .then(() => takeSudokuAnnouncement(version))
+        .then(() => takeNewGamesAnnouncement(version))
         .then((show) => {
           if (!show) return;
           enqueueDialog({
-            key: 'sudokuAnnounce',
-            ...SUDOKU_ANNOUNCEMENT,
-            onConfirm: () => router.push('/sudoku'),
+            key: 'newGamesAnnounce',
+            ...NEW_GAMES_ANNOUNCEMENT,
+            onConfirm: () => router.push('/crossword'),
           });
         });
     }, [enqueueDialog, showSplash])

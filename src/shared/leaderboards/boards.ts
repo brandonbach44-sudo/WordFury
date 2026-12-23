@@ -1,6 +1,6 @@
 // src/shared/leaderboards/boards.ts
 //
-// The eleven Game Center boards (ten dailies and the weekly), and per game how a daily result becomes the
+// The twelve Game Center boards (eleven dailies and the weekly), and per game how a daily result becomes the
 // single 64-bit integer Game Center ranks (higher is better), how to read it
 // back, how to show it, and whether it was a real attempt.
 //
@@ -20,7 +20,8 @@ export type GameId =
   | 'hexhive'
   | 'anagrams'
   | 'mapgame'
-  | 'sudoku';
+  | 'sudoku'
+  | 'crossword';
 
 export const GAME_IDS: readonly GameId[] = [
   'furdle',
@@ -35,6 +36,7 @@ export const GAME_IDS: readonly GameId[] = [
   // games mask (ledger.ts), so a new game only ever appends.
   'mapgame',
   'sudoku',
+  'crossword',
 ];
 
 // 1.1.2 moved to a new weekly board: 1.1.1 posts inflated totals (phantom
@@ -65,6 +67,8 @@ export interface DailyResults {
   mapgame: { score: number };
   /** Final time is the clock plus 30 seconds per assist. Reveals are never posted. */
   sudoku: { finalSeconds: number; assists: number };
+  /** Final time is the clock plus 15 seconds per assist. Reveals and reruns are never posted. */
+  crossword: { finalSeconds: number; assists: number };
 }
 
 /** What a board value decodes back into. */
@@ -79,6 +83,7 @@ export interface DecodedResults {
   anagrams: { score: number };
   mapgame: { score: number };
   sudoku: { finalSeconds: number; assists: number };
+  crossword: { finalSeconds: number; assists: number };
 }
 
 export type RealAttemptContext = {
@@ -312,6 +317,30 @@ const sudoku: BoardDef<'sudoku'> = {
   isLoss: () => false,
 };
 
+// ── Crossword ─────────────────────────────────────────────────────────────────
+// Encoded exactly like Sudoku: faster final time (clock plus 15 seconds per
+// assist), then fewer assists.
+// value = (99999 - finalSeconds) * 100 + (99 - assists)
+// A revealed puzzle and a rerun are never posted (both still earn finishing
+// points), so every value on this board is a solve of that day's puzzle.
+
+const crossword: BoardDef<'crossword'> = {
+  gameId: 'crossword',
+  boardId: 'wf.daily.crossword',
+  title: 'Crossword',
+  encode: (r) => (MAX_SECONDS - clamp(r.finalSeconds, 0, MAX_SECONDS)) * 100 + (99 - clamp(r.assists, 0, 99)),
+  decode: (v) => ({
+    finalSeconds: MAX_SECONDS - clamp(Math.floor(v / 100), 0, MAX_SECONDS),
+    assists: 99 - clamp(v % 100, 0, 99),
+  }),
+  formatForDisplay: (v) => {
+    const d = crossword.decode(v);
+    return d.assists > 0 ? `${formatClock(d.finalSeconds)} · ${plural(d.assists, 'assist', 'assists')}` : formatClock(d.finalSeconds);
+  },
+  isRealAttempt: (v) => crossword.decode(v).assists <= REAL_ATTEMPT.crosswordMaxAssists,
+  isLoss: () => false,
+};
+
 export const BOARDS: { [G in GameId]: BoardDef<G> } = {
   furdle,
   wordsmith: scoreBoard('wordsmith', 'wf.daily.wordsmith', 'Wordsmith', REAL_ATTEMPT.wordsmithMinScore),
@@ -331,6 +360,10 @@ export const BOARDS: { [G in GameId]: BoardDef<G> } = {
   // Brandon creates wf.daily.sudoku in App Store Connect before release; until
   // then posting fails quietly and the score waits in the queue.
   sudoku,
+  // Brandon creates wf.daily.crossword in App Store Connect before release.
+  // Until then the board reads as not open yet (occurrence.ts) and scores
+  // wait in the queue, so the game shows no error.
+  crossword,
 };
 
 export function boardFor(gameId: GameId): BoardDef<GameId> {

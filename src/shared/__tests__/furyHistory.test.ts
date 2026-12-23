@@ -1,7 +1,7 @@
 import { ALL_GAME_IDS, type GameId } from '../dailyReminders';
 import { isPerfectHistoryDay, neededClearedOn, perfectDayCountFor, summariseFuryHistory, type FuryDay } from '../furyHistory';
 
-const WORD_GAMES = ALL_GAME_IDS.filter((id) => id !== 'mapgame' && id !== 'sudoku');
+const WORD_GAMES = ALL_GAME_IDS.filter((id) => id !== 'mapgame' && id !== 'sudoku' && id !== 'crossword');
 
 function day(dateISO: string, ids: GameId[]): FuryDay {
   const games: FuryDay['games'] = {};
@@ -41,5 +41,19 @@ describe('Perfect Day per date with the map game', () => {
       '2026-12-09': day('2026-12-09', [...WORD_GAMES, 'mapgame']),
     };
     expect(summariseFuryHistory(history, requiredFrom).perfectDaysInHistory).toBe(2);
+  });
+});
+
+describe('Perfect Day with Sudoku and Crossword', () => {
+  const requiredFrom = { mapgame: '2026-12-08', sudoku: '2026-12-20', crossword: '2027-01-05' };
+  const nine = [...WORD_GAMES, 'mapgame' as GameId];
+  const ten = [...nine, 'sudoku' as GameId];
+
+  it('needs 10 before Crossword counts, and 11 once it does', () => {
+    expect(perfectDayCountFor('2027-01-04', requiredFrom)).toBe(10);
+    expect(isPerfectHistoryDay(day('2027-01-04', ten), requiredFrom)).toBe(true);
+    expect(perfectDayCountFor('2027-01-05', requiredFrom)).toBe(11);
+    expect(isPerfectHistoryDay(day('2027-01-05', ten), requiredFrom)).toBe(false);
+    expect(isPerfectHistoryDay(day('2027-01-05', [...ten, 'crossword']), requiredFrom)).toBe(true);
   });
 });

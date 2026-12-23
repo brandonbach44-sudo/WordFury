@@ -16,7 +16,7 @@
 // Every game keeps knowing only its own.
 //
 // ── Perfect Day per date ────────────────────────────────────────────────────
-// A game added after launch (the map game, then Sudoku) only counts toward a
+// A game added after launch (the map game, then Sudoku and Crossword) only counts toward a
 // player's Perfect Day from the date it became required for them (its first
 // daily, or 7 days after they first saw it). Days before that keep the
 // smaller Perfect Day, so adding a game never takes a Perfect Day away from
@@ -42,6 +42,11 @@ import {
   loadSudokuFirstSeen,
   sudokuRequiredFrom,
 } from '../sudoku/utils/storage';
+import {
+  crosswordRequiredFrom,
+  loadCrosswordFirstSeen,
+  loadDailyHistory as loadCrosswordDailyHistory,
+} from '../crossword/utils/storage';
 import { formatClock } from './leaderboards/boards';
 
 /** How one game's day reads on the cross-game screen. */
@@ -166,13 +171,33 @@ const HISTORY_LOADERS: Record<GameId, () => Promise<NormalisedHistory>> = {
     }
     return out;
   },
+
+  // Crossword: like Sudoku, a solve is a win with its final time and a
+  // reveal is a loss that still finishes the day.
+  crossword: async () => {
+    const raw = await loadCrosswordDailyHistory();
+    const out: NormalisedHistory = {};
+    for (const [dateISO, entry] of Object.entries(raw)) {
+      if (!entry) continue;
+      out[dateISO] =
+        entry.solved && typeof entry.seconds === 'number'
+          ? {
+              result: 'won',
+              detail:
+                formatClock(entry.seconds) +
+                (entry.assists ? ` · ${entry.assists} ${entry.assists === 1 ? 'assist' : 'assists'}` : ''),
+            }
+          : { result: 'lost', detail: 'Revealed' };
+    }
+    return out;
+  },
 };
 
 /**
  * Games added after launch, and per game the first date it counts toward
  * this player's Perfect Day (null: not yet). Every other game always counts.
  */
-export const LATE_GAMES: readonly GameId[] = ['mapgame', 'sudoku'];
+export const LATE_GAMES: readonly GameId[] = ['mapgame', 'sudoku', 'crossword'];
 export type RequiredFrom = Partial<Record<GameId, string | null>>;
 
 function countsOn(id: GameId, dateISO: string, requiredFrom: RequiredFrom): boolean {
@@ -226,9 +251,10 @@ export async function loadFuryHistory(): Promise<FuryHistoryResult> {
     }
   }
   // A failed read falls back to the game's first daily alone.
-  const [mapSeen, sudokuSeen] = await Promise.all([
+  const [mapSeen, sudokuSeen, crosswordSeen] = await Promise.all([
     loadMapGameFirstSeen().catch(() => null),
     loadSudokuFirstSeen().catch(() => null),
+    loadCrosswordFirstSeen().catch(() => null),
   ]);
   return {
     history: merged,
@@ -236,11 +262,12 @@ export async function loadFuryHistory(): Promise<FuryHistoryResult> {
     requiredFrom: {
       mapgame: mapGameRequiredFrom(mapSeen, firstRecorded.mapgame ?? null),
       sudoku: sudokuRequiredFrom(sudokuSeen, firstRecorded.sudoku ?? null),
+      crossword: crosswordRequiredFrom(crosswordSeen, firstRecorded.crossword ?? null),
     },
   };
 }
 
-/** How many dailies a Perfect Day needed on a date (8 before the map game counted, then 9, then 10). */
+/** How many dailies a Perfect Day needed on a date (8 before the map game counted, then 9, 10 and 11). */
 export function perfectDayCountFor(dateISO: string, requiredFrom: RequiredFrom): number {
   return ALL_GAME_IDS.filter((id) => countsOn(id, dateISO, requiredFrom)).length;
 }

@@ -16,6 +16,10 @@ const CACHE_MS = 60000;
  *     that start as the current start date or, with no current one, as the
  *     next start date
  *   - unknown: Game Center couldn't be read, or no occurrence is open
+ *
+ * A board that does not exist in App Store Connect yet (a new game's board,
+ * before Brandon creates it) also reads as notOpen, so the game shows
+ * "Today's board opens soon" and never an error; scores wait in the queue.
  */
 export type OccurrenceStatus = { kind: 'open'; dateISO: string } | { kind: 'notOpen' } | { kind: 'unknown' };
 
@@ -42,9 +46,20 @@ export async function occurrenceStatus(boardId: string): Promise<OccurrenceStatu
     }
     cache.set(boardId, { at: now, status });
     return status;
-  } catch {
+  } catch (e) {
+    if (isMissingBoard(e)) {
+      const status: OccurrenceStatus = { kind: 'notOpen' };
+      cache.set(boardId, { at: Date.now(), status });
+      return status;
+    }
     return { kind: 'unknown' };
   }
+}
+
+/** The native module's error for a board id Game Center does not know. Pure, for testing. */
+export function isMissingBoard(e: unknown): boolean {
+  const code = e && typeof e === 'object' && 'code' in e ? (e as { code?: unknown }).code : undefined;
+  return code === 'E_NO_BOARD';
 }
 
 /**

@@ -102,12 +102,12 @@ describe('crediting', () => {
       }
       return weekBreakdown(l, MON).total;
     };
-    // 10 dailies x 7 days = 70 game-days (63 before Sudoku, 56 before the map game).
-    expect(full(150, 312)).toBe(3850); // top 50% everywhere: (50 + 5) x 70
-    expect(full(30, 312)).toBe(5250); // top 10% everywhere: (50 + 25) x 70
-    expect(full(1, 312)).toBe(7000); // the maximum
+    // 11 dailies x 7 days = 77 game-days (70 before Crossword, 63 before Sudoku).
+    expect(full(150, 312)).toBe(4235); // top 50% everywhere: (50 + 5) x 77
+    expect(full(30, 312)).toBe(5775); // top 10% everywhere: (50 + 25) x 77
+    expect(full(1, 312)).toBe(7700); // the maximum
     expect(full(1, 312)).toBe(MAX_WEEKLY_FURY);
-    expect(full(300, 312, false)).toBe(1400); // all throwaways
+    expect(full(300, 312, false)).toBe(1540); // all throwaways
   });
 });
 
@@ -144,6 +144,14 @@ describe('weekly context', () => {
     const low = ctx % 2 ** 28;
     expect(Math.floor(low / 2 ** 8) % 8).toBe(5);
     expect(low % 2 ** 8).toBe(0b101);
+  });
+
+  it('puts Crossword (game 11) in bit 13, after Sudoku', () => {
+    expect(GAME_IDS.indexOf('crossword')).toBe(10);
+    const bit = 1 << GAME_IDS.indexOf('crossword');
+    const ctx = packWeeklyContext(202705, 2, 6, bit);
+    expect(ctx).toBe(202705 * 2 ** 34 + 2 * 2 ** 28 + 2 ** 13 + 6 * 2 ** 8);
+    expect(unpackWeeklyContext(ctx).gamesMask).toBe(bit);
   });
 
   it('round-trips every day index', () => {

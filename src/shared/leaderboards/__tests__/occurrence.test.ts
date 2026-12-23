@@ -1,4 +1,4 @@
-import { currentOccurrenceDate, occurrenceStatus } from '../occurrence';
+import { currentOccurrenceDate, isMissingBoard, occurrenceStatus } from '../occurrence';
 
 // jest.mock is hoisted above the import.
 const mockLoadOccurrence = jest.fn();
@@ -14,6 +14,18 @@ describe('occurrence status', () => {
   });
   afterEach(() => {
     jest.restoreAllMocks();
+  });
+
+  it('reports a board that does not exist yet as not open, never an error', async () => {
+    mockLoadOccurrence.mockRejectedValue(Object.assign(new Error('Leaderboard wf.daily.crossword was not found'), { code: 'E_NO_BOARD' }));
+    expect(await occurrenceStatus('board.missing')).toEqual({ kind: 'notOpen' });
+    expect(await currentOccurrenceDate('board.missing')).toBeNull();
+    expect(isMissingBoard({ code: 'E_LOAD_BOARD' })).toBe(false);
+  });
+
+  it('still reports other load errors as unknown', async () => {
+    mockLoadOccurrence.mockRejectedValue(Object.assign(new Error('offline'), { code: 'E_LOAD_BOARD' }));
+    expect(await occurrenceStatus('board.offline')).toEqual({ kind: 'unknown' });
   });
 
   it('reports a board whose first occurrence starts later as not open', async () => {

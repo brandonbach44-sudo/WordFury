@@ -31,6 +31,7 @@ export const GAME_ACCENTS: Record<GameId, string> = {
   // Black and white, like ink on paper (Brandon, December 15, 2026). This is
   // the light-theme ink; on dark themes it flips to SUDOKU_INK.dark.
   sudoku: '#1C1C1E',
+  crossword: '#C2477E', // berry (Brandon, December 23, 2026)
 };
 
 /** Sudoku's theme-adaptive ink: near-black on light themes, near-white on dark. */
@@ -83,14 +84,19 @@ export const COLORBLIND_GAME_ACCENTS: Record<GameId, string> = {
   mapgame: '#8C8C8C',
   // Greyscale is already safe for every colour vision type.
   sudoku: '#1C1C1E',
+  // All eight Okabe-Ito colours are taken: indigo, apart from Word Grid's
+  // blue and Anagrams' near-black.
+  crossword: '#332288',
 };
 
 /**
- * A game's accent. `dark` only changes Sudoku, whose ink flips to near-white
- * on dark themes; the other accents are the same on every theme.
+ * A game's accent. `dark` changes Sudoku, whose ink flips to near-white on
+ * dark themes, and Crossword, whose berry is lighter on dark themes; the
+ * other accents are the same on every theme.
  */
 export function accentForGame(id: GameId, colorBlindMode: boolean, dark: boolean = false): string {
   if (id === 'sudoku') return dark ? SUDOKU_INK.dark : SUDOKU_INK.light;
+  if (id === 'crossword') return crosswordAccent(dark, colorBlindMode).accent;
   return colorBlindMode ? COLORBLIND_GAME_ACCENTS[id] : GAME_ACCENTS[id];
 }
 
@@ -147,6 +153,7 @@ const LIGHT_TILES: Record<GameId, TileColors> = {
   anagrams: { accent: GAME_ACCENTS.anagrams, bg: '#FBE7E4', border: '#E8938A', text: '#5C1810', desc: '#96382B' },
   mapgame: { accent: GAME_ACCENTS.mapgame, bg: '#DFF3F5', border: '#7FC8D1', text: '#0B3B41', desc: '#17646E' },
   sudoku: SUDOKU_TILE_LIGHT,
+  crossword: CROSSWORD_TILES.light,
 };
 
 /**
@@ -168,6 +175,7 @@ const LIGHT_COLORBLIND_TILES: Record<GameId, TileColors> = {
   // apart from Anagrams' near-black.
   mapgame: { accent: COLORBLIND_GAME_ACCENTS.mapgame, bg: '#F4F4F4', border: '#C4C4C4', text: '#2A2A2A', desc: '#555555' }, // mid-grey
   sudoku: SUDOKU_TILE_LIGHT,
+  crossword: CROSSWORD_TILES.lightColorBlind,
 };
 
 /*
@@ -196,6 +204,7 @@ const DARK_TILES: Record<GameId, TileColors> = {
   anagrams: { accent: '#D98880', bg: '#35253B', border: '#742E34', text: '#EFCECA', desc: '#E3A6A0' },
   mapgame: { accent: '#1A9BA8', bg: '#173751', border: '#186478', text: '#C6E6E9', desc: '#98D2D8' },
   sudoku: SUDOKU_TILE_DARK,
+  crossword: CROSSWORD_TILES.dark,
 };
 
 /** Dark themes, colour blind palette. Same formula, Okabe-Ito accents. */
@@ -214,6 +223,7 @@ const DARK_COLORBLIND_TILES: Record<GameId, TileColors> = {
   anagrams: { accent: '#E6E6E6', bg: '#262A36', border: '#5A5E68', text: '#EDEDED', desc: '#C4C4C4' },
   mapgame: { accent: '#8C8C8C', bg: '#2B344C', border: '#575C69', text: '#E2E2E2', desc: '#CBCBCB' },
   sudoku: SUDOKU_TILE_DARK,
+  crossword: CROSSWORD_TILES.darkColorBlind,
 };
 
 /** All four tables, exported for the test that every game has every table. */

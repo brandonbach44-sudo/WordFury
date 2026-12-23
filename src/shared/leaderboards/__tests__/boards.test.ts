@@ -1,9 +1,9 @@
 import { BOARDS, formatClock, GAME_IDS, MAX_SECONDS, WEEKLY_BOARD_ID } from '../boards';
 
 describe('board ids', () => {
-  it('has ten distinct daily boards with the planned ids', () => {
+  it('has eleven distinct daily boards with the planned ids', () => {
     const ids = GAME_IDS.map((g) => BOARDS[g].boardId);
-    expect(new Set(ids).size).toBe(10);
+    expect(new Set(ids).size).toBe(11);
     expect(ids).toEqual([
       'wf.daily.furdle',
       'wf.daily.wordsmith',
@@ -15,6 +15,7 @@ describe('board ids', () => {
       'wf.daily.anagrams',
       'wf.daily.mapgame',
       'wf.daily.sudoku',
+      'wf.daily.crossword',
     ]);
   });
 
@@ -204,5 +205,32 @@ describe('formatClock', () => {
     expect(formatClock(0)).toBe('0:00');
     expect(formatClock(72)).toBe('1:12');
     expect(formatClock(3725)).toBe('1:02:05');
+  });
+});
+
+describe('Crossword', () => {
+  const b = BOARDS.crossword;
+  it('is encoded exactly like Sudoku', () => {
+    for (const r of [
+      { finalSeconds: 0, assists: 0 },
+      { finalSeconds: 132, assists: 2 },
+      { finalSeconds: 99999, assists: 99 },
+    ]) {
+      expect(b.encode(r)).toBe((99999 - r.finalSeconds) * 100 + (99 - r.assists));
+      expect(b.decode(b.encode(r))).toEqual(r);
+    }
+  });
+  it('ranks faster first, then fewer assists', () => {
+    expect(b.encode({ finalSeconds: 60, assists: 0 })).toBeGreaterThan(b.encode({ finalSeconds: 61, assists: 0 }));
+    expect(b.encode({ finalSeconds: 60, assists: 0 })).toBeGreaterThan(b.encode({ finalSeconds: 60, assists: 1 }));
+  });
+  it('counts 3 assists or fewer as a real attempt', () => {
+    expect(b.isRealAttempt(b.encode({ finalSeconds: 100, assists: 3 }))).toBe(true);
+    expect(b.isRealAttempt(b.encode({ finalSeconds: 100, assists: 4 }))).toBe(false);
+  });
+  it('shows the time and any assists', () => {
+    expect(b.formatForDisplay(b.encode({ finalSeconds: 102, assists: 0 }))).toBe('1:42');
+    expect(b.formatForDisplay(b.encode({ finalSeconds: 132, assists: 2 }))).toBe('2:12 · 2 assists');
+    expect(b.formatForDisplay(b.encode({ finalSeconds: 117, assists: 1 }))).toBe('1:57 · 1 assist');
   });
 });

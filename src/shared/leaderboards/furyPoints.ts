@@ -21,6 +21,7 @@ export const REAL_ATTEMPT = {
   anagramsMinScore: 500,
   mapgameMinScore: 250, // of 1,000 (Brandon, December 1, 2026)
   sudokuMaxAssists: 3, // a solve with 3 or fewer assists; a reveal is a throwaway
+  crosswordMaxAssists: 3, // the same rule as Sudoku (CROSSWORD_PLAN.md 8)
 } as const;
 
 /** 1st, 2nd and 3rd only pay out when at least this many played that day. */
@@ -50,8 +51,8 @@ export const FALLBACK_TIERS: readonly { maxPlace: number; bonus: number }[] = [
 ];
 
 export const MAX_POINTS_PER_GAME_DAY = 100;
-/** 10 dailies x 100 points x 7 days (Sudoku raised it from 6,300). */
-export const MAX_WEEKLY_FURY = 7000;
+/** 11 dailies x 100 points x 7 days (Crossword raised it from 7,000). */
+export const MAX_WEEKLY_FURY = 7700;
 
 export function finishPoints(realAttempt: boolean): number {
   return realAttempt ? FINISH_REAL : FINISH_THROWAWAY;

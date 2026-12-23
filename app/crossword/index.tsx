@@ -5,12 +5,13 @@
 // Sundays, current and best streak, Play / Continue / View Results, share
 // and the countdown), Today's leaderboard, and How to Play with See example.
 // No Quick Play: one line says a new crossword comes every day. No clues are
-// shown here, so the clock is always fair. Stats: streaks and solves, best
+// shown here, so the clock is always fair. A rerun day says so, with a
+// note to update for new puzzles (plan 6.1). Stats: streaks and solves, best
 // and average times per grid size, average by weekday, the daily calendar
 // and lifetime totals.
 
 import { router, useFocusEffect } from 'expo-router';
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Animated,
@@ -29,7 +30,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Flame, Share2, Trophy } from 'lucide-react-native';
 
 import { useTheme } from '../../src/shared/ThemeContext';
+import { TodayLeaderboardCard } from '../../src/shared/leaderboards/TodayLeaderboardCard';
 import DailyCalendar, { type CalendarHistory } from '../../src/shared/DailyCalendar';
+import { markIntroSeen, shouldShowIntro } from '../../src/shared/GameIntro';
 import { crosswordAccent } from '../../src/shared/gameColors';
 import { formatClock } from '../../src/shared/leaderboards/boards';
 import { CROSSWORD_RULES, CrosswordHowToPlay } from '../../src/crossword/components/CrosswordHowToPlay';
@@ -119,7 +122,13 @@ export default function CrosswordMenuScreen() {
   const [loading, setLoading] = useState(true);
   const countdown = useCountdownToMidnight();
   const [showIntro, setShowIntro] = useState(false);
-  const closeIntro = useCallback(() => setShowIntro(false), []);
+  useEffect(() => {
+    shouldShowIntro('crossword').then(setShowIntro);
+  }, []);
+  const closeIntro = useCallback(() => {
+    setShowIntro(false);
+    markIntroSeen('crossword').catch(() => {});
+  }, []);
 
   const loadAll = useCallback(async () => {
     const date = getTodayDateString();
@@ -322,7 +331,7 @@ export default function CrosswordMenuScreen() {
               )}
             </View>
 
-            {/* LEADERBOARD_CARD */}
+            <TodayLeaderboardCard gameId="crossword" />
 
             <Text style={[styles.everyDay, { color: sub }]}>A new crossword every day.</Text>
 

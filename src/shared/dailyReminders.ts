@@ -30,6 +30,12 @@ import {
   liveStreak as sudokuLiveStreak,
   loadStats as loadSudokuStats,
 } from '../sudoku/utils/storage';
+import {
+  hasPlayedTodayDaily as crosswordHasPlayedToday,
+  isCrosswordRequiredForPerfectDay,
+  liveStreak as crosswordLiveStreak,
+  loadStats as loadCrosswordStats,
+} from '../crossword/utils/storage';
 import { loadRitualState, previousISODate } from './ritualStore';
 
 // Local YYYY-MM-DD — every game's own daily reset already keys off local
@@ -52,7 +58,8 @@ export type GameId =
   | 'hexhive'
   | 'anagrams'
   | 'mapgame'
-  | 'sudoku';
+  | 'sudoku'
+  | 'crossword';
 
 export const GAME_LABELS: Record<GameId, string> = {
   wordsmith: 'Wordsmith',
@@ -65,6 +72,7 @@ export const GAME_LABELS: Record<GameId, string> = {
   anagrams: 'Anagrams',
   mapgame: 'Map Fury',
   sudoku: 'Sudoku',
+  crossword: 'Crossword',
 };
 
 export const ALL_GAME_IDS: GameId[] = Object.keys(GAME_LABELS) as GameId[];
@@ -121,6 +129,9 @@ const GAME_STATE: Record<GameId, () => Promise<GameDailyState>> = {
   sudoku: async () => {
     const [played, stats] = await Promise.all([sudokuHasPlayedToday(), loadSudokuStats()]);
     return { played, streak: sudokuLiveStreak(stats) };
+  },  crossword: async () => {
+    const [played, stats] = await Promise.all([crosswordHasPlayedToday(), loadCrosswordStats()]);
+    return { played, streak: crosswordLiveStreak(stats) };
   },
 };
 
@@ -133,12 +144,16 @@ const GAME_STATE: Record<GameId, () => Promise<GameDailyState>> = {
  */
 export async function loadPerfectDayGameIds(): Promise<GameId[]> {
   // If a game's storage fails, fall back to counting it like any other daily.
-  const [mapRequired, sudokuRequired] = await Promise.all([
+  const [mapRequired, sudokuRequired, crosswordRequired] = await Promise.all([
     isMapGameRequiredForPerfectDay(getTodayISODate()).catch(() => true),
     isSudokuRequiredForPerfectDay(getTodayISODate()).catch(() => true),
+    isCrosswordRequiredForPerfectDay(getTodayISODate()).catch(() => true),
   ]);
   return ALL_GAME_IDS.filter(
-    (id) => (id !== 'mapgame' || mapRequired) && (id !== 'sudoku' || sudokuRequired),
+    (id) =>
+      (id !== 'mapgame' || mapRequired) &&
+      (id !== 'sudoku' || sudokuRequired) &&
+      (id !== 'crossword' || crosswordRequired),
   );
 }
 
@@ -346,6 +361,7 @@ export const GAME_ROUTES: Record<GameId, string> = {
   anagrams: '/anagrams',
   mapgame: '/mapgame',
   sudoku: '/sudoku',
+  crossword: '/crossword',
 };
 
 const ROUTE_TO_GAME_ID: Record<string, GameId> = Object.fromEntries(
